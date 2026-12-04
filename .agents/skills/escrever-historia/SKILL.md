@@ -19,33 +19,16 @@ A HU diz **quem** precisa de **o quê** e **para quê**, em linguagem de negóci
 
 ## 2. Escrever
 
-Monte o corpo no modelo `.github/ISSUE_TEMPLATE/historia.yml`:
-
-```markdown
-## História
-
-Como <perfil>, quero <ação>, para <benefício>.
-
-## Contexto
-
-<como se sabe que a necessidade existe e o que existe hoje>
-
-## Critérios de aceite
-
-- [ ] <o que quem usa consegue fazer, em linguagem de negócio>
-
-## Fora do escopo
-
-- <o que parece fazer parte e não entra>
-```
-
-- Um perfil e um benefício por HU. Dois perfis com necessidades diferentes são duas HUs.
-- Critérios de aceite do ponto de vista de quem usa ("vejo o total do pedido antes de pagar"), sem tela, endpoint ou tabela: isso é da spec.
-- HU grande demais para uma spec só pode gerar várias specs; diga isso no Contexto.
+1. Leia `docs/modelos/historia.md` e copie para um arquivo temporário, fora do repositório, o trecho de `## História` até antes da linha `---`.
+2. Preencha seguindo os comentários de cada seção e apague-os:
+   - um perfil e um benefício por HU; dois perfis com necessidades diferentes são duas HUs;
+   - critérios de aceite do ponto de vista de quem usa ("vejo o total do pedido antes de pagar"), sem tela, endpoint ou tabela: isso é da spec;
+   - HU grande demais para uma spec só pode gerar várias specs; diga isso no Contexto.
+3. Passe pela conferência INVEST do fim do modelo. Item que não passa é corrigido antes de criar a issue; HU que não fica pequena vira duas.
 
 ## 3. Criar e pôr no quadro
 
-1. Grave o corpo num arquivo temporário fora do repositório e crie a issue:
+1. Crie a issue com o arquivo preenchido:
    `gh issue create --title "historia: <resumo>" --label "historia,agent" --body-file <arquivo>`
 2. Ponha a HU no quadro, na coluna "a fazer": `node scripts/quadro.mjs mover <N> a-fazer`.
 

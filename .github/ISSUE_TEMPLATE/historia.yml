@@ -9,6 +9,7 @@ body:
         Título no padrão `historia: <resumo>`, em minúsculas e sem ponto final. A HU diz **quem**
         precisa de **o quê** e **para quê**, em linguagem de negócio; as regras detalhadas vão na
         spec que nasce dela (`docs/specs/`, campo **HU**). Fluxo em `docs/README.md` (ADR-006).
+        Orientação de cada seção e a conferência antes de criar (INVEST): `docs/modelos/historia.md`.
   - type: textarea
     id: historia
     attributes:
