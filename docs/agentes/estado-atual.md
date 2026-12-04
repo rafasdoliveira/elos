@@ -8,10 +8,18 @@ Regras deste arquivo:
 - Só o que o código não mostra sozinho: mock no lugar de endpoint que ainda não existe, regra que difere da especificação, migração pela metade
 - Item resolvido sai daqui no mesmo PR que o resolve
 
-<!-- PREENCHER: um título por assunto. Exemplo:
+## Projeto
 
-## Pagamentos
+- Ainda sem código: a stack, os comandos e a estrutura não foram escolhidos (trechos `PREENCHER` do `AGENTS.md`). Sem eles, nenhuma tarefa de código passa pela verificação do "Fluxo de trabalho".
 
-- O checkout usa o mock `services/pagamentos.mock.ts` até a API entregar o `POST /pagamentos` (backend#42).
-- O estorno parcial difere da especificação (regra 12): ver ADR-007.
--->
+## Medicamentos
+
+- As regras de validade, armazenamento, procedência e categorias permitidas não foram definidas. A categoria medicamentos fica bloqueada até uma spec que cite a norma sanitária (ex.: RDC da Anvisa) ser aprovada; HU de medicamentos pode ser escrita, mas a spec dela leva essa pendência em "Riscos e perguntas".
+
+## Conexão entre ofertas e necessidades
+
+- O critério de "distribuição justa e eficiente" não foi definido (prioridade da necessidade, distância, validade, rodízio entre instituições...). Vira spec própria; até lá, nenhuma conexão automática é implementada.
+
+## Anonimato
+
+- Como a doação chega à instituição sem revelar as identidades (entrega intermediada, ponto de coleta, revelação mínima após a conexão) está em aberto no ADR-008.

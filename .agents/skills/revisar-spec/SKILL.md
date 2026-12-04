@@ -31,7 +31,7 @@ Só leia e aponte problemas. Não edite a spec nem troque a **Situação**, a n�
    - um comportamento por critério;
    - vira um teste automático sem interpretação. Diga a camada mais baixa que o prova (função pura, validação, cliente/service, componente ou tela, rota).
 7. **Cobertura:** há ao menos um caso de erro (recusa da API, sem permissão, dado inválido, falha de rede) e um de borda (lista vazia, limite, período, fuso, tela estreita). Sugira os que faltam como novos `CA-N`, com o texto pronto.
-8. **Dados sensíveis:** a spec não pede expor dados pessoais onde não deve, guardá-los no navegador ou mostrar detalhe técnico de erro (seção "Dados sensíveis e segurança" do `AGENTS.md`).
+8. **Dados sensíveis:** a spec não pede expor dados pessoais onde não deve, guardá-los no navegador ou mostrar detalhe técnico de erro (seção "Dados sensíveis e segurança" do `AGENTS.md`). Spec com tela, notificação ou resposta vista por doador ou instituição diz o que a outra parte vê e não revela a identidade dela (ADR-008); spec de medicamentos sem a norma sanitária citada é bloqueante.
 9. **Fora de escopo:** tem pelo menos um item.
 10. **Riscos e perguntas:** cada pergunta aberta diz quais `CA-N` bloqueia. Se bloquear o `CA-1`, a spec não está pronta.
 11. **Decisões:** se a spec exige uma decisão que vale além dela, indique o ADR a escrever.

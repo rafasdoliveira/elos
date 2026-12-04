@@ -1,4 +1,4 @@
-# AGENTS.md — <nome-do-projeto>
+# AGENTS.md — Prato Cheio
 
 <!--
 Este arquivo é a fonte única das regras para qualquer agente de IA (Claude Code, Codex, Gemini
@@ -9,9 +9,21 @@ comum do template e vale como está; mude só por decisão registrada em ADR.
 
 ## Visão geral
 
-<!-- PREENCHER: o que o sistema faz, para quem, e com quais sistemas conversa (APIs, filas,
-bancos). Duas a cinco frases. Diga onde está o contrato das integrações (OpenAPI, schema, proto)
-e que o agente não inventa campos nem endpoints: confere no contrato. -->
+O Prato Cheio é uma plataforma de doações que conecta estabelecimentos comerciais doadores (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições que fazem trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**. As instituições cadastram suas necessidades prioritárias; os doadores informam o que têm para doar, com quantidade e condições; e a plataforma conecta as ofertas às necessidades, buscando uma distribuição justa e eficiente. O **anonimato entre doadores e instituições** é um pilar do produto (ADR-008): ele evita favorecimentos e que as doações se concentrem nas organizações mais visíveis.
+
+O projeto ainda não tem código nem integrações (ver `docs/agentes/estado-atual.md`). Quando houver API, o contrato dela é a referência: o agente não inventa campos nem endpoints, confere no contrato.
+
+Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interface:
+
+| Termo        | Significado                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| Doador       | Estabelecimento comercial que oferece produtos para doação                                      |
+| Instituição  | ONG ou instituição de trabalho social que recebe doações                                        |
+| Necessidade  | Recurso que uma instituição precisa, com categoria, quantidade e prioridade                     |
+| Oferta       | Produto que um doador tem para doar, com categoria, quantidade e condições (validade, estado)   |
+| Conexão      | Ligação feita pela plataforma entre uma oferta e uma necessidade                                |
+| Frente       | Alimentação, saúde ou assistência social                                                        |
+| Categoria    | Tipo de recurso: alimentos, medicamentos, produtos de higiene, materiais de limpeza e outros    |
 
 ## Stack
 
@@ -85,8 +97,13 @@ existem, o que mockar (a fronteira com o mundo externo, não as funções intern
 
 ## Dados sensíveis e segurança
 
-<!-- PREENCHER: que dados pessoais ou sensíveis o sistema trata (LGPD) e regras específicas
-(ex.: o que não pode ir para log, para o navegador ou para rota pública). -->
+O sistema trata dados cadastrais de doadores e instituições (razão social, CNPJ, endereço, contatos) e dados pessoais dos responsáveis por eles (LGPD). Regras do produto (ADR-008):
+
+- **Anonimato:** a identidade do doador nunca chega à instituição, nem a da instituição ao doador: nome, CNPJ, endereço, contato, logo ou qualquer dado que permita identificá-los ficam fora das respostas da API, telas, notificações, e-mails, exportações, logs e URLs vistos pela outra parte. Exceção só por ADR que diga em que momento e qual o mínimo revelado
+- Identificador mostrado à outra parte é opaco: não sequencial e não derivado de CNPJ, nome ou endereço
+- A conexão não usa visibilidade, popularidade, porte da instituição nem relação anterior entre doador e instituição como critério; o critério de distribuição é definido em spec
+- Dados de pessoas atendidas pelas instituições (beneficiários) não são coletados sem spec e ADR próprios
+- **Medicamentos:** nenhuma regra de doação de medicamentos (validade, armazenamento, procedência, categorias permitidas) é implementada sem spec que cite a norma sanitária em que se baseia; enquanto ela não existir, a categoria fica bloqueada (ver `docs/agentes/estado-atual.md`)
 
 - Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria
 - Mensagem de erro mostrada a quem usa não traz detalhe técnico (stack, SQL, payload)

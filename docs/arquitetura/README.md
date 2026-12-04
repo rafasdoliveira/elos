@@ -24,5 +24,5 @@ Diagrama novo: copie o modelo, use o nome do nível e acrescente a linha aqui.
 
 | Nível | Diagrama                                    | Atualizado em |
 | ----- | ------------------------------------------- | ------------- |
-| 1     | [Contexto](c1-contexto.md)                  | —             |
+| 1     | [Contexto](c1-contexto.md)                  | 2026-12-04    |
 | 2     | [Containers](c2-containers.md)              | —             |
