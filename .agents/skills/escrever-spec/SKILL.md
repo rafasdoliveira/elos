@@ -13,7 +13,7 @@ A spec diz **o que** a funcionalidade faz, em critérios que viram testes sem in
 
 ## 1. Entender
 
-1. **HU primeiro.** Com o número, confira com `gh issue view <N>` que a issue tem a label `historia`. Sem número, procure: `gh issue list --state all --label historia --search "<palavras-chave>"`. Sem HU, escreva-a antes com a skill `escrever-historia`: spec sem HU não começa. Mova a HU para "em andamento": `node scripts/quadro.mjs mover <HU> em-andamento`.
+1. **HU primeiro.** Com o número, confira com `gh issue view <N>` que a issue tem a label `historia`. Sem número, procure: `gh issue list --state all --label historia --search "<palavras-chave>"`. Sem HU, escreva-a antes com a skill `escrever-historia`: spec sem HU não começa. Mova a HU para "em andamento": `node scripts/quadro.mjs mover <HU> em-andamento --iteracao atual --inicio hoje`.
 2. Leia a HU inteira, o pedido e o `docs/agentes/estado-atual.md` do assunto.
 3. Confira o que já existe: o código da área, as specs de `docs/specs/README.md` (não duplique uma spec) e os ADRs de `docs/adr/README.md` que o assunto toca.
 4. Confira no contrato (OpenAPI, schema, código do outro sistema) cada endpoint ou integração de que a funcionalidade precisa. O que não existe vai para "Pendências de outros times", nunca para um critério como se existisse.

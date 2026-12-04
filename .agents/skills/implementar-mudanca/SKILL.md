@@ -16,7 +16,7 @@ Antes de alterar qualquer arquivo, garanta a issue e a branch da tarefa, seguind
 - Se já estiver numa branch `<N>-<slug>` ligada à issue da tarefa, siga em frente e guarde o número `<N>`.
 - Senão, procure a issue (`gh issue list --state open --search ...`). Se o usuário citou um número, confira com `gh issue view <N>`.
 - Sem issue, escreva título, tipo e critérios de aceite no padrão do `AGENTS.md` e crie com `gh issue create`. Depois crie a branch com `gh issue develop <N> --base develop --name <N>-<slug> --checkout`.
-- Mova a issue para "em andamento" no quadro: `node scripts/quadro.mjs mover <N> em-andamento`.
+- Mova a issue para "em andamento" no quadro: `node scripts/quadro.mjs mover <N> em-andamento --tamanho <T> --iteracao atual --inicio hoje`, com `--prioridade <P>` se o dono a disse (régua do tamanho em "Quadro" no `AGENTS.md`).
 - Se o `gh` não estiver instalado ou autenticado (o quadro pede o escopo `project`: `gh auth refresh -s project`), ou o usuário preferir não criar a issue agora, não bloqueie a tarefa: informe e siga; registre no resumo final o que ficou pendente (issue, branch, quadro, PR).
 - Se houver alterações não commitadas de outra tarefa no working tree, avise antes de trocar de branch.
 

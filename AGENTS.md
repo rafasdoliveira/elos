@@ -142,11 +142,14 @@ O `gh` recebe textos longos (corpo de issue, PR, comentário e mensagem de commi
 
 ### Quadro
 
-As issues andam no quadro do GitHub Projects definido em `.github/quadro.json` (hoje o "Prato Cheio", projeto 2 de `rafasdoliveira`), pelas chaves `a-fazer`, `em-andamento` e `concluido`:
+As issues andam no quadro do GitHub Projects definido em `.github/quadro.json` (hoje o "Prato Cheio", projeto 2 de `rafasdoliveira`), pelas colunas `a-fazer`, `em-andamento` e `concluido`, com os campos `--prioridade` (P0, P1, P2), `--tamanho` (XS a XL), `--estimativa` (número), `--iteracao` (`atual`, `proxima` ou o título), `--inicio` e `--entrega` (`AAAA-MM-DD` ou `hoje`):
 
-- `node scripts/quadro.mjs mover <N> <coluna>` põe a issue no quadro, se ainda não estiver, e troca a coluna. Precisa do escopo `project` no `gh` (`gh auth refresh -s project`)
-- HU criada: `a-fazer`. Spec começa a ser escrita: a HU vai para `em-andamento`. Issue de implementação ou tarefa começa (branch criada): `em-andamento`
+- `node scripts/quadro.mjs mover <N> <coluna> [--<campo> <valor>]...` põe a issue no quadro, se ainda não estiver, troca a coluna e preenche os campos; `definir <N> --<campo> <valor>...` só preenche; `campos` lista as colunas, os campos e os valores aceitos; `limpar` apaga um valor. Valor inválido é recusado antes de mexer no quadro. Precisa do escopo `project` no `gh` (`gh auth refresh -s project`)
+- HU criada: `mover <HU> a-fazer --prioridade <P> --tamanho <T>`
+- Spec começa a ser escrita: `mover <HU> em-andamento --iteracao atual --inicio hoje`
+- Issue de implementação ou tarefa começa (branch criada): `mover <N> em-andamento --prioridade <a da HU> --tamanho <T> --iteracao atual --inicio hoje`
 - `concluido` vem do próprio quadro quando o PR com `Closes #<N>` entra e fecha a issue. Se uma issue fechada ficar fora de `concluido`, mova-a
+- **Prioridade** é do dono: use a que ele disse; sem isso, pergunte ao escrever a HU, e a issue de implementação herda a da HU. **Tamanho** é estimado pelo agente: XS ajuste pontual sem regra nova; S até 2 critérios; M 3 a 5; L 6 a 9; XL 10 ou mais, que é sinal para dividir a HU ou a spec. **Estimativa** e **entrega** só quando o dono informar
 
 ### 2. Branch
 

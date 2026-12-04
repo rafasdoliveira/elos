@@ -16,6 +16,7 @@ A HU diz **quem** precisa de **o quê** e **para quê**, em linguagem de negóci
 1. Leia o pedido inteiro e o `docs/agentes/estado-atual.md` do assunto.
 2. Procure uma HU que já cubra o pedido: `gh issue list --state all --label historia --search "<palavras-chave>"`. Se existir, use-a (ou proponha acrescentar critérios a ela) em vez de criar outra.
 3. Se o pedido não diz quem usa nem o benefício, pergunte antes de escrever. Detalhes de regra não bloqueiam a HU: eles vão para a spec.
+4. Se o dono não disse a prioridade (P0 urgente, P1 próxima, P2 quando der), pergunte junto. Prioridade não é decisão do agente.
 
 ## 2. Escrever
 
@@ -47,8 +48,8 @@ Como <perfil>, quero <ação>, para <benefício>.
 
 1. Grave o corpo num arquivo temporário fora do repositório e crie a issue:
    `gh issue create --title "historia: <resumo>" --label "historia,agent" --body-file <arquivo>`
-2. Ponha a HU no quadro, na coluna "a fazer": `node scripts/quadro.mjs mover <N> a-fazer`.
+2. Ponha a HU no quadro, na coluna "a fazer", com a prioridade do dono e o tamanho estimado pela quantidade de critérios (régua em "Quadro" no `AGENTS.md`): `node scripts/quadro.mjs mover <N> a-fazer --prioridade <P> --tamanho <T>`. Se o dono informou prazo ou estimativa, acrescente `--entrega <AAAA-MM-DD>` e `--estimativa <número>`.
 
 ## Saída
 
-O número e o link da HU, a frase da história, os critérios e o próximo passo: escrever a spec com a skill `escrever-spec`, que move a HU para "em andamento".
+O número e o link da HU, a frase da história, os critérios, a prioridade e o tamanho no quadro, e o próximo passo: escrever a spec com a skill `escrever-spec`, que move a HU para "em andamento".
