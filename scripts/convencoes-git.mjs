@@ -122,6 +122,29 @@ export function conferirDestino(base, origem) {
   )
 }
 
+// O git passa ao pre-push uma linha por ref: "<ref local> <sha local> <ref remota> <sha remota>".
+// A main só recebe código pelo PR da develop ou de hotfix/* (ADR-007), e as branches
+// permanentes não são apagadas por push.
+const SHA_VAZIO = /^0+$/
+
+export function conferirPush(entrada) {
+  for (const linha of entrada.split(/\r?\n/)) {
+    const [, shaLocal, refRemota] = linha.trim().split(/\s+/)
+    if (refRemota === undefined) continue
+    const branch = refRemota.replace(/^refs\/heads\//, '')
+    if (SHA_VAZIO.test(shaLocal) && BRANCHES_PERMANENTES.has(branch)) {
+      return falha(`A branch ${branch} não é apagada por push.`)
+    }
+    if (branch === BRANCH_DE_PRODUCAO) {
+      return falha(
+        `Push direto na ${BRANCH_DE_PRODUCAO} é proibido: ela só recebe o PR da ` +
+          `${BRANCH_DE_TRABALHO} ou de hotfix/*.`,
+      )
+    }
+  }
+  return ok()
+}
+
 export function conferirPrDaSpec(origem, titulo, arquivos) {
   const daBranch = BRANCH_DA_SPEC.exec(origem)?.groups.numero
   const doTitulo = TITULO_DA_SPEC.exec(titulo)?.groups.numero
@@ -203,6 +226,12 @@ function principal() {
     // HEAD solto (rebase, bisect): não há branch para conferir
     if (nome === 'HEAD') return
     return relatar('Nome de branch', nome, conferirBranch(nome))
+  }
+  if (comando === 'push' && argumentos.length === 0) {
+    const resultado = conferirPush(readFileSync(0, 'utf8'))
+    if (resultado.ok) return
+    process.stderr.write(`Push recusado. ${resultado.erro}\nVeja ADR-007 e "Fluxo de trabalho" no AGENTS.md.\n`)
+    process.exit(1)
   }
   if (comando === 'commit' && argumentos.length === 1) {
     const mensagem = readFileSync(argumentos[0], 'utf8')

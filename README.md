@@ -7,13 +7,15 @@ Base para projetos desenvolvidos com agentes de IA (Claude Code, Codex, Gemini C
 | Peça                               | Onde                                                            | Para quê                                                                                  |
 | ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Regras para todos os agentes       | `AGENTS.md` (+ `CLAUDE.md` e `GEMINI.md`, que só o importam)    | Uma fonte única: muda num lugar, vale para todas as ferramentas                           |
-| Permissões                         | `.claude/settings.json`, `.codex/`, `.gemini/`, `.geminiignore` | Agente não faz push, não lê `.env`, pede confirmação para commit e para mexer no GitHub   |
-| Skills                             | `.agents/skills/` (`.claude/skills` é um link)                  | Roteiros: iniciar o projeto, implementar mudança, escrever, revisar e implementar spec, registrar decisão |
+| Permissões                         | `.claude/settings.json`, `.codex/`, `.gemini/`, `.geminiignore` | Agente faz commit, push (nunca na `main` nem com force) e PR, não lê `.env`, pede confirmação para merge |
+| Skills                             | `.agents/skills/` (`.claude/skills` é um link)                  | Roteiros: iniciar o projeto, escrever HU, implementar mudança, escrever, revisar e implementar spec, registrar decisão |
 | Subagentes                         | `.claude/agents/`                                               | `revisor-codigo` e `escritor-testes` (checklists nas outras ferramentas)                  |
 | Specs, ADRs e postmortems          | `docs/`                                                         | O que fazer (critérios `CA-N`), por que é assim e o que falhou, versionados com o código |
+| Arquitetura (C4 Model)             | `docs/arquitetura/`, `docs/modelos/c4.md`                       | Contexto, containers e componentes em Mermaid, atualizados no PR que muda a arquitetura   |
 | Hooks do git                       | `.githooks/`                                                    | Mensagem de commit, segredos no stage e nome da branch                                    |
 | Workflows                          | `.github/workflows/`                                            | CI dos scripts, convenções do PR, labels automáticas, issue a partir da spec aprovada     |
-| Modelos de issue e PR, labels      | `.github/`                                                      | Issues e PRs no mesmo formato, labels versionadas em `labels.json`                        |
+| Modelos de issue e PR, labels      | `.github/`                                                      | Issues, HUs e PRs no mesmo formato, labels versionadas em `labels.json`                   |
+| Quadro                             | `.github/quadro.json`, `scripts/quadro.mjs`                     | Agente move as issues entre "a fazer", "em andamento" e "concluído"                       |
 
 Os scripts de `scripts/` são Node puro (22+), sem dependências, com testes em `node:test`: funcionam em projeto Node, Python, Java, .NET ou qualquer outro (ADR-005).
 
@@ -36,18 +38,22 @@ Os scripts de `scripts/` são Node puro (22+), sem dependências, com testes em 
 ## O fluxo, em resumo
 
 ```
-pedido ──► spec (rascunho) ──► revisar-spec ──► dono aprova ──► PR só de docs/ ──► issue criada pelo workflow
+pedido ──► HU (issue historia, no quadro) ──► spec (rascunho) ──► revisar-spec ──► PR só de docs/ ──► dono aprova e faz o merge
+                                                                                                               │
+                                                                    issue criada pelo workflow, sub-issue da HU ◄┘
                                                                                           │
    PR para develop ◄── revisor-codigo ◄── um teste por CA-N, antes do código ◄── branch <N>-<slug>
+   (commit, push e PR feitos pelo agente; merge do dono)
 ```
 
-Tarefa pequena pula a spec: issue → branch `<N>-<slug>` → código e testes → verificação → PR. Os detalhes estão no `AGENTS.md` ("Fluxo de trabalho") e em `docs/README.md`.
+Tarefa pequena pula a HU e a spec: issue → branch `<N>-<slug>` → código e testes → verificação → commit, push e PR. Os detalhes estão no `AGENTS.md` ("Fluxo de trabalho") e em `docs/README.md`.
 
 ## Convenções
 
 | O quê        | Padrão                                                      | Conferido por                         |
 | ------------ | ----------------------------------------------------------- | ------------------------------------- |
 | Branch       | `<N>-<slug>` saída da `develop` (`spec/NNN-<slug>`, `hotfix/<slug>`) | hook `pre-push`, `convencoes-pr.yml` |
+| Push         | nunca direto na `main`, nunca com force                     | hook `pre-push`, permissões dos agentes |
 | Commit       | `<tipo>(#<N>): <descrição>`, Conventional Commits, sem coautoria de IA | hook `commit-msg`              |
 | Título do PR | `<tipo>(#<N>): <resumo>`                                    | `convencoes-pr.yml`                   |
 | Destino      | PR para a `develop`; para a `main` só da `develop` ou de `hotfix/*` | `convencoes-pr.yml`           |
@@ -55,7 +61,7 @@ Tarefa pequena pula a spec: issue → branch `<N>-<slug>` → código e testes �
 
 ## Decisões do template
 
-Estão em `docs/adr/` (ADR-001 a ADR-005): specs e decisões no repositório, `AGENTS.md` como fonte única, commits sem coautoria de IA, issue criada a partir da spec aprovada e convenções verificadas por scripts sem dependências. Os ADRs do projeto começam no 006.
+Estão em `docs/adr/` (ADR-001 a ADR-005): specs e decisões no repositório, `AGENTS.md` como fonte única, commits sem coautoria de IA, issue criada a partir da spec aprovada e convenções verificadas por scripts sem dependências. Os ADRs do projeto começam no 006: HU como issue no quadro antes da spec (ADR-006) e agentes fazendo commit, push, PR e quadro (ADR-007).
 
 ## Desenvolvendo o template
 

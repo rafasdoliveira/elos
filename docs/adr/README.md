@@ -13,3 +13,5 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [003](ADR-003-commits-sem-coautoria-de-ia.md)                            | Não marcar coautoria de IA em commits, PRs e issues                      | aceita   |
 | [004](ADR-004-issue-criada-a-partir-da-spec-aprovada.md)                 | Criar a issue da implementação a partir da spec aprovada                 | aceita   |
 | [005](ADR-005-convencoes-verificadas-por-scripts-node-sem-dependencias.md) | Verificar as convenções com scripts Node sem dependências e hooks do git | aceita   |
+| [006](ADR-006-historia-de-usuario-como-issue-antes-da-spec.md)           | Registrar a história de usuário como issue no quadro antes da spec       | aceita   |
+| [007](ADR-007-agentes-fazem-commit-push-pr-e-movem-o-quadro.md)          | Deixar os agentes fazerem commit, push, PR e mover o quadro              | aceita   |

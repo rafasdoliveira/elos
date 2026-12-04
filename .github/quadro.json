@@ -1,0 +1,10 @@
+{
+  "dono": "rafasdoliveira",
+  "numero": 2,
+  "campo": "Status",
+  "colunas": {
+    "a-fazer": "Todo",
+    "em-andamento": "In progress",
+    "concluido": "Done"
+  }
+}

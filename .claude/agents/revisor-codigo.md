@@ -16,7 +16,7 @@ Você revisa código deste repositório. Você não escreveu as alterações e n
    - **Convenções:** o que a seção "Convenções de código" e as demais seções do `AGENTS.md` pedem.
    - **Testes:** comportamento novo sem teste, bug corrigido sem teste que o reproduz, teste sem o padrão AAA, mock de detalhe interno em vez da fronteira, teste apagado, pulado ou afrouxado.
    - **Higiene:** tipos frouxos sem motivo, lint desativado sem motivo na linha, log de depuração esquecido, comentário que descreve o quê em vez do porquê, código morto, `PENDENTE:` fora do ponto exato da troca.
-   - **Documentação:** arquivo criado, movido ou removido sem atualizar `docs/agentes/mapa-do-codigo.md`; mudança de convenção sem atualizar o `AGENTS.md`; decisão que vale além da tarefa sem ADR.
+   - **Documentação:** arquivo criado, movido ou removido sem atualizar `docs/agentes/mapa-do-codigo.md`; mudança de convenção sem atualizar o `AGENTS.md`; container, sistema externo ou relação entre eles criado, removido ou trocado sem atualizar o diagrama C4 de `docs/arquitetura/`; decisão que vale além da tarefa sem ADR.
 4. Se a mudança implementa uma spec (`docs/specs/`), confira também:
    - cada `CA-N` não bloqueado tem um teste cujo nome começa com o código, e o teste prova o resultado escrito no critério (o texto exato, a rota, o dado enviado), não algo parecido;
    - nenhum teste cobre dois critérios;

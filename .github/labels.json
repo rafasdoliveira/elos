@@ -12,6 +12,7 @@
   { "name": "revert", "color": "b60205", "description": "Desfaz uma mudança anterior" },
   { "name": "breaking", "color": "d93f0b", "description": "Quebra compatibilidade (título com !)" },
   { "name": "spec", "color": "0e8a16", "description": "Spec aprovada ou issue criada a partir dela" },
+  { "name": "historia", "color": "fef2c0", "description": "História de usuário, origem de uma ou mais specs" },
   { "name": "hotfix", "color": "e11d21", "description": "Correção urgente saída da main" },
   { "name": "release", "color": "ededed", "description": "PR da develop para a main com a versão" },
   { "name": "agent", "color": "c5def5", "description": "Aberta por agente de IA" },

@@ -21,19 +21,20 @@ Só leia e aponte problemas. Não edite a spec nem troque a **Situação**, a n�
 ## Passos
 
 1. Leia `docs/modelos/spec.md` e a spec inteira.
-2. **Cabeçalho:** número igual ao do arquivo e livre em `docs/specs/README.md`; situação, dono, data, tipo (`feat` ou `fix`, um só), área, origem e ADRs relacionados. Valor do modelo sem escolher (`feat | fix`) é ajuste obrigatório.
-3. **Problema:** fala do problema, não da solução; diz de quem é e como se sabe que existe.
-4. **Contratos e integrações:** todo endpoint da tabela existe com o método citado; o que falta está em "Pendências de outros times".
-5. **Critérios de aceite**, um por um:
+2. **Cabeçalho:** número igual ao do arquivo e livre em `docs/specs/README.md`; HU, situação, dono, data, tipo (`feat` ou `fix`, um só), área, origem e ADRs relacionados. Valor do modelo sem escolher (`feat | fix`) é ajuste obrigatório.
+3. **HU:** o campo aponta para uma issue com a label `historia` (`gh issue view <N>`); sem HU é bloqueante (ADR-006), e o workflow não cria a issue da implementação. Todo critério de aceite da HU está coberto por um `CA-N` ou aparece em "Fora de escopo" com o motivo; a spec não pede o que a HU não pede sem dizer por quê.
+4. **Problema:** fala do problema, não da solução; diz de quem é e como se sabe que existe.
+5. **Contratos e integrações:** todo endpoint da tabela existe com o método citado; o que falta está em "Pendências de outros times".
+6. **Critérios de aceite**, um por um:
    - formato Dado / Quando / Então;
    - o "então" é observável (texto exato, rota, dado enviado, status, item visível ou escondido);
    - um comportamento por critério;
    - vira um teste automático sem interpretação. Diga a camada mais baixa que o prova (função pura, validação, cliente/service, componente ou tela, rota).
-6. **Cobertura:** há ao menos um caso de erro (recusa da API, sem permissão, dado inválido, falha de rede) e um de borda (lista vazia, limite, período, fuso, tela estreita). Sugira os que faltam como novos `CA-N`, com o texto pronto.
-7. **Dados sensíveis:** a spec não pede expor dados pessoais onde não deve, guardá-los no navegador ou mostrar detalhe técnico de erro (seção "Dados sensíveis e segurança" do `AGENTS.md`).
-8. **Fora de escopo:** tem pelo menos um item.
-9. **Riscos e perguntas:** cada pergunta aberta diz quais `CA-N` bloqueia. Se bloquear o `CA-1`, a spec não está pronta.
-10. **Decisões:** se a spec exige uma decisão que vale além dela, indique o ADR a escrever.
+7. **Cobertura:** há ao menos um caso de erro (recusa da API, sem permissão, dado inválido, falha de rede) e um de borda (lista vazia, limite, período, fuso, tela estreita). Sugira os que faltam como novos `CA-N`, com o texto pronto.
+8. **Dados sensíveis:** a spec não pede expor dados pessoais onde não deve, guardá-los no navegador ou mostrar detalhe técnico de erro (seção "Dados sensíveis e segurança" do `AGENTS.md`).
+9. **Fora de escopo:** tem pelo menos um item.
+10. **Riscos e perguntas:** cada pergunta aberta diz quais `CA-N` bloqueia. Se bloquear o `CA-1`, a spec não está pronta.
+11. **Decisões:** se a spec exige uma decisão que vale além dela, indique o ADR a escrever.
 
 ## Saída
 
@@ -56,4 +57,4 @@ Só leia e aponte problemas. Não edite a spec nem troque a **Situação**, a n�
 - [x]/[ ] cada item da conferência do fim do modelo
 ```
 
-Sem bloqueantes e com o checklist completo, o veredito é "pronta para aprovar". Nesse caso, diga o próximo passo: o dono troca a **Situação** para "aprovada" (e a linha em `docs/specs/README.md`), a spec entra na `develop` pelo PR próprio dela (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, só `docs/`), o workflow `issues-das-specs.yml` cria a issue, e a implementação segue com a skill `implementar-spec` (ADR-004).
+Sem bloqueantes e com o checklist completo, o veredito é "pronta para aprovar". Nesse caso, diga o próximo passo: o dono aprova, a **Situação** passa a "aprovada" (e a linha em `docs/specs/README.md`) no PR da spec (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, só `docs/`), o dono faz o merge, o workflow `issues-das-specs.yml` cria a issue como sub-issue da HU, e a implementação segue com a skill `implementar-spec` (ADR-004, ADR-006).

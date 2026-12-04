@@ -5,12 +5,19 @@ import { avaliarSpecs, issueDaSpec, lerSpec, tituloDaIssue } from './issues-das-
 
 const ENDERECO = 'https://github.com/organizacao/repositorio/blob/develop'
 
-function textoDaSpec({ situacao = 'aprovada', issue = '—', tipo = 'feat', criterios = true } = {}) {
+function textoDaSpec({
+  situacao = 'aprovada',
+  issue = '—',
+  hu = '#5',
+  tipo = 'feat',
+  criterios = true,
+} = {}) {
   return [
     '# SPEC-007 · Exportar vendas em CSV',
     '',
     `- **Situação:** ${situacao}`,
     '- **Dono:** equipe de vendas',
+    `- **HU:** ${hu} <!-- comentário do modelo -->`,
     `- **Issue:** ${issue} <!-- comentário do modelo -->`,
     `- **Tipo:** ${tipo}`,
     '- **Área:** vendas',
@@ -53,6 +60,7 @@ describe('lerSpec', () => {
     assert.equal(spec.id, 'SPEC-007')
     assert.equal(spec.situacao, 'aprovada')
     assert.equal(spec.issue, null)
+    assert.equal(spec.hu, '5')
     assert.equal(spec.area, 'vendas')
     assert.deepEqual(spec.criterios, [
       '- [ ] **CA-1** · Dado um evento com vendas, quando exporto, então baixo vendas.csv.',
@@ -116,6 +124,8 @@ describe('avaliarSpecs', () => {
     assert.deepEqual(pendentes[0].labels, ['feat', 'spec'])
     assert.match(pendentes[0].corpo, /\*\*Spec:\*\* \[SPEC-007\]/)
     assert.match(pendentes[0].corpo, /- \[ \] \*\*CA-2\*\*/)
+    assert.match(pendentes[0].corpo, /- \*\*HU:\*\* #5/)
+    assert.equal(pendentes[0].hu, '5')
   })
 
   for (const [descricao, opcoes] of [
@@ -135,6 +145,7 @@ describe('avaliarSpecs', () => {
     ['que já tem issue com a marca', {}, [{ number: 5, body: '**Spec:** SPEC-007' }]],
     ['com tipo fora de feat e fix', { tipo: 'refactor' }, []],
     ['sem critérios', { criterios: false }, []],
+    ['sem HU', { hu: '—' }, []],
   ]) {
     it(`avisa e não cria a issue da spec ${descricao}`, () => {
       // Act

@@ -21,9 +21,12 @@ As três configurações versionadas são equivalentes. O que elas fazem:
 | Ação                                                                 | Decisão                |
 | -------------------------------------------------------------------- | ---------------------- |
 | Ler ou editar `.env*` (exceto `.env.example`), chaves e `logs/`      | bloqueado              |
-| `git push`, `git reset --hard`, `git clean`, remoção recursiva       | bloqueado              |
-| `git commit`                                                         | pede confirmação       |
-| `gh` que cria ou altera algo (issue, PR, label, release, workflow)  | pede confirmação       |
+| Push na `main`, force push, remoção de branch remota                 | bloqueado (também no hook `pre-push`) |
+| `git reset --hard`, `git clean`, remoção recursiva                   | bloqueado              |
+| `git add`, `commit`, `push`, `fetch`, `pull`, `switch`               | liberado (ADR-007)     |
+| `gh issue create`, `develop`, `comment`, `edit`; `gh pr create`, `edit`, `comment`, `ready` | liberado (ADR-007) |
+| Quadro: `gh project view`, `field-list`, `item-list`, `item-add`, `item-edit`; `node scripts/quadro.mjs` | liberado (ADR-007) |
+| `gh pr merge`/`close`, `gh issue close`, label, release, repo, workflow | pede confirmação    |
 | Editar `.github/`, `.githooks/` e as configurações das ferramentas   | pede confirmação       |
 | `git status`, `diff`, `log`, `show`; `gh issue`/`pr` `list`, `view`, `diff`, `checks` | liberado |
 | `node --test` (testes dos scripts)                                   | liberado               |
@@ -34,7 +37,9 @@ Particularidades:
 
 - **Codex:** só carrega `.codex/` quando o projeto está marcado como confiável. O modo de aprovação fica no `~/.codex/config.toml` de cada pessoa; se ele definir `sandbox_mode`, remova-o para o perfil `projeto` valer.
 - **Gemini CLI:** a pasta `.gemini/policies/` do projeto ainda não é carregada (google-gemini/gemini-cli#18186). Até isso mudar, link o arquivo no tier do usuário: `mkdir -p ~/.gemini/policies && ln -s "$PWD/.gemini/policies/project.toml" ~/.gemini/policies/<projeto>.toml`. O `settings.json` e o `.geminiignore` já cobrem parte das regras.
-- **Claude Code:** `attribution` vazio tira a coautoria dos commits e PRs (ADR-003).
+- **Claude Code:** `attribution` vazio tira a coautoria dos commits e PRs (ADR-003). As regras de push são por padrão de texto: `deny` (force, `main`) vale sobre o `allow` de `git push *`.
+- **Codex e Gemini:** as regras de push conferem o comando como foi escrito; push sem argumentos estando na `main` só é barrado pelo hook `pre-push`, por isso o `node scripts/configurar.mjs` é obrigatório em todo clone.
+- **Quadro:** o `gh` precisa do escopo `project` (`gh auth refresh -s project`). O projeto e as colunas ficam em `.github/quadro.json`.
 
 ## Skills no Windows
 

@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url'
 
 import { ambienteDoGitHub, chamarApi, listarTudo } from './github.mjs'
 
-// Cria a issue de cada spec aprovada que chega à develop (ADR-004). Roda no workflow
-// issues-das-specs.yml; o formato da spec é o de docs/modelos/spec.md.
+// Cria a issue de cada spec aprovada que chega à develop (ADR-004) e a liga como sub-issue da
+// HU de que a spec nasceu (ADR-006). Roda no workflow issues-das-specs.yml; o formato da spec
+// é o de docs/modelos/spec.md.
 const ARQUIVO_DE_SPEC = /^SPEC-\d{3,}-[a-z0-9-]+\.md$/
 const TIPOS_DE_SPEC = new Set(['feat', 'fix'])
 
@@ -33,6 +34,7 @@ export function lerSpec(texto, arquivo) {
     arquivo,
     situacao: campo(texto, 'Situação').toLowerCase(),
     issue: /^#(\d+)$/.exec(campo(texto, 'Issue'))?.[1] ?? null,
+    hu: /^#(\d+)$/.exec(campo(texto, 'HU'))?.[1] ?? null,
     tipo: campo(texto, 'Tipo'),
     area: campo(texto, 'Área'),
     origem: campo(texto, 'Origem'),
@@ -62,6 +64,7 @@ export function corpoDaIssue(spec, enderecoDaSpec) {
     '## Contexto',
     '',
     `- **Spec:** [${spec.id}](${enderecoDaSpec}), em \`${spec.arquivo}\``,
+    `- **HU:** #${spec.hu}`,
     `- **Área:** ${spec.area || '—'}`,
     `- **Origem:** ${spec.origem || '—'}`,
     `- **ADRs:** ${spec.adrs || '—'}`,
@@ -100,6 +103,10 @@ export function avaliarSpecs(specs, issues, enderecoBase) {
       avisos.push(`${spec.id} não gerou issue: o Tipo é "${spec.tipo}", e precisa ser feat ou fix.`)
       continue
     }
+    if (spec.hu === null) {
+      avisos.push(`${spec.id} não gerou issue: o campo HU precisa ter o número da história (#N).`)
+      continue
+    }
     if (spec.criterios.length === 0) {
       avisos.push(`${spec.id} não gerou issue: não há critérios "- **CA-N** · ..." na spec.`)
       continue
@@ -110,6 +117,7 @@ export function avaliarSpecs(specs, issues, enderecoBase) {
       titulo: tituloDaIssue(spec),
       corpo: corpoDaIssue(spec, `${enderecoBase}/${spec.arquivo}`),
       labels: [spec.tipo, 'spec'],
+      hu: spec.hu,
     })
   }
 
@@ -135,7 +143,15 @@ async function criarIssue(repositorio, token, { titulo, corpo, labels }) {
     method: 'POST',
     body: JSON.stringify({ title: titulo, body: corpo, labels }),
   })
-  return criada.number
+  return criada
+}
+
+// A API de sub-issues pede o id interno da issue filha, não o número
+async function ligarAHistoria(repositorio, token, hu, idDaIssue) {
+  await chamarApi(`/repos/${repositorio}/issues/${hu}/sub_issues`, token, {
+    method: 'POST',
+    body: JSON.stringify({ sub_issue_id: idDaIssue }),
+  })
 }
 
 async function principal() {
@@ -159,8 +175,16 @@ async function principal() {
       process.stdout.write(`${pendente.id}: criaria "${pendente.titulo}"\n${pendente.corpo}\n\n`)
       continue
     }
-    const numero = await criarIssue(repositorio, token, pendente)
+    const criada = await criarIssue(repositorio, token, pendente)
+    const numero = criada.number
     process.stdout.write(`${pendente.id}: issue #${numero} criada ("${pendente.titulo}")\n`)
+    try {
+      await ligarAHistoria(repositorio, token, pendente.hu, criada.id)
+      process.stdout.write(`${pendente.id}: #${numero} é sub-issue da HU #${pendente.hu}\n`)
+    } catch (erro) {
+      // A issue já existe: falhar aqui faria a próxima execução tentar criá-la de novo
+      process.stdout.write(`${pendente.id}: não liguei #${numero} à HU #${pendente.hu}: ${erro.message}\n`)
+    }
   }
 }
 

@@ -18,6 +18,7 @@ Quando: decisão que afeta mais de uma parte do sistema, depende de outro time o
    - **Consequências:** o que se ganha, o que se paga (pelo menos uma negativa), quando rever e onde a regra aparece (arquivo, teste, hook, seção do `AGENTS.md`).
 4. **Situação:** "proposta". Só o dono muda para "aceita"; agente de IA nunca aceita um ADR.
 5. Se a decisão muda uma regra do dia a dia, atualize o `AGENTS.md` no mesmo PR, citando o ADR.
+6. Se a decisão cria, remove ou troca um container, um sistema externo ou uma relação entre eles, atualize o diagrama C4 de `docs/arquitetura/` no mesmo PR e cite-o em **Regra no código**.
 
 ## Postmortem
 

@@ -103,7 +103,7 @@ As regras deste arquivo valem para qualquer agente. O `CLAUDE.md` e o `GEMINI.md
 - **Tamanho:** este arquivo fica abaixo de 48 KB (o Codex lê no máximo 64 KiB com o `project_doc_max_bytes` do `.codex/config.toml` e corta o resto). Inventário, pendências e detalhes de um assunto vão para `docs/agentes/`, com uma linha em "Referências" dizendo quando ler
 - **Sem coautoria de IA:** commits, PRs, issues e comentários não levam `Co-Authored-By`, "Generated with ...", "🤖" nem outra marca de agente (ADR-003). O hook `commit-msg` recusa o commit com essas marcas
 
-As três configurações bloqueiam a leitura de `.env` (exceto `.env.example`), chaves privadas e `logs/`; proíbem `git push`, `git push --force`, `git reset --hard` e remoção recursiva; pedem confirmação para `git commit`, para os comandos do `gh` que criam ou alteram algo no GitHub e para a edição de `.github/` e `.githooks/`; e liberam as consultas (`git status`, `git diff`, `git log`, `gh issue list` e `view`, `gh pr list`, `view`, `diff` e `checks`) e os testes dos scripts.
+As três configurações bloqueiam a leitura de `.env` (exceto `.env.example`), chaves privadas e `logs/`; proíbem push na `main`, force push, remoção de branch remota, `git reset --hard` e remoção recursiva; liberam o ciclo de entrega do agente (ADR-007): `git add`, `commit`, `push`, `fetch`, `pull` e `switch`, `gh issue create`, `develop`, `comment` e `edit`, `gh pr create`, `edit`, `comment` e `ready`, e o quadro (`gh project` e `node scripts/quadro.mjs`); pedem confirmação para merge e fechamento de PR, fechamento de issue, labels, releases, workflows, configuração do repositório e edição de `.github/` e `.githooks/`; e liberam as consultas (`git status`, `diff`, `log`, `gh issue list` e `view`, `gh pr list`, `view`, `diff` e `checks`) e os testes dos scripts. O hook `pre-push` recusa push na `main` mesmo fora das ferramentas.
 
 <!-- PREENCHER: ao definir os comandos do projeto, libere nas três ferramentas os de
 verificação (lint, testes, build) e peça confirmação para os que instalam pacotes. -->
@@ -112,8 +112,10 @@ verificação (lint, testes, build) e peça confirmação para os que instalam p
 
 Fluxo e modelos em `docs/README.md` (motivo no ADR-001).
 
-- `docs/specs/`: **o que** uma funcionalidade faz, em critérios `CA-N` (Dado / Quando / Então). Funcionalidade nova ou mudança de comportamento com várias regras começa por uma spec; ajuste pequeno e bug de causa óbvia seguem só com a issue
-- A skill `revisar-spec` revisa; só o dono aprova (**Situação: aprovada**), nunca o agente. A spec aprovada entra na `develop` num PR só de `docs/` (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, sem issue), e o workflow `issues-das-specs.yml` cria a issue da implementação, com os `CA-N` em checklist (ADR-004). A skill `implementar-spec` usa essa issue e escreve o teste de cada critério antes do código
+- **História de usuário (HU):** issue com a label `historia` ("Como <perfil>, quero <ação>, para <benefício>" e critérios em linguagem de negócio), escrita com a skill `escrever-historia` e posta no quadro. Toda spec nasce de uma HU (ADR-006)
+- `docs/specs/`: **o que** uma funcionalidade faz, em critérios `CA-N` (Dado / Quando / Então), detalhando a HU do campo **HU**. Funcionalidade nova ou mudança de comportamento com várias regras começa por uma HU e uma spec; ajuste pequeno e bug de causa óbvia seguem só com a issue
+- A skill `revisar-spec` revisa; só o dono aprova (**Situação: aprovada**), nunca o agente. A spec entra na `develop` num PR só de `docs/` aberto pelo agente (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, corpo com `Refs #<HU>`), e o workflow `issues-das-specs.yml` cria a issue da implementação como sub-issue da HU, com os `CA-N` em checklist (ADR-004). A skill `implementar-spec` usa essa issue e escreve o teste de cada critério antes do código
+- `docs/arquitetura/`: **como** o sistema é montado, em diagramas C4 (Mermaid): contexto e containers sempre, componentes do container que precisar. Mudança que cria, remove ou troca um container, um sistema externo ou uma relação entre eles atualiza o diagrama no mesmo PR; o que ainda é plano leva "(planejado)" no nome
 - `docs/adr/`: **por que** o sistema é assim. Decisão que afeta mais de uma parte do sistema, depende de outro time ou sistema, contraria um requisito ou é cara de reverter vira ADR no mesmo PR. Leia o ADR antes de mudar uma regra que ele cita; ADR aceito não é reescrito, um novo o substitui
 - `docs/postmortems/`: falha que chegou a quem usa, sem culpados nem dados pessoais
 
@@ -135,19 +137,28 @@ O `gh` recebe textos longos (corpo de issue, PR, comentário e mensagem de commi
      - demais tipos (modelo `tarefa.yml`): `## Contexto`, `## O que fazer` e `## Critérios de aceite`
    - Critérios de aceite verificáveis, em checklist (`- [ ] ...`). Referências (spec, endpoint, tela, issue relacionada) vão no Contexto
    - Comando: `gh issue create --title "<tipo>: <resumo>" --label "<tipo>,agent" --body-file <arquivo>`
+   - A HU é a exceção ao `<tipo>`: título `historia: <resumo>`, label `historia` e o modelo `historia.yml` (skill `escrever-historia`)
 3. Uma issue por entrega. Entrega grande vira sub-issues de uma issue pai; trabalho fora do escopo vira outra issue
+
+### Quadro
+
+As issues andam no quadro do GitHub Projects definido em `.github/quadro.json` (hoje o "Prato Cheio", projeto 2 de `rafasdoliveira`), pelas chaves `a-fazer`, `em-andamento` e `concluido`:
+
+- `node scripts/quadro.mjs mover <N> <coluna>` põe a issue no quadro, se ainda não estiver, e troca a coluna. Precisa do escopo `project` no `gh` (`gh auth refresh -s project`)
+- HU criada: `a-fazer`. Spec começa a ser escrita: a HU vai para `em-andamento`. Issue de implementação ou tarefa começa (branch criada): `em-andamento`
+- `concluido` vem do próprio quadro quando o PR com `Closes #<N>` entra e fecha a issue. Se uma issue fechada ficar fora de `concluido`, mova-a
 
 ### 2. Branch
 
 Crie a branch ligada à issue, a partir da `develop`: `gh issue develop <N> --base develop --name <N>-<slug> --checkout`. O `<slug>` resume o título em minúsculas, sem acento e com hífens (ex.: `21-exportar-vendas-em-csv`). Se já estiver na branch da issue, siga nela. Se houver alterações não commitadas de outra tarefa, avise antes de trocar de branch.
 
-O hook `pre-push` recusa a branch fora do padrão `<N>-<slug>` (aceita também `develop`, `main`, `spec/NNN-<slug>`, `hotfix/<slug>`, `dependabot/...` e as `revert-...` do GitHub); as regras ficam em `scripts/convencoes-git.mjs`.
+O hook `pre-push` recusa a branch fora do padrão `<N>-<slug>` (aceita também `develop`, `main`, `spec/NNN-<slug>`, `hotfix/<slug>`, `dependabot/...` e as `revert-...` do GitHub) e o push direto na `main` ou que apague a `develop` ou a `main`; as regras ficam em `scripts/convencoes-git.mjs`.
 
 ### 3. Durante o desenvolvimento
 
 - Leia o código relacionado e o `docs/agentes/estado-atual.md` do assunto antes de alterar
 - Mudanças pequenas e focadas no escopo da issue
-- Ao mudar arquitetura, estrutura ou convenções, atualize este arquivo (ou a referência em `docs/agentes/`) no mesmo PR
+- Ao mudar arquitetura, estrutura ou convenções, atualize este arquivo (ou a referência em `docs/agentes/`) e o diagrama C4 de `docs/arquitetura/` no mesmo PR
 - Os testes podem ser escritos pelo agente `escritor-testes`, que só cria e altera testes e relata o bug que encontrar sem corrigi-lo
 - Antes de concluir, o agente `revisor-codigo` revisa o diff (contra a spec e os ADRs, quando houver)
 
@@ -168,11 +179,11 @@ Rode lint, checagem de tipos e a suíte de testes inteira (ver "Comandos"), e `n
 - Sem `Co-Authored-By` nem outra marca de IA na mensagem (ver "Agentes de IA")
 - Não use `--no-verify` para pular os hooks
 - O `pre-commit` recusa o commit com arquivo `.env` (exceto o `.env.example`), chave privada, chave SSH ou banco local, e com token conhecido nas linhas adicionadas (`scripts/bloquear-segredos.mjs`). Achado falso vira ajuste no script, nunca `--no-verify`
-- Commit só quando o usuário pedir
+- O agente faz o commit sem esperar pedido, ao fim de cada passo com a verificação do passo 4 verde (ADR-007); trabalho pela metade não vai para commit
 
 ### 6. Pull request (ao finalizar)
 
-Agentes não fazem push (bloqueado nas três configurações): ao terminar, informam ao usuário os comandos para enviar a branch e abrir o PR, com o corpo no modelo `.github/pull_request_template.md`:
+Ao terminar, com a verificação verde, o próprio agente envia a branch e abre o PR para a `develop`, com o corpo no modelo `.github/pull_request_template.md` (ADR-007). Push na `main` e force push são proibidos (hook `pre-push` e as três configurações); o merge é sempre do dono:
 
 ```bash
 git push -u origin <N>-<slug>
@@ -181,7 +192,8 @@ gh pr create --base develop --title "<tipo>(#<N>): <resumo>" --body-file <arquiv
 
 - O workflow `convencoes-pr.yml` confere o título (`<tipo>(#<N>): <resumo>`; vários números como `(#106, #107)`), o nome da branch e o destino: PR só para a `develop`, e para a `main` só da `develop` ou de `hotfix/*`. Exceções ao `(#<N>)` no título: o PR da spec (`docs(spec-NNN): ...`, que só pode mexer em `docs/`), o do Dependabot (`<tipo>(deps): ...`) e o de release (`chore(release): vX.Y.Z`, só da `develop`)
 - Labels do PR: o workflow `labels-do-pr.yml` aplica sozinho o tipo (pelo título), `breaking` (pelo `!`), `spec`, `hotfix` e `release`. As manuais (`agent`, `bloqueada`...) ficam. As labels do repositório ficam em `.github/labels.json`, sincronizadas pelo `sincronizar-labels.yml`; label nova entra nesse arquivo
-- `Closes #<N>` no corpo liga o PR à issue
+- `Closes #<N>` no corpo liga o PR à issue. O PR da última spec de uma HU leva também `Closes #<HU>`; o PR da spec leva só `Refs #<HU>`
+- Termine a tarefa com o link do PR
 - Decisões relevantes tomadas durante a tarefa ficam registradas em comentário na issue (`gh issue comment <N> --body-file <arquivo>`)
 
 ### 7. Versões e releases
@@ -202,14 +214,17 @@ Leia a referência antes de mexer no assunto dela. Elas fazem parte das regras d
 | `docs/agentes/ferramentas.md`                                 | Ao configurar uma ferramenta de IA ou mudar uma permissão                                        |
 | `.agents/skills/iniciar-projeto/SKILL.md`                     | Skill: preencher os trechos PREENCHER deste arquivo a partir do código                           |
 | `.agents/skills/implementar-mudanca/SKILL.md`                 | Skill: qualquer alteração de código (fluxo do começo ao fim)                                     |
-| `.agents/skills/escrever-spec/SKILL.md`                       | Skill: escrever uma spec a partir de um pedido ou de uma especificação                           |
+| `.agents/skills/escrever-historia/SKILL.md`                   | Skill: escrever uma história de usuário (HU) e pô-la no quadro, antes da spec                    |
+| `.agents/skills/escrever-spec/SKILL.md`                       | Skill: escrever uma spec a partir de uma HU e abrir o PR da spec                                 |
 | `.agents/skills/revisar-spec/SKILL.md`                        | Skill: revisar uma spec antes da aprovação                                                       |
 | `.agents/skills/implementar-spec/SKILL.md`                    | Skill: implementar uma spec aprovada, critério por critério                                      |
 | `.agents/skills/registrar-decisao/SKILL.md`                   | Skill: escrever um ADR ou um postmortem                                                          |
 | `.claude/agents/revisor-codigo.md`                            | Agente: revisar o diff antes de concluir                                                         |
 | `.claude/agents/escritor-testes.md`                           | Agente: escrever ou completar os testes dos arquivos alterados, sem mexer no código de produção  |
 | `docs/README.md`, `docs/adr/README.md`                        | Ao escrever spec, ADR ou postmortem; antes de mudar regra citada por ADR                         |
-| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Ao criar issue ou montar o corpo do PR                                                           |
+| `docs/arquitetura/README.md`, `docs/modelos/c4.md`            | Para entender como o sistema é montado; ao mudar containers, sistemas externos ou componentes    |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Ao criar issue ou HU, ou montar o corpo do PR                                                    |
+| `.github/quadro.json`                                         | Ao mover issues no quadro ou mudar o projeto e as colunas                                        |
 
 ## Não faça
 
@@ -218,7 +233,9 @@ Leia a referência antes de mexer no assunto dela. Elas fazem parte das regras d
 - Não altere código sem issue e branch próprias
 - Não crie issue duplicada: procure antes (passo 1 do "Fluxo de trabalho")
 - Não feche issue sem um PR associado
-- Não faça push, force push nem reescreva histórico compartilhado
+- Não faça push na `main`, force push nem reescreva histórico compartilhado
+- Não faça merge de PR: o merge é do dono
+- Não escreva spec sem HU
 - Não altere `.github/workflows/`, `.githooks/` ou arquivos de deploy sem pedido explícito
 - Não desative regras de lint ou testes sem explicar o motivo
 - Não aprove uma spec nem aceite um ADR: só o dono faz isso

@@ -14,15 +14,17 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
 | `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs    |
-| `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `feature`, `bug` e `tarefa`                                    |
+| `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
+| `.github/quadro.json`       | Projeto do quadro e as colunas usadas pelo `scripts/quadro.mjs`                  |
 | `.github/labels.json`       | Todas as labels do repositório (nome, cor, descrição)                            |
 | `scripts/configurar.mjs`    | Configura o clone: hooks e link das skills                                       |
-| `scripts/convencoes-git.mjs`| Regras de commit, branch, título e destino do PR                                 |
+| `scripts/convencoes-git.mjs`| Regras de commit, branch, push, título e destino do PR                           |
 | `scripts/bloquear-segredos.mjs` | Bloqueia `.env`, chaves e tokens no commit                                   |
 | `scripts/labels.mjs`        | Labels automáticas do PR e sincronização do `labels.json`                        |
-| `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada                                            |
+| `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada, como sub-issue da HU                      |
+| `scripts/quadro.mjs`        | Põe a issue no quadro e troca a coluna dela                                      |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
-| `docs/`                     | Specs, ADRs, postmortems, modelos e estes documentos de apoio                    |
+| `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 
 ## Código do projeto
 
