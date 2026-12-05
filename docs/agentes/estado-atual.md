@@ -14,6 +14,11 @@ Regras deste arquivo:
 - Sem autenticação: nenhuma rota pode expor dado de doador ou instituição até a spec de cadastro e acesso definir quem vê o quê.
 - Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`) e o CI.
 
+## Implantação
+
+- Definida e ainda não implementada: servidor próprio com Docker, Terraform, nginx (proxy reverso, com certbot) e runner self-hosted (ADR-010), versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`; implementação nas issues #10 (Docker), #11 (versão), #12 (Terraform) e #13 (pipeline), nessa ordem.
+- Depende do dono: o servidor (Linux com Docker, portas 80 e 443 abertas), o domínio com os registros DNS de `<dominio>` e `homolog.<dominio>` apontando para ele, o runner instalado com o rótulo `prato-cheio` e os secrets `HOMOLOGACAO_*` e `PRODUCAO_*`.
+
 ## Medicamentos
 
 - As regras de validade, armazenamento, procedência e categorias permitidas não foram definidas. A categoria medicamentos fica bloqueada até uma spec que cite a norma sanitária (ex.: RDC da Anvisa) ser aprovada; HU de medicamentos pode ser escrita, mas a spec dela leva essa pendência em "Riscos e perguntas".

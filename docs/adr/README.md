@@ -17,3 +17,5 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [007](ADR-007-agentes-fazem-commit-push-pr-e-movem-o-quadro.md)          | Deixar os agentes fazerem commit, push, PR e mover o quadro              | aceita   |
 | [008](ADR-008-anonimato-entre-doadores-e-instituicoes.md)                | Manter o anonimato entre doadores e instituições                         | aceita   |
 | [009](ADR-009-stack-typescript-e-monorepo-por-modulos.md)                | Usar TypeScript num monorepo pnpm dividido por módulos de domínio        | aceita   |
+| [010](ADR-010-implantacao-em-servidor-proprio-com-terraform-e-docker.md) | Implantar em servidor próprio com Docker, Terraform e runner self-hosted | aceita   |
+| [011](ADR-011-versao-calculada-pelos-commits-com-tag-na-main.md)         | Calcular a versão pelos commits e criar a tag no merge da main           | aceita   |
