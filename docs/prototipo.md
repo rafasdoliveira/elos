@@ -1,0 +1,44 @@
+# Protótipo navegável
+
+- **Arquivo:** [Prato Cheio · Protótipo no Figma](https://www.figma.com/design/0PLpXOXi4qGUunm75SFgDA)
+- **Atualizado em:** 2026-12-05
+- **Relacionados:** #25, ADR-008, ADR-012, ADR-018 a ADR-021
+
+Protótipo com dados fictícios, feito antes das HUs e specs para validar os fluxos dos três perfis. Não é spec: o que vale para o código são os critérios de aceite das specs que nascerem dele.
+
+## Páginas do arquivo
+
+| Página       | O que tem                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| Fundamentos  | Variáveis do tema do shadcn/ui (cores claro e escuro, espaçamento, raio), estilos de texto e sombra  |
+| Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, item de navegação, barra lateral por perfil e ícones (Lucide) |
+| Telas        | 14 telas de 1440 × 900 em quatro seções, ligadas por cliques                                        |
+
+As variáveis têm o nome CSS do `apps/web/src/index.css` no code syntax (`var(--primary)`), para a tela virar código com os mesmos tokens.
+
+## Telas
+
+| Fluxo                | Telas                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| Entrada e cadastro   | Entrar; Cadastro com consulta do CNPJ; Cadastro em análise                                             |
+| Instituição          | Painel; Nova necessidade; Proposta com a pontuação explicada e a escolha entre entrega e retirada; Retirada combinada com código e mensagens; Entrega em andamento |
+| Doador               | Painel; Nova oferta com itens, peso e dimensões; Confirmação da retirada pelo código                   |
+| Admin                | Aprovações de cadastro; Pesos da pontuação; Denúncias                                                  |
+
+Para navegar, abra a página **Telas** e use o modo de apresentação: há um ponto de partida por fluxo (Entrada e cadastro, Instituição, Doador, Admin). A barra lateral leva às telas do mesmo perfil, e "sair" volta para o login.
+
+## Regras que as telas mostram
+
+- O doador nunca vê a instituição: o destino aparece como "Instituição atendida pelo Prato Cheio" (ADR-008).
+- A instituição vê só a distância e, na retirada, o endereço de retirada; o resto do doador fica oculto (ADR-018).
+- Mensagens com telefone, e-mail, CNPJ ou link são bloqueadas antes do envio (ADR-018).
+- A entrega é simulada e paga pela instituição; o veículo (moto ou carro) sai do peso e do volume (ADR-018).
+- A pontuação mostra os quatro componentes, e recusar não reduz a pontuação (ADR-019).
+- Medicamentos só isentos de prescrição, e a categoria fica fechada até a spec com a norma (ADR-020).
+- Cadastro conferido pelo CNPJ e aprovado pelo admin (ADR-021).
+
+## Fora do protótipo
+
+- Abas, diálogo e tema escuro aplicado às telas (as variáveis do tema escuro existem, as telas usam o claro).
+- Telas móveis.
+- Recuperação de senha, lista completa de necessidades e de mensagens, e gestão de contas do admin.
