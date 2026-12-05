@@ -11,8 +11,8 @@ Protótipo com dados fictícios, feito antes das HUs e specs para validar os flu
 | Página       | O que tem                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------- |
 | Fundamentos  | Variáveis do tema do shadcn/ui (cores claro e escuro, espaçamento, raio), estilos de texto e sombra  |
-| Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, item de navegação, barra lateral por perfil e ícones (Lucide) |
-| Telas        | 14 telas de 1440 × 900 em quatro seções, ligadas por cliques                                        |
+| Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, item de navegação, barra lateral por perfil e ícones (Lucide); no mobile, barra de status, barra superior, barra de abas por perfil e banner de instalação |
+| Telas        | 14 telas desktop de 1440 × 900 e 9 telas mobile (PWA) de 390 × 844, ligadas por cliques            |
 
 As variáveis têm o nome CSS do `apps/web/src/index.css` no code syntax (`var(--primary)`), para a tela virar código com os mesmos tokens.
 
@@ -25,7 +25,21 @@ As variáveis têm o nome CSS do `apps/web/src/index.css` no code syntax (`var(-
 | Doador               | Painel; Nova oferta com itens, peso e dimensões; Confirmação da retirada pelo código                   |
 | Admin                | Aprovações de cadastro; Pesos da pontuação; Denúncias                                                  |
 
-Para navegar, abra a página **Telas** e use o modo de apresentação: há um ponto de partida por fluxo (Entrada e cadastro, Instituição, Doador, Admin). A barra lateral leva às telas do mesmo perfil, e "sair" volta para o login.
+## Mobile (PWA)
+
+A seção **5 · Mobile (PWA)** mostra o app instalado no celular, para instituição e doador. O admin usa só a versão desktop.
+
+| Perfil      | Telas                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| Entrada     | Entrar, com o banner "Instalar o Prato Cheio" (convite de instalação do PWA)                           |
+| Instituição | Início; Proposta com a pontuação e a escolha entre entrega e retirada; Retirada com QR code; Mensagens; Sem conexão |
+| Doador      | Início; Nova oferta; Confirmação da retirada lendo o QR code ou digitando o código                      |
+
+- A barra lateral vira barra de abas no rodapé, uma por perfil; a ação principal da tela fica num botão flutuante acima dela.
+- Sem conexão, o app mostra a última lista guardada, mas aceitar e recusar precisam de conexão: a resposta só vale quando chega ao servidor, dentro do prazo.
+- O doador confirma a retirada pela câmera (QR code) ou digitando o código.
+
+Para navegar, abra a página **Telas** e use o modo de apresentação: há um ponto de partida por fluxo (Entrada e cadastro, Instituição, Doador, Admin, Mobile · Instituição e Mobile · Doador). A barra lateral leva às telas do mesmo perfil, e "sair" volta para o login.
 
 ## Regras que as telas mostram
 
@@ -40,5 +54,6 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 ## Fora do protótipo
 
 - Abas, diálogo e tema escuro aplicado às telas (as variáveis do tema escuro existem, as telas usam o claro).
-- Telas móveis.
+- Telas mobile de cadastro, nova necessidade, entrega em andamento e do admin.
+- Manifesto, service worker e notificações push do PWA: são decisões de código, para uma spec ou ADR.
 - Recuperação de senha, lista completa de necessidades e de mensagens, e gestão de contas do admin.
