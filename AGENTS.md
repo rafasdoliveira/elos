@@ -137,7 +137,7 @@ O `gh` recebe textos longos (corpo de issue, PR, comentário e mensagem de commi
      - demais tipos (modelo `tarefa.yml`): `## Contexto`, `## O que fazer` e `## Critérios de aceite`
    - Critérios de aceite verificáveis, em checklist (`- [ ] ...`). Referências (spec, endpoint, tela, issue relacionada) vão no Contexto
    - Comando: `gh issue create --title "<tipo>: <resumo>" --label "<tipo>,agent" --body-file <arquivo>`
-   - A HU é a exceção ao `<tipo>`: título `historia: <resumo>`, label `historia` e o modelo `historia.yml` (skill `escrever-historia`)
+   - A HU é a exceção ao `<tipo>`: título `historia: <resumo>`, label `historia` e o corpo do modelo `docs/modelos/historia.md`, com a conferência INVEST antes de criar (skill `escrever-historia`)
 3. Uma issue por entrega. Entrega grande vira sub-issues de uma issue pai; trabalho fora do escopo vira outra issue
 
 ### Quadro

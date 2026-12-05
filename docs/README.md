@@ -3,12 +3,12 @@
 | Pasta          | O que guarda                                                                      | Modelo                  |
 | -------------- | --------------------------------------------------------------------------------- | ----------------------- |
 | `specs/`       | **O que** uma funcionalidade faz: problema, critérios de aceite (`CA-N`) e escopo | `modelos/spec.md`       |
-| —              | **Quem** precisa de quê, e para quê: a história de usuário (HU) é uma issue com a label `historia`, no quadro | `.github/ISSUE_TEMPLATE/historia.yml` |
+| —              | **Quem** precisa de quê, e para quê: a história de usuário (HU) é uma issue com a label `historia`, no quadro | `modelos/historia.md` (formulário `.github/ISSUE_TEMPLATE/historia.yml`) |
 | `arquitetura/` | **Como** o sistema é montado: diagramas C4 de contexto, containers e componentes  | `modelos/c4.md`         |
 | `adr/`         | **Por que** o sistema é construído de um jeito: decisões, alternativas e custos   | `modelos/adr.md`        |
 | `postmortems/` | **O que** falhou, a causa e onde corrigir                                         | `modelos/postmortem.md` |
 | `agentes/`     | Apoio aos agentes de IA: estado atual, mapa do código e ferramentas               | —                       |
-| `modelos/`     | Modelos dos documentos acima                                                      | —                       |
+| `modelos/`     | Modelos dos documentos acima, inclusive o corpo da HU                             | —                       |
 
 As regras do dia a dia (estrutura, convenções, testes, fluxo de issue e PR) ficam no [`AGENTS.md`](../AGENTS.md).
 
