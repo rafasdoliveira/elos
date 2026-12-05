@@ -31,4 +31,4 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [021](ADR-021-validacao-de-cadastro-por-cnpj-e-aprovacao.md)             | Validar o cadastro pelo CNPJ na BrasilAPI e pela aprovação do admin      | aceita   |
 | [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | aceita   |
 | [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | aceita   |
-| [024](ADR-024-metricas-com-opentelemetry-e-prometheus.md)                | Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus | proposta |
+| [024](ADR-024-metricas-com-opentelemetry-e-prometheus.md)                | Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus | aceita   |
