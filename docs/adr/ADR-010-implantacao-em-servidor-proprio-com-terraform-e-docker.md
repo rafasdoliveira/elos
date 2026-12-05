@@ -1,6 +1,6 @@
 # ADR-010 · Implantar em servidor próprio com Docker, Terraform e runner self-hosted
 
-- **Situação:** aceita
+- **Situação:** aceita; Terraform pelo socket do Docker, nginx, certbot, runner self-hosted e deploy por `terraform apply` substituídos pelo ADR-025
 - **Data:** 2026-12-04
 - **Decisores:** dono do projeto
 - **Relacionadas:** #9, ADR-009, ADR-011

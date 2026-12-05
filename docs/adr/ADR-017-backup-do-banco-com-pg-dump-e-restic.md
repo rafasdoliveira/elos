@@ -1,6 +1,6 @@
 # ADR-017 · Fazer backup do banco com pg_dump e restic, com cópia fora do servidor
 
-- **Situação:** aceita
+- **Situação:** aceita; o backup principal passou a ser o do CloudNativePG pelo ADR-025, e este dump continua como cópia independente
 - **Data:** 2026-12-04
 - **Decisores:** dono do projeto
 - **Relacionadas:** #15, ADR-008, ADR-010, ADR-014
