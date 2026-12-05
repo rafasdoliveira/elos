@@ -2,8 +2,8 @@
 
 - **Nível:** 2 containers
 - **Escopo:** o sistema inteiro
-- **Atualizado em:** 2026-12-04
-- **Relacionados:** ADR-008, ADR-009, ADR-012, ADR-013, ADR-015, ADR-018, ADR-021, [C1 · Contexto](c1-contexto.md)
+- **Atualizado em:** 2026-12-05
+- **Relacionados:** ADR-008, ADR-009, ADR-012, ADR-013, ADR-015, ADR-018, ADR-021, ADR-022, [C1 · Contexto](c1-contexto.md)
 
 ## Propósito
 
@@ -43,6 +43,18 @@ C4Container
   Rel(entregas, api, "Avisa a situação", "HTTP/JSON, rede interna")
   Rel(entregas, bancoEntregas, "Lê e grava", "SQL")
   Rel(api, brasilapi, "Consulta CNPJ", "HTTPS")
+
+  Person(operador, "Operador da simulação", "Demonstra e testa as entregas")
+  System_Boundary(simuladorEntregas, "Simulador de entregas (planejado, sistema externo)") {
+    Container(painel, "Painel do operador", "React, Vite, shadcn/ui", "Pedidos, controles da simulação, falhas e configuração")
+    Container(simulador, "Servidor do simulador", "NestJS, Prisma", "API do provedor e webhooks assinados")
+    ContainerDb(bancoSimulador, "Banco do simulador", "PostgreSQL 17, database simulador_entregas", "Pedidos, tarifas e eventos enviados")
+  }
+  Rel(operador, painel, "Usa", "HTTPS")
+  Rel(painel, simulador, "Chama", "HTTP/JSON")
+  Rel(entregas, simulador, "Cota, pede e cancela", "HTTP/JSON, rede interna, chave de API")
+  Rel(simulador, entregas, "Avisa a situação", "webhook HMAC, rede interna")
+  Rel(simulador, bancoSimulador, "Lê e grava", "SQL")
 ```
 
 ## Elementos
@@ -55,9 +67,12 @@ C4Container
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
 | Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
+| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks e painel do operador (ADR-022) | `apps/simulador-entregas` (planejado) |
+| Banco do simulador | Container do simulador | PostgreSQL 17           | Database `simulador_entregas`, separado dos outros                | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota
 
 - O web não acessa o banco nem importa código da api: a fronteira é HTTP, e os formatos são os schemas de `packages/contratos`.
 - A api é a única que vê a identidade das duas partes; nenhuma resposta leva a identidade de uma à outra (ADR-008). O serviço de entregas recebe só endereços e contatos de entrega, depois do aceite (ADR-018).
 - Api e entregas não compartilham banco nem código: só contratos e HTTP na rede interna, com token de serviço.
+- O simulador é tratado como sistema externo: não compartilha código nem banco com a api ou com entregas, recebe só endereços, itens e um contato de cada ponto (nunca nomes ou CNPJ) e avisa por webhook assinado com HMAC, com idempotência e novas tentativas (ADR-022). Trocar por uma plataforma real é trocar a implementação de `ProvedorDeEntrega` no `apps/entregas`.
