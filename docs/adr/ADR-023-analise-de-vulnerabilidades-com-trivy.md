@@ -1,6 +1,6 @@
 # ADR-023 · Analisar vulnerabilidades e configurações com o Trivy no pipeline
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #27, ADR-010, ADR-016, ADR-022

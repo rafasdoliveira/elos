@@ -1,6 +1,6 @@
 # ADR-022 · Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #25, #27, ADR-008, ADR-010, ADR-012, ADR-014, ADR-018
@@ -54,7 +54,7 @@ O ADR-018 decidiu que a entrega é simulada, com o provedor simulado como uma im
 
 **O que continua do ADR-018**
 
-Tudo menos a seção "Provedor simulado": o microsserviço `apps/entregas` e o banco dele, a escolha do veículo, o custo pago pela instituição, a retirada combinada, a espera e as exceções ao anonimato. Quando este ADR for aceito, o ADR-018 ganha a nota "seção Provedor simulado substituída pelo ADR-022".
+Tudo menos a seção "Provedor simulado": o microsserviço `apps/entregas` e o banco dele, a escolha do veículo, o custo pago pela instituição, a retirada combinada, a espera e as exceções ao anonimato. O ADR-018 leva a nota "seção Provedor simulado substituída pelo ADR-022".
 
 ## Alternativas consideradas
 

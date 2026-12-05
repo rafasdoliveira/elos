@@ -67,7 +67,7 @@ C4Container
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
 | Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
-| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks e painel do operador (ADR-022, proposto) | `apps/simulador-entregas` (planejado) |
+| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks e painel do operador (ADR-022) | `apps/simulador-entregas` (planejado) |
 | Banco do simulador | Container do simulador | PostgreSQL 17           | Database `simulador_entregas`, separado dos outros                | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota

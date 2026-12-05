@@ -25,9 +25,9 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [015](ADR-015-envio-de-emails-pelo-resend.md)                            | Enviar e-mails pelo Resend                                               | aceita   |
 | [016](ADR-016-qualidade-com-sonarqube-cloud-e-cobertura-minima.md)       | Medir a qualidade no SonarQube Cloud, com testes AAA e 80% de cobertura  | aceita   |
 | [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | aceita   |
-| [018](ADR-018-entrega-por-plataformas-em-microsservico.md)               | Entregar as doações por plataformas de entrega simuladas num microsserviço, ou por retirada combinada | aceita   |
+| [018](ADR-018-entrega-por-plataformas-em-microsservico.md)               | Entregar as doações por plataformas de entrega simuladas num microsserviço, ou por retirada combinada | aceita; provedor simulado substituído pelo ADR-022 |
 | [019](ADR-019-conexao-por-pontuacao-com-equidade.md)                     | Conectar ofertas a necessidades por pontuação com equidade               | aceita   |
 | [020](ADR-020-medicamentos-isentos-de-prescricao.md)                     | Aceitar só medicamentos isentos de prescrição, lacrados e para instituições de saúde | aceita   |
 | [021](ADR-021-validacao-de-cadastro-por-cnpj-e-aprovacao.md)             | Validar o cadastro pelo CNPJ na BrasilAPI e pela aprovação do admin      | aceita   |
-| [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | proposta |
-| [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | proposta |
+| [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | aceita   |
+| [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | aceita   |

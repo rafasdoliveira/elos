@@ -33,7 +33,7 @@ A seção **0 · Visão geral** da página Telas tem o mapa do protótipo: o cic
 
 ## Simulador de entregas
 
-A seção **6 · Simulador de entregas (aplicação externa)** desenha o painel do operador da aplicação que faz o papel da plataforma de entrega (como Uber ou 99), em `apps/simulador-entregas` (ADR-022, proposto). Usa o mesmo tema, com a marca "Entregas Simuladas" para deixar claro que é outro sistema.
+A seção **6 · Simulador de entregas (aplicação externa)** desenha o painel do operador da aplicação que faz o papel da plataforma de entrega (como Uber ou 99), em `apps/simulador-entregas` (ADR-022). Usa o mesmo tema, com a marca "Entregas Simuladas" para deixar claro que é outro sistema.
 
 | Tela                     | O que mostra                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |

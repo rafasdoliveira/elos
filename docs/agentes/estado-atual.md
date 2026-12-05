@@ -34,11 +34,11 @@ Regras deste arquivo:
 
 - Entrega só simulada, num microsserviço `apps/entregas`, paga pela instituição (pagamento também simulado), com retirada combinada por mensagens anônimas e espera limitada pela validade (ADR-018). Integração real com Uber Direct ou 99Entrega e meio de pagamento real ficam fora do projeto até novo ADR.
 - Relatórios de impacto com dados agregados por doador ou instituição continuam em aberto no ADR-008.
-- Proposto (ADR-022, falta o aceite do dono): o provedor simulado sai do `apps/entregas` e vira a aplicação externa `apps/simulador-entregas`, com API, webhook assinado e painel do operador. Até o aceite, vale o ADR-018. Telas do painel na seção 6 do protótipo (`docs/prototipo.md`).
+- O provedor simulado é a aplicação externa `apps/simulador-entregas`, com API, webhook assinado e painel do operador (ADR-022, que substitui essa parte do ADR-018). Ainda não implementado; telas do painel na seção 6 do protótipo (`docs/prototipo.md`).
 
 ## Segurança
 
-- Proposto (ADR-023, falta o aceite do dono): Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal. Nenhum job existe ainda; entra com as issues de CI e de publicação (#13).
+- Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal (ADR-023). Nenhum job existe ainda; entra com as issues de CI e de publicação (#13).
 
 ## Cadastro
 

@@ -1,6 +1,6 @@
 # ADR-018 · Entregar as doações por plataformas de entrega simuladas num microsserviço, ou por retirada combinada
 
-- **Situação:** aceita
+- **Situação:** aceita; a seção "Provedor simulado" foi substituída pelo ADR-022
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #23, ADR-008, ADR-009, ADR-010, ADR-014, ADR-019
