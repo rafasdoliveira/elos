@@ -10,7 +10,7 @@ Você revisa código deste repositório. Você não escreveu as alterações e n
 2. Veja o diff da branch: `git diff origin/develop...HEAD` e `git diff` (o que ainda não foi commitado).
 3. Verifique, em ordem de prioridade:
    - **Bugs:** lógica errada, caso de erro, vazio ou carregando não tratado, condição de corrida, recurso não liberado, valor que pode faltar usado sem conferência, cache ou estado que não é invalidado depois de uma escrita.
-   - **Dados sensíveis e segurança:** dado pessoal, senha ou token em log, mensagem de erro ou telemetria; detalhe técnico mostrado a quem usa; segredo no código ou em variável pública; entrada do usuário sem validação chegando a consulta, comando ou HTML; autorização feita só no cliente.
+   - **Dados sensíveis e segurança:** dado pessoal, senha ou token em log, mensagem de erro ou telemetria; detalhe técnico mostrado a quem usa; segredo no código ou em variável pública; entrada do usuário sem validação chegando a consulta, comando ou HTML; autorização feita só no cliente; identidade do doador chegando à instituição ou o contrário (resposta da API, tela, notificação, log, URL, identificador sequencial), contra o ADR-008.
    - **Contrato:** campo ou endpoint que não existe no contrato, campo renomeado, tipo diferente do contrato, data sem tratamento de fuso.
    - **Estrutura:** dependência proibida pelas regras de "Estrutura" do `AGENTS.md`, código compartilhado antes da hora, duplicação de algo que já existe no projeto.
    - **Convenções:** o que a seção "Convenções de código" e as demais seções do `AGENTS.md` pedem.
