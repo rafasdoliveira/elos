@@ -29,3 +29,5 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [019](ADR-019-conexao-por-pontuacao-com-equidade.md)                     | Conectar ofertas a necessidades por pontuação com equidade               | aceita   |
 | [020](ADR-020-medicamentos-isentos-de-prescricao.md)                     | Aceitar só medicamentos isentos de prescrição, lacrados e para instituições de saúde | aceita   |
 | [021](ADR-021-validacao-de-cadastro-por-cnpj-e-aprovacao.md)             | Validar o cadastro pelo CNPJ na BrasilAPI e pela aprovação do admin      | aceita   |
+| [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | proposta |
+| [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | proposta |

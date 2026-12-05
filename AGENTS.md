@@ -41,6 +41,7 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **Logs:** pino (`nestjs-pino`) em JSON com trace id; Alloy, Loki e Grafana no servidor (ADR-014)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
+- **Segurança:** Trivy no CI, nas imagens e numa análise semanal; exceções em `.trivyignore` com motivo e data de revisão (ADR-023, proposto)
 
 ## Estrutura
 
@@ -54,6 +55,7 @@ apps/
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
+  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com painel do operador (ADR-022, proposto; planejado)
   web/                    React + Vite
     src/modulos/<modulo>/ telas, componentes e chamadas à api de um assunto (api.ts)
     src/compartilhado/    código usado por vários módulos (cliente HTTP)
@@ -69,6 +71,7 @@ packages/
 - Toda forma de dado que cruza a rede (corpo de requisição, resposta) é um schema em `packages/contratos`; a api e o web importam de `@prato-cheio/contratos`, nunca redeclaram o tipo
 - `packages/contratos` não depende de nenhum app
 - `apps/entregas` e `apps/api` não importam código um do outro nem leem o banco um do outro: falam por HTTP na rede interna, com os contratos de `packages/contratos/src/entregas.ts` e token de serviço (ADR-018)
+- `apps/simulador-entregas` é tratado como sistema externo: não importa código de outro app nem é importado, e fala com o `apps/entregas` só pela API do provedor e pelo webhook assinado, com os contratos de `packages/contratos/src/simulador-entregas.ts` (ADR-022, proposto)
 
 O inventário do que existe hoje, arquivo por arquivo, está em `docs/agentes/mapa-do-codigo.md`: consulte-o para achar onde cada coisa mora e atualize-o no mesmo PR que criar, mover ou remover arquivos.
 

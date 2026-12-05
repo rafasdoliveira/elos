@@ -14,6 +14,7 @@ Protótipo com dados fictícios, feito antes das HUs e specs para validar os flu
 | Fundamentos  | Variáveis do tema do shadcn/ui (cores claro e escuro, espaçamento, raio), estilos de texto e sombra  |
 | Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, célula de tabela, aba e lista de abas, diálogo, item de navegação, barra lateral por perfil (inclusive a do simulador de entregas), cartão de tela (do mapa) e ícones (Lucide); no mobile, barra de status, barra superior, barra de abas por perfil e banner de instalação |
 | Telas        | Mapa do sistema, 23 telas desktop de 1440 × 900, 13 telas mobile (PWA) de 390 × 844 e 4 telas do simulador de entregas, ligadas por cliques |
+| Arquitetura  | Imagem da arquitetura do projeto, exportada para `docs/arquitetura/visao-geral.png` (#27) |
 
 As variáveis têm o nome CSS do `apps/web/src/index.css` no code syntax (`var(--primary)`), para a tela virar código com os mesmos tokens.
 
