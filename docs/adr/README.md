@@ -32,3 +32,4 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | aceita   |
 | [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | aceita   |
 | [024](ADR-024-metricas-com-opentelemetry-e-prometheus.md)                | Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus | proposta |
+| [025](ADR-025-implantacao-com-k3s-argo-cd-e-cloudnativepg.md)            | Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG | proposta |

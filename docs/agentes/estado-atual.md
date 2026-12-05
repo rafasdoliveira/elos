@@ -20,6 +20,7 @@ Regras deste arquivo:
 ## Implantação
 
 - Definida e ainda não implementada: servidor próprio com Docker, Terraform, nginx (proxy reverso, com certbot) e runner self-hosted (ADR-010), versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`; implementação nas issues #10 (Docker), #11 (versão), #12 (Terraform) e #13 (pipeline), nessa ordem.
+- Proposto (ADR-025, falta o aceite do dono): k3s de um nó com Argo CD (GitOps), CloudNativePG, Traefik e cert-manager, e Sealed Secrets, no lugar do Terraform pelo socket do Docker, do nginx, do certbot e do runner self-hosted do ADR-010. O desenho em `docs/arquitetura/implantacao.md` já é o do k3s. Com o aceite, as issues #12, #13, #19 e #21 são reescritas, e as permissões de `kubectl` e `helm` entram nas três ferramentas de IA.
 - Depende do dono: o servidor (Linux com Docker, portas 80 e 443 abertas), o domínio com os registros DNS de `<dominio>` e `homolog.<dominio>` apontando para ele, o runner instalado com o rótulo `prato-cheio` e os secrets `HOMOLOGACAO_*` e `PRODUCAO_*`.
 - Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; registro DNS de `grafana.<dominio>`; bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).
 
