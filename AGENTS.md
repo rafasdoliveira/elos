@@ -12,7 +12,7 @@ Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interf
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | Doador       | Estabelecimento comercial que oferece produtos para doação; perfil `empresa` (ADR-012)          |
 | Instituição  | ONG ou instituição de trabalho social que recebe doações                                        |
-| Necessidade  | Recurso que uma instituição precisa, com categoria, quantidade e prioridade                     |
+| Necessidade  | Recurso que uma instituição precisa, com categoria, quantidade, prioridade e, se a instituição quiser, uma data-limite que a encerra; a data-limite não entra na pontuação (ADR-019) |
 | Oferta       | Produto que um doador tem para doar, com categoria, quantidade e condições (validade, estado)   |
 | Conexão      | Ligação feita pela plataforma entre uma oferta e uma necessidade, por pontuação (ADR-019); vale depois do aceite da instituição |
 | Proposta     | Conexão oferecida a uma instituição, que aceita ou recusa no prazo                              |
