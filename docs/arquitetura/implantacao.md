@@ -3,7 +3,7 @@
 - **Nível:** diagrama complementar de implantação (C4 deployment)
 - **Escopo:** o sistema inteiro, nos dois ambientes
 - **Atualizado em:** 2026-12-04
-- **Relacionados:** ADR-010, ADR-011, [C2 · Containers](c2-containers.md)
+- **Relacionados:** ADR-010, ADR-011, ADR-014, ADR-016, ADR-017, [C2 · Containers](c2-containers.md)
 
 ## Propósito
 
@@ -25,6 +25,12 @@ C4Deployment
     Container(proxy, "Proxy reverso", "nginx", "HTTPS em 443; homolog.<dominio> e <dominio>; /api para a api")
     Container(certbot, "certbot", "Let's Encrypt", "Emite e renova os certificados")
 
+    Deployment_Node(obs, "Observabilidade", "compartilhada") {
+      Container(alloy, "Alloy", "Grafana Alloy", "Lê os logs dos containers")
+      ContainerDb(loki, "Loki", "Grafana Loki", "Logs por 30 dias")
+      Container(grafana, "Grafana", "Grafana", "grafana.<dominio>: painéis, busca por trace id, alertas")
+    }
+
     Deployment_Node(homolog, "Homologação", "rede Docker própria") {
       Container(webH, "Web", "nginx", "Build do Vite")
       Container(apiH, "API", "Node 24, NestJS", "Migrations ao subir")
@@ -35,6 +41,7 @@ C4Deployment
       Container(webP, "Web", "nginx", "Build do Vite")
       Container(apiP, "API", "Node 24, NestJS", "Migrations ao subir")
       ContainerDb(bancoP, "PostgreSQL", "postgres:17", "Volume próprio")
+      Container(backup, "Backup", "pg_dump, restic", "Dump diário cifrado")
     }
   }
 
@@ -47,6 +54,18 @@ C4Deployment
   Rel(proxy, apiP, "Encaminha /api", "HTTP")
   Rel(apiH, bancoH, "Lê e grava", "SQL")
   Rel(apiP, bancoP, "Lê e grava", "SQL")
+  Rel(alloy, loki, "Envia logs", "HTTP")
+  Rel(grafana, loki, "Consulta", "LogQL")
+  Rel(backup, bancoP, "pg_dump", "SQL")
+
+  Deployment_Node(externos, "Serviços externos", "SaaS") {
+    Container(sonar, "SonarQube Cloud", "SaaS", "Quality gate dos PRs")
+    Container(resend, "Resend", "SaaS", "E-mails da api e alertas do Grafana")
+    ContainerDb(objetos, "Armazenamento de objetos", "Cloudflare R2", "Repositório restic do backup")
+  }
+  Rel(actions, sonar, "Envia análise e cobertura", "HTTPS")
+  Rel(apiP, resend, "Envia e-mails", "HTTPS")
+  Rel(backup, objetos, "Envia cópia cifrada", "HTTPS")
 ```
 
 ## Pipeline
@@ -82,10 +101,15 @@ flowchart LR
 | Proxy reverso             | Container       | nginx                         | HTTPS e rotas por domínio e caminho                    | `infra/terraform/base` (planejado) |
 | certbot                   | Container       | certbot, Let's Encrypt        | Certificados de `<dominio>` e `homolog.<dominio>`      | `infra/terraform/base` (planejado) |
 | Web, API, PostgreSQL      | Containers      | ver [C2](c2-containers.md)    | Um conjunto por ambiente                               | `infra/terraform/modulos/ambiente` (planejado) |
+| Alloy, Loki, Grafana      | Containers      | Grafana Alloy, Loki, Grafana  | Logs com trace id, painéis e alertas (ADR-014)         | `infra/terraform/observabilidade` (planejado) |
+| Backup                    | Container       | pg_dump, restic               | Backup diário de produção (ADR-017)          | `infra/terraform/modulos/backup` (planejado) |
+| SonarQube Cloud           | Serviço externo | SaaS                          | Cobertura e quality gate (ADR-016)                     | `sonar-project.properties` (planejado) |
 
 ## Relações que merecem nota
 
 - Nenhuma porta além de 80 e 443 fica aberta: o runner busca os jobs no GitHub, não recebe conexão.
-- O PostgreSQL de cada ambiente só é alcançado pela api do mesmo ambiente.
+- O PostgreSQL de cada ambiente só é alcançado pela api do mesmo ambiente (e, em produção, pelo backup).
+- O nginx de borda gera o trace id de cada requisição e o passa à api no `X-Trace-Id` (ADR-014).
+- O backup sai do servidor já cifrado pelo restic (ADR-017).
 - Uma tag criada pelo `GITHUB_TOKEN` não dispara outro workflow: por isso tag, build e deploy de produção rodam no mesmo `release.yml`.
 - Sem GitHub Environments no plano gratuito com repositório privado, o portão de produção é o merge do PR de release (ADR-010).

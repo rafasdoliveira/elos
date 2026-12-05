@@ -3,7 +3,7 @@
 - **Nível:** 1 contexto
 - **Escopo:** o sistema inteiro
 - **Atualizado em:** 2026-12-04
-- **Relacionados:** ADR-008, [C2 · Containers](c2-containers.md)
+- **Relacionados:** ADR-008, ADR-012, ADR-015, [C2 · Containers](c2-containers.md)
 
 ## Propósito
 
@@ -11,7 +11,7 @@ Quem usa o Prato Cheio e com quais sistemas externos ele conversa, para quem che
 
 ## Diagrama
 
-Tudo ainda é planejado: o projeto não tem código. Sistemas externos (e-mail, mapas, consulta de CNPJ, autenticação) entram aqui quando uma spec ou um ADR os decidir.
+O domínio ainda é planejado. Sistemas externos entram aqui quando uma spec ou um ADR os decidir; o Resend foi decidido no ADR-015.
 
 ```mermaid
 C4Context
@@ -19,12 +19,17 @@ C4Context
 
   Person(doador, "Doador", "Estabelecimento comercial: restaurante, padaria, supermercado, farmácia")
   Person(instituicao, "Instituição", "ONG ou instituição de trabalho social")
+  Person(admin, "Administrador", "Equipe do Prato Cheio")
   System(pratoCheio, "Prato Cheio (planejado)", "Conecta ofertas de doação às necessidades das instituições, sem revelar uma parte à outra")
 
   Rel(doador, pratoCheio, "Informa as ofertas, com quantidade e condições")
   Rel(instituicao, pratoCheio, "Cadastra as necessidades prioritárias")
   Rel(pratoCheio, doador, "Avisa das conexões feitas, sem identificar a instituição")
   Rel(pratoCheio, instituicao, "Avisa das doações conectadas, sem identificar o doador")
+  Rel(admin, pratoCheio, "Administra cadastros")
+
+  System_Ext(resend, "Resend (planejado)", "Envio de e-mails")
+  Rel(pratoCheio, resend, "Envia confirmações, recuperação de senha e avisos")
 ```
 
 ## Elementos
@@ -33,7 +38,9 @@ C4Context
 | ------------ | -------------- | ---------- | ---------------------------------------------------------------------------- | --------- |
 | Doador       | Pessoa         | —          | Oferece produtos nas frentes de alimentação, saúde e assistência social      | —         |
 | Instituição  | Pessoa         | —          | Cadastra necessidades e recebe as doações conectadas                         | —         |
-| Prato Cheio  | Sistema        | a definir  | Cadastros, ofertas, necessidades e conexões, com anonimato entre as partes (ADR-008) | este repositório (planejado) |
+| Administrador | Pessoa        | —          | Perfil `admin`: administra cadastros (ADR-012)                               | —         |
+| Resend       | Sistema externo | API HTTP  | Entrega os e-mails da plataforma (ADR-015)                                   | resend.com |
+| Prato Cheio  | Sistema        | ver C2     | Cadastros, ofertas, necessidades e conexões, com anonimato entre as partes (ADR-008) | este repositório (planejado) |
 
 ## Relações que merecem nota
 

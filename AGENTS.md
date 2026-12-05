@@ -31,6 +31,14 @@ Decisão e alternativas no ADR-009.
 - **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 
+Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
+
+- **Web:** React Router 7 (modo data), Axios, TanStack Query, react-hook-form com `@hookform/resolvers/zod` (ADR-013)
+- **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
+- **Logs:** pino (`nestjs-pino`) em JSON com trace id; Alloy, Loki e Grafana no servidor (ADR-014)
+- **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
+- **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
+
 ## Estrutura
 
 Monorepo pnpm dividido em apps e pacotes, e cada app dividido em **módulos de domínio** (ADR-009):
@@ -92,13 +100,14 @@ Do projeto:
 - **Idioma:** nomes, mensagens, comentários e textos da interface em português, sem acento nos identificadores (`instituicoes`, `buscarSaude`). Os termos do framework ficam como são (`Module`, `Controller`, `Service`, `useEffect`)
 - **Caixa:** `camelCase` para variáveis, funções e schemas zod (`respostaDaSaude`); `PascalCase` para classes, tipos e componentes React. Arquivos da api em `<modulo>.<papel>.ts` (`saude.service.ts`); componentes do web em `PascalCase.tsx` (`SituacaoDaApi.tsx`); demais arquivos em minúsculas (`api.ts`)
 - **ESM:** na api e nos contratos, import relativo termina em `.js` (`./saude.service.js`); no web, use o atalho `@/` para `src/`
-- **Validação:** toda entrada da api é validada com o schema zod de `@prato-cheio/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`buscar` em `src/compartilhado/api.ts`)
+- **Validação:** toda entrada da api é validada com o schema zod de `@prato-cheio/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`src/compartilhado/api.ts`) e todo formulário com ele (react-hook-form com `zodResolver`, ADR-013)
 - **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; o web mostra uma mensagem para quem usa e nunca o erro cru
-- **Componentes:** só o `api.ts` de cada módulo do web chama a api; componente chama funções do `api.ts`. Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
+- **Componentes:** só o `api.ts` de cada módulo do web chama a api, pela instância de `src/compartilhado/api.ts` (sempre `/api`, nunca endereço absoluto); componente usa os hooks do TanStack Query de `consultas.ts` do módulo, nunca o `api.ts` direto (ADR-013). Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
 - **Banco:** só `PrismaService` fala com o banco; o schema muda só por migration (`prisma:migrar`), nunca por `db push`
+- **Autorização:** toda rota da api declara o perfil exigido (`admin`, `instituicao`, `empresa`) ou que é pública; sessão só por cookie httpOnly, nunca token em `localStorage`, corpo de resposta ou URL (ADR-012)
+- **Logs:** pelo logger do Nest (pino), nunca `console.log`; toda ação de negócio registra um evento com `acao`, `traceId` e id opaco da conta (ADR-014)
+- **E-mail:** módulo envia pela interface `EnvioDeEmail` de `compartilhado/email/`, nunca pelo SDK do Resend direto (ADR-015)
 - **Configuração:** variável de ambiente nova entra no `.env.example` no mesmo PR; na api, lida pelo `ConfigService`; no web, só as `VITE_*`, que vão para o navegador (nada secreto nelas)
-
-Valem para qualquer stack:
 
 Valem para qualquer stack:
 
@@ -122,6 +131,8 @@ Valem para qualquer stack:
 - **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
 - **Mock:** só a fronteira (banco, `fetch`, relógio); nunca funções do próprio módulo
 - Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web
+- **Cobertura (ADR-016):** mínimo de 80% de linhas e branches no que é principal: contratos, services, guards, pipes e funções de `compartilhado/` na api; `api.ts`, `consultas.ts`, hooks e funções no web. Componentes de interface ficam fora da meta e ganham teste quando tiverem regra. Comece os testes pelo principal; interface por último
+- **Qualidade:** o quality gate do SonarQube Cloud (código novo) precisa passar no PR
 
 - Comportamento novo ganha teste novo; bug corrigido ganha um teste que o reproduz, escrito antes da correção e visto falhando
 - Teste na camada mais baixa que prova o comportamento: regra de cálculo na função, chamada externa no cliente/service, o que a pessoa vê na tela
@@ -146,7 +157,8 @@ O sistema trata dados cadastrais de doadores e instituições (razão social, CN
 - Dados de pessoas atendidas pelas instituições (beneficiários) não são coletados sem spec e ADR próprios
 - **Medicamentos:** nenhuma regra de doação de medicamentos (validade, armazenamento, procedência, categorias permitidas) é implementada sem spec que cite a norma sanitária em que se baseia; enquanto ela não existir, a categoria fica bloqueada (ver `docs/agentes/estado-atual.md`)
 
-- Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria
+- Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria: no log, conta só por id opaco; cookies e header `authorization` saem pelo `redact` do pino (ADR-014)
+- Senha só com argon2id; limite de tentativas no login, cadastro e recuperação de senha (ADR-012)
 - Mensagem de erro mostrada a quem usa não traz detalhe técnico (stack, SQL, payload)
 - Segredos ficam em variáveis de ambiente; o `.env.example` lista as variáveis sem valores reais
 - A autorização é sempre do backend; o que o frontend esconde é só experiência de uso
