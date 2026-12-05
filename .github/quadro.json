@@ -6,5 +6,13 @@
     "a-fazer": "Todo",
     "em-andamento": "In progress",
     "concluido": "Done"
+  },
+  "campos": {
+    "prioridade": "Priority",
+    "tamanho": "Size",
+    "estimativa": "Estimate",
+    "iteracao": "Iteration",
+    "inicio": "Start date",
+    "entrega": "Target date"
   }
 }

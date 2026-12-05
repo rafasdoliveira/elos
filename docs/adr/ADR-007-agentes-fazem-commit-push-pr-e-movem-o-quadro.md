@@ -12,7 +12,7 @@ O template bloqueava o `git push` e pedia confirmação para o commit e para tod
 ## Decisão
 
 - O agente faz o commit ao fim de cada passo com a verificação verde, sem esperar pedido; faz o push da branch e abre o PR para a `develop` (`gh pr create`, `gh pr ready`), e cria, comenta e edita issues e HUs.
-- O agente move as issues no quadro com `node scripts/quadro.mjs mover <N> <coluna>`. O projeto e as colunas ficam em `.github/quadro.json`.
+- O agente move as issues no quadro e preenche os campos delas (prioridade, tamanho, iteração, datas) com `node scripts/quadro.mjs`. A prioridade vem do dono; o tamanho é estimado pelo agente. O projeto, as colunas e os campos ficam em `.github/quadro.json`.
 - Continuam proibidos: push direto na `main`, force push, remoção de branch remota, `git reset --hard`, `git clean` e remoção recursiva. O hook `pre-push` recusa push na `main` e a remoção da `develop` e da `main`, também fora das ferramentas de IA.
 - Continuam pedindo confirmação: merge e fechamento de PR, fechamento de issue, labels, releases, workflows, configuração do repositório e edição de `.github/` e `.githooks/`. O merge é sempre do dono.
 
