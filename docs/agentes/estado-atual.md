@@ -24,12 +24,17 @@ Regras deste arquivo:
 
 ## Medicamentos
 
-- As regras de validade, armazenamento, procedência e categorias permitidas não foram definidas. A categoria medicamentos fica bloqueada até uma spec que cite a norma sanitária (ex.: RDC da Anvisa) ser aprovada; HU de medicamentos pode ser escrita, mas a spec dela leva essa pendência em "Riscos e perguntas".
+- Só isentos de prescrição, para instituições de saúde com responsável técnico (ADR-020). A categoria segue bloqueada no código até a spec citar a norma sanitária, ser revista por um farmacêutico e ser aprovada; a spec define a validade mínima e as exclusões.
 
 ## Conexão entre ofertas e necessidades
 
-- O critério de "distribuição justa e eficiente" não foi definido (prioridade da necessidade, distância, validade, rodízio entre instituições...). Vira spec própria; até lá, nenhuma conexão automática é implementada.
+- Critério decidido: pontuação com equidade e aceite da instituição no prazo (ADR-019). A fórmula, os pesos iniciais e os prazos ficam na spec da conexão; a geocodificação dos endereços, na spec do cadastro.
 
-## Anonimato
+## Entrega e anonimato
 
-- Como a doação chega à instituição sem revelar as identidades (entrega intermediada, ponto de coleta, revelação mínima após a conexão) está em aberto no ADR-008.
+- Entrega só simulada, num microsserviço `apps/entregas`, paga pela instituição (pagamento também simulado), com retirada combinada por mensagens anônimas e espera limitada pela validade (ADR-018). Integração real com Uber Direct ou 99Entrega e meio de pagamento real ficam fora do projeto até novo ADR.
+- Relatórios de impacto com dados agregados por doador ou instituição continuam em aberto no ADR-008.
+
+## Cadastro
+
+- CNPJ ativo na BrasilAPI e aprovação do admin (ADR-021); a lista de naturezas jurídicas aceitas para instituições fica na spec do cadastro.

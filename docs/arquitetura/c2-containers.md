@@ -3,7 +3,7 @@
 - **Nível:** 2 containers
 - **Escopo:** o sistema inteiro
 - **Atualizado em:** 2026-12-04
-- **Relacionados:** ADR-008, ADR-009, ADR-012, ADR-013, ADR-015, [C1 · Contexto](c1-contexto.md)
+- **Relacionados:** ADR-008, ADR-009, ADR-012, ADR-013, ADR-015, ADR-018, ADR-021, [C1 · Contexto](c1-contexto.md)
 
 ## Propósito
 
@@ -25,6 +25,8 @@ C4Container
     Container(web, "Aplicação web", "React, React Router, TanStack Query, shadcn/ui", "Telas por perfil; valida respostas e formulários pelos contratos")
     Container(api, "API", "NestJS, Prisma", "Regras de negócio, sessão por cookie JWT, conexões e anonimato (ADR-008, ADR-012)")
     ContainerDb(banco, "Banco de dados", "PostgreSQL 17", "Cadastros, ofertas, necessidades e conexões")
+    Container(entregas, "Entregas (planejado)", "NestJS, Prisma", "Cotação, veículo e acompanhamento, com provedor simulado")
+    ContainerDb(bancoEntregas, "Banco de entregas (planejado)", "PostgreSQL 17, database entregas", "Entregas e eventos dos provedores")
   }
 
   Rel(doador, web, "Usa", "HTTPS")
@@ -35,6 +37,12 @@ C4Container
 
   System_Ext(resend, "Resend (planejado)", "Envio de e-mails")
   Rel(api, resend, "Envia e-mails", "HTTPS")
+
+  System_Ext(brasilapi, "BrasilAPI (planejado)", "Consulta de CNPJ")
+  Rel(api, entregas, "Pede a entrega", "HTTP/JSON, rede interna")
+  Rel(entregas, api, "Avisa a situação", "HTTP/JSON, rede interna")
+  Rel(entregas, bancoEntregas, "Lê e grava", "SQL")
+  Rel(api, brasilapi, "Consulta CNPJ", "HTTPS")
 ```
 
 ## Elementos
@@ -45,8 +53,11 @@ C4Container
 | API             | Container | NestJS 12, Prisma 7               | Regras de negócio, conexões e anonimato                           | `apps/api`           |
 | Banco de dados  | Container | PostgreSQL 17                     | Dados do domínio; só a api acessa                                 | `docker-compose.yml` (local), service do CI |
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
+| Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
+| Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota
 
 - O web não acessa o banco nem importa código da api: a fronteira é HTTP, e os formatos são os schemas de `packages/contratos`.
-- A api é a única que vê a identidade das duas partes; nenhuma resposta leva a identidade de uma à outra (ADR-008).
+- A api é a única que vê a identidade das duas partes; nenhuma resposta leva a identidade de uma à outra (ADR-008). O serviço de entregas recebe só endereços e contatos de entrega, depois do aceite (ADR-018).
+- Api e entregas não compartilham banco nem código: só contratos e HTTP na rede interna, com token de serviço.
