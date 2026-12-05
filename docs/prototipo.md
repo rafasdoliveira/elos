@@ -79,3 +79,26 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 - Telas mobile de cadastro, entrega em andamento e do admin.
 - Manifesto, service worker e notificações push do PWA: são decisões de código, para uma spec ou ADR.
 - Recuperação de senha, caixa de entrada com todas as conversas, e gestão de contas do admin.
+
+## Ajustes pendentes no Figma
+
+Revisão do protótipo contra os ADRs em #42. O arquivo do Figma só é editado por quem tem acesso de edição; enquanto os ajustes não forem aplicados, **vale esta lista**, e as HUs e specs seguem o que está aqui, não a tela.
+
+| #   | Tela                         | Ajuste                                                                                                                                                              | Base                     |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| D1  | 2.2, 5.11, 4.2               | "Precisamos até" fica opcional, com a legenda "Depois dessa data a necessidade é encerrada". Na 4.2, a urgência fala só da validade da oferta                       | ADR-019, AGENTS.md       |
+| D2  | 3.2, 5.7                     | Tirar o campo "Frente" da oferta: a frente sai da categoria                                                                                                         | ADR-019, ADR-020         |
+| D3  | 3.2                          | Tirar "Aceito retirada no local": a retirada é sempre possível                                                                                                      | ADR-018                  |
+| D4  | 2.2, 5.11                    | Tirar "Observações": o doador não vê necessidades e texto livre pode identificar a instituição                                                                     | ADR-008, ADR-019         |
+| D5  | 1.2, 4.1                     | Frente de saúde pede nome e número no conselho do responsável técnico; a aprovação mostra os dois                                                                  | ADR-020, ADR-021         |
+| D6  | 1.x, 5.x                     | Telas novas: confirme seu e-mail, pedir link de nova senha, definir nova senha, cadastro recusado (motivo, corrigir e reenviar)                                    | ADR-012, ADR-021         |
+| D7  | barras laterais              | Instituição: tela da lista "Propostas" (aguardando, aceitas, encerradas). Doador: "Retiradas" vira "Entregas e retiradas". Admin: "Contas" sai do menu por enquanto | ADR-012                  |
+| D8  | 2.1, 2.3, barra lateral      | Contador de propostas aguardando resposta no menu e no painel                                                                                                       | ADR-026 (proposta)       |
+| D9  | 2.10                         | Nova cotação mais cara: situação "aguardando confirmação do novo valor", com confirmar, trocar para retirada ou desistir                                           | ADR-027 (proposta)       |
+| D10 | 1.3, 4.1                     | Estado "consulta do CNPJ pendente": aviso na 1.3; na 4.1, aprovar desabilitado com a hora da próxima tentativa                                                    | ADR-021                  |
+| D11 | 2.4, 5.4                     | Aviso: "Na retirada, não diga o nome da instituição: mostre só o código"                                                                                           | ADR-018                  |
+| D12 | 2.8, 3.4, 6.1                | Tirar "(ADR-0xx)" dos textos de tela; a referência vai para as anotações do Figma                                                                                  | —                        |
+| D13 | 3.5, 6.x                     | Um código de conexão por cenário (a #M3P9 é leite e carro em todas as telas) e todos os endereços em Fortaleza                                                     | —                        |
+| D14 | 1.1, 2.1, 3.1                | Cartões de impacto: totais da plataforma na entrada; números próprios no painel de cada perfil                                                                     | ADR-028 (proposta)       |
+| D15 | 3.1, 3.4, 5.12               | Oferta dividida entre instituições: uma linha por parte, com quantidade e situação, destino sempre anônimo                                                         | ADR-019                  |
+| —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (proposta)       |
