@@ -1,10 +1,10 @@
 # ADR-030 · Aceitar ADRs e aprovar specs por um membro da equipe que não seja o autor
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Proposta por:** @rafasdoliveira
-- **Aceita por:** —
+- **Aceita por:** @rafasdoliveira, 2026-12-05 (pela regra anterior, em que só o dono aceitava)
 - **Relacionadas:** #68, #66, ADR-001, ADR-004, ADR-007
 
 ## Contexto
