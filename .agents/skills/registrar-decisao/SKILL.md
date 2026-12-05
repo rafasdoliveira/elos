@@ -16,7 +16,7 @@ Quando: decisão que afeta mais de uma parte do sistema, depende de outro time o
    - **Decisão:** no presente, concreta o bastante para conferir no código;
    - **Alternativas:** pelo menos uma real, com o motivo da recusa;
    - **Consequências:** o que se ganha, o que se paga (pelo menos uma negativa), quando rever e onde a regra aparece (arquivo, teste, hook, seção do `AGENTS.md`).
-4. **Situação:** "proposta", e **Proposta por** com o login de quem pediu o ADR (`gh api user --jq .login`). Agente de IA nunca aceita um ADR por conta própria. Ele passa a "aceita" quando um membro da equipe (`docs/README.md`, seção "Equipe") que não seja o autor aprova o PR ou pede o aceite: confira o login, mude a situação no ADR e no índice, preencha **Aceita por** com o login e a data e faça o commit `docs(#N): aceita o adr-NNN` (ADR-030).
+4. **Situação:** "proposta", e **Proposta por** com o login de quem pediu o ADR (`gh api user --jq .login`). Agente de IA nunca aceita um ADR por conta própria. Ele passa a "aceita" quando um membro da equipe (`docs/README.md`, seção "Equipe"), que pode ser o autor, aprova o PR ou pede o aceite: confira o login, mude a situação no ADR e no índice, preencha **Aceita por** com o login e a data e faça o commit `docs(#N): aceita o adr-NNN` (ADR-030, ADR-031).
 5. Se a decisão muda uma regra do dia a dia, atualize o `AGENTS.md` no mesmo PR, citando o ADR.
 6. Se a decisão cria, remove ou troca um container, um sistema externo ou uma relação entre eles, atualize o diagrama C4 de `docs/arquitetura/` no mesmo PR e cite-o em **Regra no código**.
 

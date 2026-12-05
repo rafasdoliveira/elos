@@ -57,4 +57,4 @@ Só leia e aponte problemas. Não edite a spec nem troque a **Situação**, a n�
 - [x]/[ ] cada item da conferência do fim do modelo
 ```
 
-Sem bloqueantes e com o checklist completo, o veredito é "pronta para aprovar". Nesse caso, diga o próximo passo: um membro da equipe que não seja o autor aprova (ADR-030), a **Situação** passa a "aprovada" (e a linha em `docs/specs/README.md`) no PR da spec (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, só `docs/`), o dono faz o merge, o workflow `issues-das-specs.yml` cria a issue como sub-issue da HU, e a implementação segue com a skill `implementar-spec` (ADR-004, ADR-006).
+Sem bloqueantes e com o checklist completo, o veredito é "pronta para aprovar". Nesse caso, diga o próximo passo: um membro da equipe aprova, que pode ser o autor (ADR-030, ADR-031), a **Situação** passa a "aprovada" (e a linha em `docs/specs/README.md`) no PR da spec (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, só `docs/`), o dono faz o merge, o workflow `issues-das-specs.yml` cria a issue como sub-issue da HU, e a implementação segue com a skill `implementar-spec` (ADR-004, ADR-006).
