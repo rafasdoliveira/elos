@@ -1,6 +1,6 @@
 # ADR-030 · Aceitar ADRs e aprovar specs por um membro da equipe que não seja o autor
 
-- **Situação:** aceita
+- **Situação:** aceita; a regra "que não seja o autor" foi substituída pelo ADR-031
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Proposta por:** @rafasdoliveira
