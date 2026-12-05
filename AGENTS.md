@@ -16,7 +16,8 @@ Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interf
 | Oferta       | Produto que um doador tem para doar, com categoria, quantidade e condições (validade, estado)   |
 | Conexão      | Ligação feita pela plataforma entre uma oferta e uma necessidade, por pontuação (ADR-019); vale depois do aceite da instituição |
 | Proposta     | Conexão oferecida a uma instituição, que aceita ou recusa no prazo                              |
-| Entrega      | Transporte da oferta conectada, do doador à instituição, por uma plataforma de entrega (ADR-018) |
+| Entrega      | Transporte da oferta conectada, do doador à instituição, por plataforma de entrega (simulada), paga pela instituição (ADR-018) |
+| Retirada     | Alternativa à entrega: a instituição busca no doador, combinando por mensagens anônimas, e confirma com o código de retirada (ADR-018) |
 | Frente       | Alimentação, saúde ou assistência social                                                        |
 | Categoria    | Tipo de recurso: alimentos, medicamentos, produtos de higiene, materiais de limpeza e outros    |
 
@@ -52,7 +53,7 @@ apps/
     src/modulos/<modulo>/ um módulo Nest por assunto: <modulo>.module.ts, .controller.ts, .service.ts e testes
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
-  entregas/               NestJS: microsserviço de entregas, com banco próprio (ADR-018; planejado)
+  entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
   web/                    React + Vite
     src/modulos/<modulo>/ telas, componentes e chamadas à api de um assunto (api.ts)
     src/compartilhado/    código usado por vários módulos (cliente HTTP)
@@ -159,7 +160,8 @@ O sistema trata dados cadastrais de doadores e instituições (razão social, CN
 - Identificador mostrado à outra parte é opaco: não sequencial e não derivado de CNPJ, nome ou endereço
 - A conexão não usa visibilidade, popularidade, porte da instituição nem relação anterior entre doador e instituição como critério; o critério de distribuição é definido em spec
 - Dados de pessoas atendidas pelas instituições (beneficiários) não são coletados sem spec e ADR próprios
-- **Entrega (exceção do ADR-008, no ADR-018):** só o provedor de entrega recebe os endereços e contatos das duas partes, e só depois do aceite da conexão; doador e instituição veem só o código e a situação da entrega. Link de rastreamento do provedor só aparece se não mostrar o endereço da outra parte
+- **Entrega e retirada (exceções do ADR-008, no ADR-018):** na entrega, só o serviço de entregas recebe endereços e contatos das duas partes, depois do aceite; doador e instituição veem só o código e a situação. Na retirada, a instituição vê só o endereço de retirada do doador, até a retirada terminar; o doador nunca vê dado da instituição. Mensagens entre as partes mostram só "Doador" e "Instituição" e bloqueiam telefone, e-mail, CNPJ e links
+- **Provedor de entrega:** só o simulado, em todos os ambientes; provedor real exige novo ADR
 - **Conexão (ADR-019):** só por pontuação (prioridade, urgência, proximidade, equidade); o doador não escolhe nem vê a instituição; cada decisão grava os componentes da pontuação
 - **Medicamentos (ADR-020):** só isentos de prescrição, lacrados, sem refrigeração, com lote e validade, e só para instituições da frente de saúde com responsável técnico. A categoria continua bloqueada no código até a spec que cite a norma sanitária, revista por farmacêutico, ser aprovada
 - **Cadastro (ADR-021):** doador e instituição só usam a plataforma com CNPJ ativo na BrasilAPI e aprovação de um admin

@@ -1,60 +1,84 @@
-# ADR-018 · Entregar as doações por plataformas de entrega, num microsserviço de entregas
+# ADR-018 · Entregar as doações por plataformas de entrega simuladas num microsserviço, ou por retirada combinada
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #23, ADR-008, ADR-009, ADR-010, ADR-014, ADR-019
 
 ## Contexto
 
-O ADR-008 deixou em aberto como a doação chega à instituição sem que as partes se conheçam. O dono decidiu que a plataforma conecta a necessidade à oferta e chama uma plataforma de entrega (Uber, 99) por api externa, informando tamanho e quantidade dos itens para escolher o veículo (moto ou carro), num microsserviço próprio. O entregador precisa dos dois endereços; doador e instituição não.
+O ADR-008 deixou em aberto como a doação chega à instituição sem que as partes se conheçam. O dono decidiu:
+
+- a plataforma conecta a necessidade à oferta e pede a entrega a uma plataforma de entrega (como Uber e 99), num microsserviço próprio, informando tamanho e quantidade dos itens para escolher o veículo (moto ou carro);
+- a instituição paga a entrega;
+- no projeto, a entrega é só simulada: não há contrato nem integração real com os provedores;
+- sem entrega possível, a doação espera ou a instituição combina a retirada no doador.
 
 ## Decisão
 
 **Microsserviço `entregas`**
 
-- Novo app `apps/entregas` (NestJS, mesma stack do ADR-009), container próprio em cada ambiente. É dono de tudo sobre a entrega: cotação, escolha do veículo, pedido ao provedor, acompanhamento e cancelamento.
+- Novo app `apps/entregas` (NestJS, mesma stack do ADR-009), container próprio em cada ambiente. É dono de tudo sobre a entrega: cotação, escolha do veículo, pedido, acompanhamento e cancelamento.
 - Banco próprio: o database `entregas` no PostgreSQL do ambiente, com usuário e schema Prisma próprios. A api não lê esse banco nem o serviço lê o da api.
-- Comunicação pela rede interna do ambiente, nunca pelo nginx público:
-  - a api pede a entrega com `POST /entregas` (endereços de retirada e destino, contatos para o entregador, itens com peso e dimensões, código da conexão), com chave de idempotência;
+- Comunicação só pela rede interna do ambiente, nunca pelo nginx público:
+  - a api pede cotação e entrega (`POST /cotacoes`, `POST /entregas`) com endereços, contatos para o entregador, itens com peso e dimensões e o código da conexão, com chave de idempotência;
   - o serviço avisa a api das mudanças de situação em `POST /interno/entregas/eventos`, com novas tentativas até a api confirmar;
   - as duas direções autenticam com um token de serviço por ambiente (secret).
-- Os formatos dessas chamadas ficam em `packages/contratos` (`entregas.ts`), como qualquer contrato.
-- Só os webhooks dos provedores ficam públicos, em `/entregas/webhooks/<provedor>`, com a assinatura do provedor conferida antes de qualquer processamento.
-- O trace id (ADR-014) passa da api para o serviço no `X-Trace-Id`, e o serviço loga no mesmo formato.
+- Os formatos dessas chamadas ficam em `packages/contratos` (`entregas.ts`). O trace id (ADR-014) passa no `X-Trace-Id`.
 
-**Provedores**
+**Provedor simulado**
 
-- Interface `ProvedorDeEntrega` (cotar, criar, cancelar, ler webhook), uma implementação por provedor: Uber (Uber Direct) e 99 (99Entrega), conforme os contratos comerciais e as apis disponíveis.
-- Implementação `simulada` (aceita, "busca" e "entrega" sozinha) no desenvolvimento, nos testes e em homologação; homologação nunca chama um entregador real.
-- Escolha do provedor: o de menor cotação que atende ao veículo; se um falhar, tenta o outro.
+- Interface `ProvedorDeEntrega` (cotar, criar, cancelar, acompanhar). A única implementação é a **simulada**, em todos os ambientes, inclusive produção: ela calcula a cotação pelo veículo e pela distância com uma tabela de valores em configuração, aceita o pedido e avança a situação sozinha (entregador a caminho, retirada, entregue), com tempos configuráveis.
+- A simulação também produz falhas configuráveis (nenhum entregador disponível, cancelamento pelo entregador), para exercitar a espera e a retirada.
+- Integrar Uber Direct ou 99Entrega é escrever outra implementação da interface, com contrato comercial, webhooks públicos assinados e novo ADR.
 
 **Veículo**
 
-- Toda oferta informa, por item, quantidade, peso e dimensões da embalagem (ou volume), e se precisa de cuidado no transporte (frágil, refrigerado).
-- O serviço soma peso e volume e escolhe **moto** quando cabem no limite de moto do provedor, senão **carro**. Acima do limite de carro, a oferta é dividida em mais de uma entrega ou a conexão não é oferecida. Os limites ficam em configuração, com os valores de cada provedor.
-- Itens refrigerados não vão por plataforma de entrega comum.
+- Toda oferta informa, por item, quantidade, peso e dimensões da embalagem, e se é frágil ou refrigerado.
+- O serviço soma peso e volume e escolhe **moto** quando cabem no limite de moto, senão **carro**. Acima do limite de carro, a entrega não é oferecida e só a retirada fica disponível. Os limites ficam em configuração.
+- Itens refrigerados não vão por entrega: só retirada.
 
-**Anonimato (exceção do ADR-008)**
+**Custo**
 
-- Só o provedor e o entregador recebem os dois endereços e um contato de cada lado, e só depois de a instituição aceitar a conexão (ADR-019).
-- O doador vê "Instituição atendida pelo Prato Cheio" e o código da entrega; a instituição vê "Doação Prato Cheio" e o código. Nenhum dos dois vê o endereço, o nome ou o contato do outro.
-- O link de rastreamento do provedor só é mostrado se não exibir o endereço da outra parte (conferir por provedor); senão, a plataforma mostra só a situação (a caminho da retirada, retirada, entregue).
-- O nome que o entregador vê em cada ponta é o do responsável pelo recebimento, sem razão social.
+- A instituição paga a entrega. Ao aceitar a proposta (ADR-019), ela vê a cotação (veículo, valor e prazo) e escolhe entre **entrega** e **retirada**.
+- No projeto o pagamento é simulado: a conexão registra o valor e a confirmação da instituição, sem cobrança real. Meio de pagamento real exige novo ADR.
+- Escolher a retirada ou recusar pelo custo não reduz a pontuação da instituição nas próximas propostas.
+
+**Retirada combinada**
+
+- Se a instituição escolher a retirada, ela passa a ver o **endereço de retirada** da oferta, e só ele: nem nome, razão social, CNPJ ou contato do doador.
+- Instituição e doador combinam dia e hora por **mensagens dentro da plataforma**, ligadas à conexão. Cada lado aparece só como "Doador" e "Instituição" e o código da conexão.
+- As mensagens não aceitam telefone, e-mail, CNPJ nem links (bloqueados ao enviar, com aviso), e qualquer lado pode denunciar uma mensagem ao admin.
+- Na retirada, a instituição mostra o **código de retirada** (texto e QR); o doador o informa na plataforma, e a conexão fica concluída.
+- Concluída a retirada, ou a proposta devolvida à fila, o endereço e as mensagens deixam de aparecer para a instituição; ficam guardados só para auditoria do admin.
+
+**Espera**
+
+- Se nenhuma entrega for possível e a instituição não escolher a retirada, a plataforma cota de novo periodicamente.
+- O prazo de espera depende da validade que resta na oferta (curto para perecíveis); os valores ficam na spec.
+- Vencido o prazo sem entrega nem retirada, a proposta passa à próxima instituição da pontuação (ADR-019), sem penalizar a que não conseguiu.
+
+**Anonimato (exceções do ADR-008)**
+
+- Na **entrega**, só o serviço de entregas recebe os dois endereços e um contato de cada lado, e só depois do aceite. Doador e instituição veem só o código e a situação da entrega.
+- Na **retirada**, a instituição vê o endereço de retirada do doador, da escolha até o fim da retirada. O doador nunca vê nada da instituição.
+- Quem vai buscar pode se identificar pessoalmente; esse risco é aceito, e a tela de retirada pede que a instituição não se identifique.
 
 ## Alternativas consideradas
 
-- **Módulo `entregas` dentro da api:** mais simples de operar, mas o dono quer a integração isolada: provedores caem, mudam de api e cobram por chamada; um serviço próprio isola falhas, segredos e deploys.
-- **Fila (RabbitMQ, Redis) entre api e serviço:** entrega garantida das mensagens, mas é mais um container; HTTP com idempotência e novas tentativas basta no volume esperado e pode virar fila depois.
-- **Ponto de coleta ou retirada pela instituição:** dispensa provedor, mas exige parceiros físicos ou revela o endereço do doador.
+- **Módulo `entregas` dentro da api:** mais simples, mas o dono quer a integração isolada: provedores caem, mudam de api e cobram por chamada; um serviço próprio isola falhas, segredos e deploys.
+- **Fila (RabbitMQ, Redis) entre api e serviço:** garante as mensagens, mas é mais um container; HTTP com idempotência e novas tentativas basta no volume esperado.
+- **Retirada só em janelas cadastradas pelo doador, sem mensagens:** expõe o endereço por menos tempo e evita conversa, mas é menos flexível para combinar o horário.
+- **Ponto de coleta neutro:** nenhum lado vê o endereço do outro, mas exige pontos parceiros e um perfil a mais.
+- **Integração real com Uber Direct e 99Entrega já no projeto:** depende de contrato comercial e de disponibilidade nas cidades.
 
 ## Consequências
 
-- **Ganhamos:** a entrega sem que as partes se conheçam; falhas e mudanças dos provedores presas a um serviço; veículo adequado à carga.
-- **Pagamos:** um app, um container e um database a mais por ambiente; contratos entre serviços para versionar; consistência eventual entre a conexão e a entrega.
-- **Perguntas abertas (por isso a proposta):**
-  - quem paga a entrega: a plataforma (com patrocínio ou doação), o doador ou a instituição;
-  - se Uber Direct e 99Entrega oferecem api para este uso no Brasil, em quais cidades e com qual contrato;
-  - o que acontece quando nenhum provedor atende (a conexão espera, é cancelada ou volta para a fila).
-- **Rever quando:** o volume pedir fila, ou um provedor exigir dados que quebrem o anonimato.
-- **Regra no código:** `apps/entregas`, `packages/contratos/src/entregas.ts`, C2 e implantação em `docs/arquitetura/`, "Dados sensíveis e segurança" no `AGENTS.md`.
+- **Ganhamos:** o fluxo completo de entrega exercitado sem custo nem contrato; a troca para um provedor real fica presa a uma implementação; a retirada garante que a doação chegue mesmo sem entrega.
+- **Pagamos:**
+  - um app, um container e um database a mais por ambiente;
+  - consistência eventual entre a conexão e a entrega;
+  - um módulo de mensagens com filtro e denúncia;
+  - na retirada, a instituição passa a saber onde fica o doador, o que enfraquece o anonimato daquela relação.
+- **Rever quando:** houver contrato com um provedor real (webhooks públicos e pagamento), ou as denúncias mostrarem que as mensagens estão sendo usadas para revelar as partes.
+- **Regra no código:** `apps/entregas`, `packages/contratos/src/entregas.ts`, módulos `conexoes` e `mensagens` da api, C2 e implantação em `docs/arquitetura/`, "Dados sensíveis e segurança" no `AGENTS.md`.

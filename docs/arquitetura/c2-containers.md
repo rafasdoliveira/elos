@@ -25,7 +25,7 @@ C4Container
     Container(web, "Aplicação web", "React, React Router, TanStack Query, shadcn/ui", "Telas por perfil; valida respostas e formulários pelos contratos")
     Container(api, "API", "NestJS, Prisma", "Regras de negócio, sessão por cookie JWT, conexões e anonimato (ADR-008, ADR-012)")
     ContainerDb(banco, "Banco de dados", "PostgreSQL 17", "Cadastros, ofertas, necessidades e conexões")
-    Container(entregas, "Entregas (planejado)", "NestJS, Prisma", "Cotação, veículo, pedido e acompanhamento das entregas")
+    Container(entregas, "Entregas (planejado)", "NestJS, Prisma", "Cotação, veículo e acompanhamento, com provedor simulado")
     ContainerDb(bancoEntregas, "Banco de entregas (planejado)", "PostgreSQL 17, database entregas", "Entregas e eventos dos provedores")
   }
 
@@ -38,13 +38,10 @@ C4Container
   System_Ext(resend, "Resend (planejado)", "Envio de e-mails")
   Rel(api, resend, "Envia e-mails", "HTTPS")
 
-  System_Ext(provedores, "Plataformas de entrega (planejado)", "Uber Direct, 99Entrega")
   System_Ext(brasilapi, "BrasilAPI (planejado)", "Consulta de CNPJ")
   Rel(api, entregas, "Pede a entrega", "HTTP/JSON, rede interna")
   Rel(entregas, api, "Avisa a situação", "HTTP/JSON, rede interna")
   Rel(entregas, bancoEntregas, "Lê e grava", "SQL")
-  Rel(entregas, provedores, "Cota, pede e cancela", "HTTPS")
-  Rel(provedores, entregas, "Webhooks de situação", "HTTPS")
   Rel(api, brasilapi, "Consulta CNPJ", "HTTPS")
 ```
 
@@ -56,7 +53,7 @@ C4Container
 | API             | Container | NestJS 12, Prisma 7               | Regras de negócio, conexões e anonimato                           | `apps/api`           |
 | Banco de dados  | Container | PostgreSQL 17                     | Dados do domínio; só a api acessa                                 | `docker-compose.yml` (local), service do CI |
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
-| Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas; único que fala com os provedores (ADR-018) | `apps/entregas` (planejado) |
+| Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota

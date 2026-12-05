@@ -31,9 +31,6 @@ C4Context
   System_Ext(resend, "Resend (planejado)", "Envio de e-mails")
   Rel(pratoCheio, resend, "Envia confirmações, recuperação de senha e avisos")
 
-  System_Ext(provedores, "Plataformas de entrega (planejado)", "Uber Direct, 99Entrega")
-  Rel(pratoCheio, provedores, "Pede a entrega com endereços, itens e veículo; recebe a situação")
-
   System_Ext(brasilapi, "BrasilAPI (planejado)", "Consulta pública de CNPJ")
   Rel(pratoCheio, brasilapi, "Confere CNPJ ativo e natureza jurídica no cadastro")
 ```
@@ -46,10 +43,10 @@ C4Context
 | Instituição  | Pessoa         | —          | Cadastra necessidades e recebe as doações conectadas                         | —         |
 | Administrador | Pessoa        | —          | Perfil `admin`: administra cadastros (ADR-012)                               | —         |
 | Resend       | Sistema externo | API HTTP  | Entrega os e-mails da plataforma (ADR-015)                                   | resend.com |
-| Plataformas de entrega | Sistema externo | API HTTP | Levam a doação do doador à instituição; únicas que veem os dois endereços (ADR-018) | Uber Direct, 99Entrega |
 | BrasilAPI    | Sistema externo | API HTTP  | Situação e natureza jurídica do CNPJ (ADR-021)                               | brasilapi.com.br |
 | Prato Cheio  | Sistema        | ver C2     | Cadastros, ofertas, necessidades e conexões, com anonimato entre as partes (ADR-008) | este repositório (planejado) |
 
 ## Relações que merecem nota
 
-- Nenhuma relação leva a identidade de uma parte à outra (ADR-008). Como a doação é entregue continua em aberto no ADR-008.
+- Nenhuma relação leva a identidade de uma parte à outra (ADR-008); as exceções da entrega e da retirada estão no ADR-018.
+- A entrega é simulada dentro do sistema (ADR-018): plataformas como Uber Direct e 99Entrega só entram aqui quando houver integração real. Como a doação é entregue continua em aberto no ADR-008.

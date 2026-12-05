@@ -32,7 +32,7 @@ Regras deste arquivo:
 
 ## Entrega e anonimato
 
-- Entrega por plataformas (Uber Direct, 99Entrega) num microsserviço `apps/entregas` (ADR-018, **proposta**). Em aberto: quem paga a entrega, se os provedores têm api e contrato para este uso nas cidades atendidas, e o que fazer quando nenhum atende. Até lá, o serviço usa o provedor simulado.
+- Entrega só simulada, num microsserviço `apps/entregas`, paga pela instituição (pagamento também simulado), com retirada combinada por mensagens anônimas e espera limitada pela validade (ADR-018). Integração real com Uber Direct ou 99Entrega e meio de pagamento real ficam fora do projeto até novo ADR.
 - Relatórios de impacto com dados agregados por doador ou instituição continuam em aberto no ADR-008.
 
 ## Cadastro

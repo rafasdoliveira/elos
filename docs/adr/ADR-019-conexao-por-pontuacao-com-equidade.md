@@ -19,7 +19,7 @@ O ADR-008 diz que a plataforma faz a conexão e proíbe usar visibilidade, popul
   - **equidade**: quanto mais tempo desde a última doação recebida e menor o volume recebido nos últimos 30 dias, maior.
 - Os pesos são configurados pelo admin, com histórico de quem mudou e quando; a configuração vale para as conexões seguintes.
 - Empate: a necessidade mais antiga.
-- **Aceite:** a necessidade de maior pontuação recebe a proposta e tem um prazo para aceitar (menor para perecíveis; valores em configuração). Recusa ou prazo vencido passa a proposta à próxima. Só com o aceite a entrega é pedida (ADR-018).
+- **Aceite:** a necessidade de maior pontuação recebe a proposta e tem um prazo para aceitar (menor para perecíveis; valores em configuração). Recusa ou prazo vencido passa a proposta à próxima. No aceite, a instituição vê a cotação e escolhe entre entrega (paga por ela) e retirada combinada (ADR-018); se nenhuma acontecer no prazo de espera, a proposta passa à próxima, sem penalizar a anterior.
 - **Quantidade:** se a oferta for maior que a necessidade, o restante volta para uma nova rodada; se for menor, a necessidade fica aberta com o que falta.
 - **Explicável:** cada decisão grava a pontuação e cada componente, sem identidade das partes, para o admin auditar e a instituição entender ("prioridade alta, sem doações há 20 dias").
 - O doador não escolhe a instituição nem vê para qual foi.
