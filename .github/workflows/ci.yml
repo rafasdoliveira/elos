@@ -1,5 +1,5 @@
 # CI do repositório. O job "scripts" testa as convenções do template (scripts/ e labels.json);
-# o job "projeto" é onde entram lint, testes e build da stack escolhida.
+# o job "projeto" roda a verificação do monorepo (AGENTS.md, "4. Verificação").
 name: CI
 
 on:
@@ -43,13 +43,55 @@ jobs:
           echo "AGENTS.md: $tamanho bytes"
           test "$tamanho" -le 49152 || { echo "AGENTS.md passou de 48 KB: mova detalhes para docs/agentes/"; exit 1; }
 
-  # PREENCHER: lint, checagem de tipos, testes e build do projeto. Exemplo:
-  # projeto:
-  #   name: Lint, testes e build
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - run: <instalar>
-  #     - run: <lint>
-  #     - run: <testes>
-  #     - run: <build>
+  projeto:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    # PostgreSQL só para os testes e2e da api; credenciais de teste, sem valor real
+    services:
+      banco:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: prato_cheio
+          POSTGRES_PASSWORD: prato_cheio
+          POSTGRES_DB: prato_cheio
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U prato_cheio"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://prato_cheio:prato_cheio@localhost:5432/prato_cheio
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Formatação
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Checagem de tipos
+        run: pnpm typecheck
+
+      - name: Testes
+        run: pnpm test
+
+      - name: Testes e2e
+        run: pnpm test:e2e
+
+      - name: Build
+        run: pnpm build

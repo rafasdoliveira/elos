@@ -2,5 +2,17 @@
 # Bloqueia .env, chaves, bancos locais e tokens conhecidos nas linhas adicionadas.
 node scripts/bloquear-segredos.mjs --git || exit 1
 
-# PREENCHER: verificações rápidas do projeto sobre os arquivos do stage (formatação, lint,
-# testes relacionados). Ex.: npx lint-staged, pre-commit run, dotnet format --verify-no-changes.
+# Formatação do código das aplicações (lint, tipos e testes ficam na verificação do AGENTS.md
+# e no CI, para o commit continuar rápido). Sem as dependências instaladas, pula com aviso.
+arquivos=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$arquivos" ]; then
+  :
+elif [ -d node_modules ]; then
+  # shellcheck disable=SC2086 # os caminhos do repositório não têm espaço
+  pnpm exec prettier --check --ignore-unknown $arquivos >/dev/null 2>&1 || {
+    echo "Formatação fora do padrão. Rode: pnpm format" >&2
+    exit 1
+  }
+else
+  echo "pre-commit: node_modules ausente, formatação não conferida (rode pnpm install)" >&2
+fi

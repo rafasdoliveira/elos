@@ -173,5 +173,53 @@ prefix_rule(
     match = ["node --test scripts/*.test.mjs"],
 )
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (decision = "prompt") para os que instalam pacotes, igual ao .claude/settings.json.
+# Comandos do monorepo pnpm (AGENTS.md, "Comandos"): verificação liberada, instalação e
+# migration pedem confirmação.
+prefix_rule(
+    pattern = ["pnpm", ["lint", "typecheck", "test", "test:e2e", "build", "format", "format:check", "prisma:gerar", "dev", "banco"]],
+    decision = "allow",
+    justification = "Verificação e execução local do monorepo.",
+    match = ["pnpm lint", "pnpm test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "exec", ["vitest", "prettier", "oxlint"]],
+    decision = "allow",
+    justification = "Ferramentas de verificação do monorepo.",
+    match = ["pnpm exec vitest run apps/web/src/App.test.tsx"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter"],
+    decision = "allow",
+    justification = "Verificação de um pacote do monorepo; add, remove e prisma:migrar pedem confirmação abaixo.",
+    match = ["pnpm --filter @prato-cheio/api test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", ["install", "add", "remove", "update", "dlx", "approve-builds"]],
+    decision = "prompt",
+    justification = "Instala ou muda dependências: confirme com o usuário.",
+    match = ["pnpm add zod", "pnpm install"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["@prato-cheio/web", "@prato-cheio/api", "@prato-cheio/contratos"], ["add", "remove", "prisma:migrar"]],
+    decision = "prompt",
+    justification = "Instala dependências ou cria migration: confirme com o usuário.",
+    match = ["pnpm --filter @prato-cheio/api add zod"],
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", ["up", "ps", "logs"]],
+    decision = "allow",
+    justification = "PostgreSQL de desenvolvimento.",
+    match = ["docker compose up -d banco"],
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", "down"],
+    decision = "prompt",
+    justification = "Para o banco (com -v, apaga os dados): confirme com o usuário.",
+    match = ["docker compose down -v"],
+)

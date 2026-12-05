@@ -84,5 +84,16 @@ commandRegex = '^(git\s+(add|commit|push|fetch|pull|switch)|gh\s+issue\s+(create
 decision = "allow"
 priority = 100
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (ask_user) para os que instalam pacotes, igual ao .claude/settings.json.
+# Comandos do monorepo pnpm (AGENTS.md, "Comandos"): instalação, migration e docker compose
+# down pedem confirmação; a verificação é liberada.
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^(pnpm\s+(--filter\s+\S+\s+)?(install|add|remove|update|dlx|approve-builds|prisma:migrar)\b|docker\s+compose\s+down\b)'
+decision = "ask_user"
+priority = 500
+
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^(pnpm\s+(--filter\s+\S+\s+)?(lint|typecheck|test|test:e2e|build|format|format:check|prisma:gerar|dev|banco)\b|pnpm\s+exec\s+(vitest|prettier|oxlint)\b|docker\s+compose\s+(up|ps|logs)\b)'
+decision = "allow"
+priority = 100

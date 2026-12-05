@@ -10,7 +10,9 @@ Regras deste arquivo:
 
 ## Projeto
 
-- Ainda sem código: a stack, os comandos e a estrutura não foram escolhidos (trechos `PREENCHER` do `AGENTS.md`). Sem eles, nenhuma tarefa de código passa pela verificação do "Fluxo de trabalho".
+- Só o esqueleto do monorepo existe (#7, ADR-009): o módulo `saude` na api e no web, sem nenhum módulo de domínio nem model no `schema.prisma`. Os módulos nascem das HUs e specs.
+- Sem autenticação: nenhuma rota pode expor dado de doador ou instituição até a spec de cadastro e acesso definir quem vê o quê.
+- Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`) e o CI.
 
 ## Medicamentos
 
