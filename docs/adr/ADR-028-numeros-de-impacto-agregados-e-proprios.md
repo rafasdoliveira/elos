@@ -1,8 +1,10 @@
 # ADR-028 · Mostrar o impacto só em totais da plataforma e, para cada organização, só os próprios números
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
-- **Decisores:** dono do projeto (a aceitar)
+- **Decisores:** dono do projeto
+- **Proposta por:** @AMorlin
+- **Aceita por:** @AMorlin, 2026-12-05 (ADR-031)
 - **Relacionadas:** #42, ADR-008, ADR-019
 
 ## Contexto

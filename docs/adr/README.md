@@ -33,9 +33,9 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | aceita   |
 | [024](ADR-024-metricas-com-opentelemetry-e-prometheus.md)                | Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus | aceita   |
 | [025](ADR-025-implantacao-com-k3s-argo-cd-e-cloudnativepg.md)            | Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG | aceita   |
-| [026](ADR-026-avisar-proposta-por-email-e-no-painel.md)                  | Avisar a instituição de cada proposta por e-mail e no painel             | proposta |
-| [027](ADR-027-confirmar-nova-cotacao-mais-cara.md)                       | Pedir à instituição a confirmação de uma nova cotação de entrega mais cara | proposta |
-| [028](ADR-028-numeros-de-impacto-agregados-e-proprios.md)                | Mostrar o impacto só em totais da plataforma e, para cada organização, só os próprios números | proposta |
-| [029](ADR-029-dados-guardados-no-aparelho-pelo-pwa.md)                   | Guardar no aparelho só o necessário para consultar sem conexão, e apagar ao sair | proposta |
+| [026](ADR-026-avisar-proposta-por-email-e-no-painel.md)                  | Avisar a instituição de cada proposta por e-mail e no painel             | aceita |
+| [027](ADR-027-confirmar-nova-cotacao-mais-cara.md)                       | Pedir à instituição a confirmação de uma nova cotação de entrega mais cara | aceita |
+| [028](ADR-028-numeros-de-impacto-agregados-e-proprios.md)                | Mostrar o impacto só em totais da plataforma e, para cada organização, só os próprios números | aceita |
+| [029](ADR-029-dados-guardados-no-aparelho-pelo-pwa.md)                   | Guardar no aparelho só o necessário para consultar sem conexão, e apagar ao sair | aceita |
 | [030](ADR-030-aceite-de-adrs-e-specs-pela-equipe.md) | Aceitar ADRs e aprovar specs por um membro da equipe que não seja o autor | aceita; regra do autor substituída pelo ADR-031 |
 | [031](ADR-031-aceite-independente-de-adrs-e-specs.md) | Deixar qualquer membro da equipe aceitar ADRs e aprovar specs, inclusive o autor | aceita |

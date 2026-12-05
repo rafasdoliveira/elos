@@ -1,8 +1,10 @@
 # ADR-026 · Avisar a instituição de cada proposta por e-mail e no painel
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
-- **Decisores:** dono do projeto (a aceitar)
+- **Decisores:** dono do projeto
+- **Proposta por:** @AMorlin
+- **Aceita por:** @AMorlin, 2026-12-05 (ADR-031)
 - **Relacionadas:** #42, ADR-008, ADR-015, ADR-019, ADR-029
 
 ## Contexto
