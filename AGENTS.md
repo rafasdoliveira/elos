@@ -39,6 +39,7 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **Web:** React Router 7 (modo data), Axios, TanStack Query, react-hook-form com `@hookform/resolvers/zod` (ADR-013)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
 - **Logs:** pino (`nestjs-pino`) em JSON com trace id; Alloy, Loki e Grafana no servidor (ADR-014)
+- **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024, proposto)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Segurança:** Trivy no CI, nas imagens e numa análise semanal; exceções em `.trivyignore` com motivo e data de revisão (ADR-023)
@@ -169,7 +170,7 @@ O sistema trata dados cadastrais de doadores e instituições (razão social, CN
 - **Medicamentos (ADR-020):** só isentos de prescrição, lacrados, sem refrigeração, com lote e validade, e só para instituições da frente de saúde com responsável técnico. A categoria continua bloqueada no código até a spec que cite a norma sanitária, revista por farmacêutico, ser aprovada
 - **Cadastro (ADR-021):** doador e instituição só usam a plataforma com CNPJ ativo na BrasilAPI e aprovação de um admin
 
-- Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria: no log, conta só por id opaco; cookies e header `authorization` saem pelo `redact` do pino (ADR-014)
+- Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria: no log, conta só por id opaco; cookies e header `authorization` saem pelo `redact` do pino (ADR-014). Label de métrica nunca leva id de conta, oferta, necessidade ou conexão, código, CNPJ, nome, e-mail, endereço ou IP (ADR-024)
 - Senha só com argon2id; limite de tentativas no login, cadastro e recuperação de senha (ADR-012)
 - Mensagem de erro mostrada a quem usa não traz detalhe técnico (stack, SQL, payload)
 - Segredos ficam em variáveis de ambiente; o `.env.example` lista as variáveis sem valores reais
