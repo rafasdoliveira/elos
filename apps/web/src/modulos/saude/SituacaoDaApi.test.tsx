@@ -1,0 +1,51 @@
+import { render, screen } from '@testing-library/react'
+
+import { SituacaoDaApi } from './SituacaoDaApi'
+
+function responder(corpo: unknown, status = 200) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(corpo), { status }))),
+  )
+}
+
+describe('SituacaoDaApi', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('mostra o serviço no ar quando a api e o banco respondem', async () => {
+    // Arrange
+    responder({ situacao: 'ok', banco: 'ok' })
+
+    // Act
+    render(<SituacaoDaApi />)
+
+    // Assert
+    expect(await screen.findByText('Serviço no ar')).toBeInTheDocument()
+  })
+
+  it('avisa quando o banco está fora', async () => {
+    // Arrange
+    responder({ situacao: 'ok', banco: 'indisponivel' })
+
+    // Act
+    render(<SituacaoDaApi />)
+
+    // Assert
+    expect(
+      await screen.findByText('Serviço no ar, sem acesso ao banco de dados'),
+    ).toBeInTheDocument()
+  })
+
+  it('mostra o serviço fora do ar quando a resposta foge do contrato', async () => {
+    // Arrange
+    responder({ situacao: 'talvez' })
+
+    // Act
+    render(<SituacaoDaApi />)
+
+    // Assert
+    expect(await screen.findByText('Serviço fora do ar')).toBeInTheDocument()
+  })
+})

@@ -28,4 +28,44 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 
 ## Código do projeto
 
-<!-- PREENCHER: uma tabela por área (feature, módulo, app ou pacote). -->
+### Raiz
+
+| Caminho               | O que é                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `package.json`        | Scripts do monorepo (`dev`, `lint`, `typecheck`, `test`, `build`...) e versão do produto |
+| `pnpm-workspace.yaml` | Pacotes do workspace e os que podem rodar script de instalação (`allowBuilds`) |
+| `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`)                                |
+| `.env.example`        | Variáveis de ambiente da api, do web e do banco                             |
+| `.prettierrc.json`    | Formatação: sem ponto e vírgula, aspas simples, 100 colunas                 |
+
+### `apps/api` (NestJS)
+
+| Caminho                              | O que é                                                           |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| `src/main.ts`                        | Sobe a api na `PORT`, com CORS para o `WEB_URL`                   |
+| `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `PrismaModule` e os módulos de domínio |
+| `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
+| `src/modulos/saude/`                 | `GET /saude`: api no ar e banco acessível                         |
+| `prisma/schema.prisma`               | Schema do banco (ainda sem models)                                |
+| `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
+| `test/`                              | Testes e2e com o banco real                                       |
+
+### `apps/web` (React + Vite)
+
+| Caminho                         | O que é                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `src/main.tsx`, `src/App.tsx`   | Entrada e página inicial                                       |
+| `src/compartilhado/api.ts`      | `buscar`: chamada à api com validação pelo schema do contrato  |
+| `src/modulos/saude/`            | `SituacaoDaApi`: mostra se a api e o banco estão no ar         |
+| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`), gerados pelo CLI  |
+| `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
+| `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
+| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom e limpeza)                   |
+| `components.json`               | Configuração do CLI do shadcn/ui                               |
+
+### `packages/contratos`
+
+| Caminho          | O que é                                              |
+| ---------------- | ---------------------------------------------------- |
+| `src/index.ts`   | O que o pacote exporta                               |
+| `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |

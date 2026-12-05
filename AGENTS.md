@@ -1,12 +1,5 @@
 # AGENTS.md — Prato Cheio
 
-<!--
-Este arquivo é a fonte única das regras para qualquer agente de IA (Claude Code, Codex, Gemini
-CLI, Cursor, Copilot...). Os trechos marcados com PREENCHER dependem do projeto: preencha-os
-(a skill iniciar-projeto faz isso lendo o código) e apague os comentários. O resto é o processo
-comum do template e vale como está; mude só por decisão registrada em ADR.
--->
-
 ## Visão geral
 
 O Prato Cheio é uma plataforma de doações que conecta estabelecimentos comerciais doadores (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições que fazem trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**. As instituições cadastram suas necessidades prioritárias; os doadores informam o que têm para doar, com quantidade e condições; e a plataforma conecta as ofertas às necessidades, buscando uma distribuição justa e eficiente. O **anonimato entre doadores e instituições** é um pilar do produto (ADR-008): ele evita favorecimentos e que as doações se concentrem nas organizações mais visíveis.
@@ -27,41 +20,85 @@ Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interf
 
 ## Stack
 
-<!-- PREENCHER: linguagem e versão, framework, banco, bibliotecas que definem o jeito de
-escrever o código (estado, formulários, ORM, HTTP), testes, lint e formatação, gerenciador de
-pacotes e versão do runtime. Uma linha por item. -->
+Decisão e alternativas no ADR-009.
+
+- **Linguagem:** TypeScript 6 (`~6.0.3`) em modo `strict`, ESM em todos os pacotes. O TypeScript 7 fica de fora até o Nest CLI suportá-lo
+- **Runtime e pacotes:** Node.js 24 (`.nvmrc`; mínimo 22), pnpm 11 com workspaces (`packageManager` no `package.json` da raiz). Nunca `npm` nem `yarn`
+- **Web (`apps/web`):** React 19, Vite 8, Tailwind CSS 4 (plugin `@tailwindcss/vite`, sem `tailwind.config`), shadcn/ui (estilo new-york, Radix, ícones `lucide-react`)
+- **API (`apps/api`):** NestJS 12 sobre Express, `@nestjs/config` para variáveis de ambiente
+- **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
+- **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
+- **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
+- **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 
 ## Estrutura
 
-<!-- PREENCHER: como o código é organizado (por feature, por camada, monorepo), o que vai em
-cada pasta e as regras de dependência entre elas (quem pode importar de quem). -->
+Monorepo pnpm dividido em apps e pacotes, e cada app dividido em **módulos de domínio** (ADR-009):
+
+```
+apps/
+  api/                    NestJS
+    prisma/               schema.prisma e migrations
+    src/modulos/<modulo>/ um módulo Nest por assunto: <modulo>.module.ts, .controller.ts, .service.ts e testes
+    src/compartilhado/    infraestrutura usada por vários módulos (PrismaService)
+    test/                 testes e2e (*.e2e-spec.ts), com o banco real
+  web/                    React + Vite
+    src/modulos/<modulo>/ telas, componentes e chamadas à api de um assunto (api.ts)
+    src/compartilhado/    código usado por vários módulos (cliente HTTP)
+    src/components/ui/    componentes do shadcn/ui, gerados pelo CLI
+    src/lib/utils.ts      utilitário cn do shadcn/ui
+packages/
+  contratos/              schemas zod e tipos das requisições e respostas da api
+```
+
+- Os módulos seguem o vocabulário do domínio: `doadores`, `instituicoes`, `necessidades`, `ofertas`, `conexoes`, criados quando a primeira spec deles for implementada. O mesmo módulo tem o mesmo nome na api e no web
+- Um módulo não importa o interior de outro: na api, usa o que o outro exporta no `@Module({ exports })`; no web, só o que o outro expõe no `index.ts` dele. Código usado por dois módulos vai para `compartilhado/`
+- Só a api acessa o banco, e só por `PrismaService`; o web fala com a api por HTTP, nunca importa código de `apps/api`
+- Toda forma de dado que cruza a rede (corpo de requisição, resposta) é um schema em `packages/contratos`; a api e o web importam de `@prato-cheio/contratos`, nunca redeclaram o tipo
+- `packages/contratos` não depende de nenhum app
 
 O inventário do que existe hoje, arquivo por arquivo, está em `docs/agentes/mapa-do-codigo.md`: consulte-o para achar onde cada coisa mora e atualize-o no mesmo PR que criar, mover ou remover arquivos.
 
 ## Comandos
 
-<!-- PREENCHER: os comandos do projeto. Diga qual usar para rodar os testes uma única vez (sem
-modo watch) e como rodar um arquivo só. -->
+Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 
-| Para                       | Comando                            |
-| -------------------------- | ---------------------------------- |
-| Instalar dependências      | `<comando>`                        |
-| Rodar localmente           | `<comando>`                        |
-| Testes (execução única)    | `<comando>`                        |
-| Um arquivo de teste        | `<comando> <arquivo>`              |
-| Lint                       | `<comando>`                        |
-| Checagem de tipos          | `<comando>`                        |
-| Build                      | `<comando>`                        |
-| Testes dos scripts do repo | `node --test "scripts/*.test.mjs"` |
-| Configurar o clone         | `node scripts/configurar.mjs`      |
+| Para                       | Comando                                                                 |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Instalar dependências      | `pnpm install`                                                          |
+| Subir o PostgreSQL         | `pnpm banco` (Docker; credenciais no `.env.example`)                    |
+| Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
+| Testes (execução única)    | `pnpm test`                                                             |
+| Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`)                               |
+| Um arquivo de teste        | `pnpm --filter @prato-cheio/<web\|api\|contratos> exec vitest run <arquivo>` |
+| Lint                       | `pnpm lint`                                                             |
+| Checagem de tipos          | `pnpm typecheck`                                                        |
+| Formatação                 | `pnpm format` (corrige) e `pnpm format:check` (confere)                 |
+| Build                      | `pnpm build`                                                            |
+| Gerar o cliente do Prisma  | `pnpm --filter @prato-cheio/api prisma:gerar` (os scripts da api já geram) |
+| Nova migration             | `pnpm --filter @prato-cheio/api prisma:migrar --name <nome>`            |
+| Componente do shadcn/ui    | `pnpm --filter @prato-cheio/web exec shadcn add <componente>`           |
+| Testes dos scripts do repo | `node --test "scripts/*.test.mjs"`                                      |
+| Configurar o clone         | `node scripts/configurar.mjs`                                           |
+
+Primeira vez num clone: `node scripts/configurar.mjs`, `pnpm install`, copiar o `.env.example` para `.env` na raiz e `pnpm banco`. O agente nunca lê nem cria o `.env`: se ele faltar, avise a pessoa.
 
 `node scripts/configurar.mjs` roda uma vez por clone: liga os hooks de `.githooks/` e cria o link `.claude/skills` (ver "Agentes de IA"). Os scripts de `scripts/` são Node puro (22+), sem dependências, para funcionar em qualquer stack.
 
 ## Convenções de código
 
-<!-- PREENCHER: nomes (idioma, caixa), padrões da linguagem e do framework, como tratar erros,
-onde ficam validações e chamadas externas. Prefira regras verificáveis ("componente nunca chama
-o cliente HTTP") a conselhos ("escreva código limpo"). -->
+Do projeto:
+
+- **Idioma:** nomes, mensagens, comentários e textos da interface em português, sem acento nos identificadores (`instituicoes`, `buscarSaude`). Os termos do framework ficam como são (`Module`, `Controller`, `Service`, `useEffect`)
+- **Caixa:** `camelCase` para variáveis, funções e schemas zod (`respostaDaSaude`); `PascalCase` para classes, tipos e componentes React. Arquivos da api em `<modulo>.<papel>.ts` (`saude.service.ts`); componentes do web em `PascalCase.tsx` (`SituacaoDaApi.tsx`); demais arquivos em minúsculas (`api.ts`)
+- **ESM:** na api e nos contratos, import relativo termina em `.js` (`./saude.service.js`); no web, use o atalho `@/` para `src/`
+- **Validação:** toda entrada da api é validada com o schema zod de `@prato-cheio/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`buscar` em `src/compartilhado/api.ts`)
+- **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; o web mostra uma mensagem para quem usa e nunca o erro cru
+- **Componentes:** só o `api.ts` de cada módulo do web chama a api; componente chama funções do `api.ts`. Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
+- **Banco:** só `PrismaService` fala com o banco; o schema muda só por migration (`prisma:migrar`), nunca por `db push`
+- **Configuração:** variável de ambiente nova entra no `.env.example` no mesmo PR; na api, lida pelo `ConfigService`; no web, só as `VITE_*`, que vão para o navegador (nada secreto nelas)
+
+Valem para qualquer stack:
 
 Valem para qualquer stack:
 
@@ -79,8 +116,12 @@ Valem para qualquer stack:
 
 ## Testes
 
-<!-- PREENCHER: framework, onde ficam os arquivos de teste, helpers e fábricas de dados que já
-existem, o que mockar (a fronteira com o mundo externo, não as funções internas). -->
+- **Onde:** ao lado do código, `*.spec.ts` na api, `*.test.ts(x)` no web e nos contratos; e2e da api em `apps/api/test/*.e2e-spec.ts`
+- **Api:** service testado direto, com o `PrismaService` falso (objeto com `vi.fn()` só nos métodos usados); rota testada no e2e, com o banco real do `pnpm banco` (ou o do CI)
+- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), com o `fetch` falso (`vi.stubGlobal`); nada de testar estado interno
+- **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
+- **Mock:** só a fronteira (banco, `fetch`, relógio); nunca funções do próprio módulo
+- Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web
 
 - Comportamento novo ganha teste novo; bug corrigido ganha um teste que o reproduz, escrito antes da correção e visto falhando
 - Teste na camada mais baixa que prova o comportamento: regra de cálculo na função, chamada externa no cliente/service, o que a pessoa vê na tela
@@ -122,8 +163,7 @@ As regras deste arquivo valem para qualquer agente. O `CLAUDE.md` e o `GEMINI.md
 
 As três configurações bloqueiam a leitura de `.env` (exceto `.env.example`), chaves privadas e `logs/`; proíbem push na `main`, force push, remoção de branch remota, `git reset --hard` e remoção recursiva; liberam o ciclo de entrega do agente (ADR-007): `git add`, `commit`, `push`, `fetch`, `pull` e `switch`, `gh issue create`, `develop`, `comment` e `edit`, `gh pr create`, `edit`, `comment` e `ready`, e o quadro (`gh project` e `node scripts/quadro.mjs`); pedem confirmação para merge e fechamento de PR, fechamento de issue, labels, releases, workflows, configuração do repositório e edição de `.github/` e `.githooks/`; e liberam as consultas (`git status`, `diff`, `log`, `gh issue list` e `view`, `gh pr list`, `view`, `diff` e `checks`) e os testes dos scripts. O hook `pre-push` recusa push na `main` mesmo fora das ferramentas.
 
-<!-- PREENCHER: ao definir os comandos do projeto, libere nas três ferramentas os de
-verificação (lint, testes, build) e peça confirmação para os que instalam pacotes. -->
+Comandos do projeto: os de verificação e execução local (`pnpm lint`, `typecheck`, `test`, `test:e2e`, `build`, `format`, `dev`, `banco`, `pnpm --filter ...` e `pnpm exec vitest|prettier|oxlint`) são liberados; `pnpm install`, `add`, `remove`, `update`, `dlx`, `approve-builds`, `prisma:migrar` e `docker compose down` pedem confirmação.
 
 ## Specs e decisões
 
@@ -181,10 +221,17 @@ O hook `pre-push` recusa a branch fora do padrão `<N>-<slug>` (aceita também `
 
 ### 4. Verificação (antes de concluir)
 
-<!-- PREENCHER: os comandos de verificação, na ordem, e as metas de qualidade (cobertura
-mínima, quality gate, alertas que já ocorreram no projeto e devem ser evitados de antemão). -->
+Na raiz, nesta ordem (é a mesma do job "projeto" do CI):
 
-Rode lint, checagem de tipos e a suíte de testes inteira (ver "Comandos"), e `node --test "scripts/*.test.mjs"` se mexeu em `scripts/`:
+1. `pnpm format:check` (se falhar, `pnpm format`)
+2. `pnpm lint`
+3. `pnpm typecheck`
+4. `pnpm test`
+5. `pnpm test:e2e`, se mexeu na api (com o `pnpm banco` no ar)
+6. `pnpm build`
+7. `node --test "scripts/*.test.mjs"`, se mexeu em `scripts/`
+
+Regras:
 
 - Erros e avisos são corrigidos no mesmo PR; não deixe para depois nem silencie sem justificar
 - Não declare a tarefa concluída com algum deles falhando; falha que já existia antes da sua mudança é relatada, não escondida
@@ -215,10 +262,9 @@ gh pr create --base develop --title "<tipo>(#<N>): <resumo>" --body-file <arquiv
 
 ### 7. Versões e releases
 
-<!-- PREENCHER: onde mora a versão (package.json, pyproject.toml, arquivo VERSION), quando
-ela sobe e como a release é publicada. O template já aceita o PR de release
-"chore(release): vX.Y.Z" da develop para a main, e o .github/release.yml agrupa as notas do
-GitHub Release pelas labels de tipo. -->
+- A versão do produto é a do `package.json` da raiz (SemVer); os pacotes de `apps/` e `packages/` são privados e acompanham a da raiz
+- Ela sobe no PR de release `chore(release): vX.Y.Z`, da `develop` para a `main`: `feat` sobe o minor, `fix` o patch, `!` o major (enquanto estiver em `0.x`, `!` sobe o minor)
+- Com o merge na `main`, o dono cria o GitHub Release `vX.Y.Z`; o `.github/release.yml` agrupa as notas pelas labels de tipo. Deploy ainda não existe
 
 ## Referências
 

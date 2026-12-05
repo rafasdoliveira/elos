@@ -20,4 +20,11 @@ Thumbs.db
 .claude/settings.local.json
 .claude/*.local.*
 
-# PREENCHER: dependências e artefatos de build da stack (node_modules/, dist/, venv/, target/, bin/, obj/...)
+# Dependências, builds e artefatos do monorepo pnpm
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+# Cliente do Prisma, gerado por "pnpm --filter @prato-cheio/api prisma:gerar"
+apps/api/src/generated/

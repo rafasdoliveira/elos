@@ -1,0 +1,21 @@
+# PostgreSQL de desenvolvimento e dos testes e2e. Credenciais só locais, vindas do .env
+# (valores de exemplo no .env.example). Suba com "pnpm banco".
+services:
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-prato_cheio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prato_cheio}
+      POSTGRES_DB: ${POSTGRES_DB:-prato_cheio}
+    ports:
+      - '5432:5432'
+    volumes:
+      - dados-do-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-prato_cheio}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dados-do-banco:

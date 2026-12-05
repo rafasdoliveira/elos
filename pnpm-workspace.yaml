@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Pacotes que podem rodar script de instalação; o pnpm bloqueia os demais
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true

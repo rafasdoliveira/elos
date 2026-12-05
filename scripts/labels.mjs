@@ -9,12 +9,15 @@ const PREFIXO_DE_AREA = 'área: '
 const MARCAS_AUTOMATICAS = new Set(['breaking', 'hotfix', 'release', 'spec'])
 const TIPOS_AUTOMATICOS = new Set(TIPOS)
 
-// PREENCHER: como os arquivos do PR viram labels de área. Cada regra recebe o caminho e devolve
-// o nome da área (sem o prefixo) ou null. Toda área usada precisa estar no .github/labels.json
-// como "área: <nome>", senão não é aplicada. Exemplo para um projeto organizado por feature:
-//   (arquivo) => /^src\/features\/([^/]+)\//.exec(arquivo)?.[1] ?? null,
-//   (arquivo) => (arquivo.startsWith('src/shared/') ? 'shared' : null),
-export const REGRAS_DE_AREA = [(arquivo) => (arquivo.startsWith('docs/') ? 'docs' : null)]
+// Como os arquivos do PR viram labels de área: uma por app ou pacote do monorepo. Cada regra
+// recebe o caminho e devolve o nome da área (sem o prefixo) ou null; vale a primeira que
+// responder. Toda área usada precisa estar no .github/labels.json como "área: <nome>".
+export const REGRAS_DE_AREA = [
+  (arquivo) => (arquivo.startsWith('docs/') ? 'docs' : null),
+  (arquivo) => (arquivo.startsWith('apps/web/') ? 'web' : null),
+  (arquivo) => (arquivo.startsWith('apps/api/') ? 'api' : null),
+  (arquivo) => (arquivo.startsWith('packages/contratos/') ? 'contratos' : null),
+]
 
 // Só estas o workflow tira do PR; as manuais (agent, bloqueada...) ficam como estão
 export function ehAutomatica(nome) {
