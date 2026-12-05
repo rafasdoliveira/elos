@@ -20,9 +20,10 @@ O Prato Cheio tem três containers (web, api e PostgreSQL, ADR-009) e precisa de
 **Servidor e Terraform**
 
 - O Terraform usa o provider Docker (`kreuzwerker/docker`) pelo socket local do servidor: o runner roda lá, não há SSH vindo de fora.
-- Três estados separados em `infra/terraform/`: `base` (rede de borda e o proxy Traefik com Let's Encrypt, compartilhado) e `homologacao` e `producao`, que usam o mesmo módulo `ambiente` (rede interna, volume e container do PostgreSQL, containers da api e do web, rotas do Traefik).
+- Três estados separados em `infra/terraform/`: `base` (rede de borda, proxy reverso nginx e certbot para os certificados Let's Encrypt, compartilhados) e `homologacao` e `producao`, que usam o mesmo módulo `ambiente` (rede interna, volume e container do PostgreSQL, containers da api e do web, e o arquivo de configuração do nginx com as rotas do ambiente).
 - Cada ambiente tem o seu PostgreSQL, volume e rede; o banco não é exposto fora da rede interna do ambiente.
-- Endereços: `homolog.<dominio>` e `<dominio>` (o domínio é variável). O Traefik manda `/api` para a api (sem o prefixo) e o resto para o web.
+- Endereços: `homolog.<dominio>` e `<dominio>` (o domínio é variável). O nginx de borda termina o HTTPS, redireciona HTTP para HTTPS, manda `/api` para a api (sem o prefixo) e o resto para o web, pelo nome do container na rede de borda. O Terraform gera um `server` por ambiente a partir de um template e recarrega o nginx (`nginx -s reload`) quando ele muda.
+- Certificados: o certbot obtém e renova os certificados pelo desafio HTTP (`/.well-known/acme-challenge/` servido pelo nginx); a renovação roda periodicamente e recarrega o nginx.
 - O estado do Terraform fica no servidor, fora do repositório (`/srv/prato-cheio/terraform/<estado>.tfstate`), com backup junto com o dos volumes.
 
 **Pipeline**
@@ -37,6 +38,7 @@ O Prato Cheio tem três containers (web, api e PostgreSQL, ADR-009) e precisa de
 
 - **Docker Compose no servidor, sem Terraform:** mais simples, mas o dono quer infraestrutura como código com plano e estado; o Compose fica só para o desenvolvimento local.
 - **SSH a partir dos runners do GitHub:** dispensa instalar o runner, mas exige a porta SSH aberta para a internet e a chave privada guardada no GitHub.
+- **Traefik no lugar do nginx:** descobre os containers por label e emite os certificados sozinho, mas é mais uma ferramenta para a equipe aprender; o nginx já serve o web e é conhecido por todos.
 - **Kubernetes (k3s):** dá rollout e rollback prontos, mas é muita peça para três containers num servidor só.
 - **Endereço da api gravado no build do web:** uma imagem do web por ambiente; com `/api` no mesmo domínio, a imagem é uma só e não há CORS em produção.
 

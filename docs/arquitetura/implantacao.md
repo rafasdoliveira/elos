@@ -22,7 +22,8 @@ C4Deployment
 
   Deployment_Node(servidor, "Servidor próprio", "Linux, Docker") {
     Container(runner, "Runner self-hosted", "GitHub Actions runner, Terraform", "Jobs de deploy; aplica o Terraform pelo socket do Docker")
-    Container(traefik, "Traefik", "proxy reverso, Let's Encrypt", "HTTPS em 443; homolog.<dominio> e <dominio>; /api para a api")
+    Container(proxy, "Proxy reverso", "nginx", "HTTPS em 443; homolog.<dominio> e <dominio>; /api para a api")
+    Container(certbot, "certbot", "Let's Encrypt", "Emite e renova os certificados")
 
     Deployment_Node(homolog, "Homologação", "rede Docker própria") {
       Container(webH, "Web", "nginx", "Build do Vite")
@@ -39,10 +40,11 @@ C4Deployment
 
   Rel(actions, ghcr, "Publica as imagens", "HTTPS")
   Rel(runner, ghcr, "Puxa as imagens", "HTTPS")
-  Rel(traefik, webH, "Encaminha", "HTTP")
-  Rel(traefik, apiH, "Encaminha /api", "HTTP")
-  Rel(traefik, webP, "Encaminha", "HTTP")
-  Rel(traefik, apiP, "Encaminha /api", "HTTP")
+  Rel(certbot, proxy, "Entrega os certificados", "volume")
+  Rel(proxy, webH, "Encaminha", "HTTP")
+  Rel(proxy, apiH, "Encaminha /api", "HTTP")
+  Rel(proxy, webP, "Encaminha", "HTTP")
+  Rel(proxy, apiP, "Encaminha /api", "HTTP")
   Rel(apiH, bancoH, "Lê e grava", "SQL")
   Rel(apiP, bancoP, "Lê e grava", "SQL")
 ```
@@ -77,7 +79,8 @@ flowchart LR
 | GitHub Actions            | Serviço externo | runners do GitHub             | CI e build das imagens                                 | `.github/workflows/` (planejado)  |
 | GitHub Container Registry | Serviço externo | ghcr.io                       | Guarda as imagens versionadas                          | —                                 |
 | Runner self-hosted        | Processo        | GitHub Actions runner, Terraform | Deploy nos dois ambientes                           | servidor, rótulo `prato-cheio`    |
-| Traefik                   | Container       | Traefik, Let's Encrypt        | HTTPS e rotas por domínio e caminho                    | `infra/terraform/base` (planejado) |
+| Proxy reverso             | Container       | nginx                         | HTTPS e rotas por domínio e caminho                    | `infra/terraform/base` (planejado) |
+| certbot                   | Container       | certbot, Let's Encrypt        | Certificados de `<dominio>` e `homolog.<dominio>`      | `infra/terraform/base` (planejado) |
 | Web, API, PostgreSQL      | Containers      | ver [C2](c2-containers.md)    | Um conjunto por ambiente                               | `infra/terraform/modulos/ambiente` (planejado) |
 
 ## Relações que merecem nota
