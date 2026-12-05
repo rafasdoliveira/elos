@@ -5,7 +5,7 @@ description: Escreve uma spec em docs/specs/ a partir de uma história de usuár
 
 # Escrever spec
 
-A spec diz **o que** a funcionalidade faz, em critérios que viram testes sem interpretação. Ela não diz como implementar. Toda spec nasce de uma HU e detalha os critérios dela (ADR-006). O agente escreve o rascunho e abre o PR; aprova um membro da equipe que não seja o autor (ADR-030).
+A spec diz **o que** a funcionalidade faz, em critérios que viram testes sem interpretação. Ela não diz como implementar. Toda spec nasce de uma HU e detalha os critérios dela (ADR-006). O agente escreve o rascunho e abre o PR; aprova qualquer membro da equipe, inclusive o autor (ADR-030, ADR-031).
 
 ## Entradas
 
@@ -43,7 +43,7 @@ A spec vai para a `develop` num PR só de `docs/` (ADR-004), que é onde a equip
 1. Trabalhe na branch `spec/NNN-<slug>`, saída da `develop` atualizada (`git switch develop`, `git pull`, `git switch -c spec/NNN-<slug>`).
 2. Commit só dos arquivos de `docs/`: `docs(spec-NNN): <descrição>`.
 3. `git push -u origin spec/NNN-<slug>` e `gh pr create --draft --base develop --title "docs(spec-NNN): <descrição>" --body-file <arquivo>`. O corpo diz `Refs #<HU>` (não `Closes`: a HU só fecha com a implementação), o veredito da revisão e as perguntas abertas.
-4. Não troque a **Situação** para "aprovada" por conta própria. Preencha **Autor** com o login de quem pediu a spec. Quando um membro da equipe que não seja o autor aprovar o PR ou disser que aprovou (confira o login com `gh api user --jq .login` e a lista em `docs/README.md`, seção "Equipe"; ADR-030), preencha **Aprovada por** com o login e a data, troque a **Situação** (na spec e em `docs/specs/README.md`), faça o commit `docs(spec-NNN): aprova a spec`, o push e `gh pr ready <PR>`. O merge é do dono; com ele, o workflow cria a issue da implementação.
+4. Não troque a **Situação** para "aprovada" por conta própria. Preencha **Autor** com o login de quem pediu a spec. Quando um membro da equipe, que pode ser o autor, aprovar o PR ou disser que aprovou (confira o login com `gh api user --jq .login` e a lista em `docs/README.md`, seção "Equipe"; ADR-030, ADR-031), preencha **Aprovada por** com o login e a data, troque a **Situação** (na spec e em `docs/specs/README.md`), faça o commit `docs(spec-NNN): aprova a spec`, o push e `gh pr ready <PR>`. O merge é do dono; com ele, o workflow cria a issue da implementação.
 
 ## Saída
 
