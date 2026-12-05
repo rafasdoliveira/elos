@@ -1,6 +1,6 @@
 # ADR-027 · Pedir à instituição a confirmação de uma nova cotação de entrega mais cara
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto (a aceitar)
 - **Relacionadas:** #42, ADR-018, ADR-019, ADR-022, ADR-026

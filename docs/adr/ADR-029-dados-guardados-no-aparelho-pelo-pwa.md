@@ -1,6 +1,6 @@
 # ADR-029 · Guardar no aparelho só o necessário para consultar sem conexão, e apagar ao sair
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto (a aceitar)
 - **Relacionadas:** #42, ADR-008, ADR-012, ADR-013, ADR-018, ADR-026
