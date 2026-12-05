@@ -4,6 +4,8 @@
 
 - **Situação:** rascunho | em revisão | aprovada | implementada
 - **Dono:** <quem decide sobre esta funcionalidade>
+- **Autor:** <@login de quem escreveu; se um agente escreveu, quem pediu>
+- **Aprovada por:** — <!-- @login e data de quem aprovou: membro da equipe que não é o autor (ADR-030) -->
 - **Data:** AAAA-MM-DD
 - **HU:** #<N> <!-- a issue da história de usuário (label historia) de que esta spec nasce; sem HU, crie antes com a skill escrever-historia -->
 - **Issue:** — <!-- criada pelo workflow issues-das-specs.yml quando a spec aprovada chega à develop; a skill implementar-spec preenche aqui: #número -->
