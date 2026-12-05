@@ -10,6 +10,7 @@ Como o sistema é montado, em diagramas do [C4 Model](https://c4model.com): do c
 | 2 · Containers | O que roda separado (web, API, worker, banco, fila), a tecnologia e como conversam | Sempre                  | `c2-containers.md`           |
 | 3 · Componentes | As partes de um container e as dependências entre elas | Para o container com regra de negócio ou estrutura que não se vê pelas pastas | `c3-componentes-<container>.md` |
 | 4 · Código     | Classes e funções                                              | Não é mantido à mão: o código e o `docs/agentes/mapa-do-codigo.md` já mostram | —            |
+| Implantação    | Onde cada container roda e como a mudança chega lá (pipeline)  | Sempre que houver ambiente além do local         | `implantacao.md`             |
 
 ## Regras
 
@@ -26,3 +27,4 @@ Diagrama novo: copie o modelo, use o nome do nível e acrescente a linha aqui.
 | ----- | ------------------------------------------- | ------------- |
 | 1     | [Contexto](c1-contexto.md)                  | 2026-12-04    |
 | 2     | [Containers](c2-containers.md)              | 2026-12-04    |
+| —     | [Implantação e pipeline](implantacao.md)    | 2026-12-04    |
