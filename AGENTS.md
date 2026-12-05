@@ -10,11 +10,13 @@ Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interf
 
 | Termo        | Significado                                                                                     |
 | ------------ | ----------------------------------------------------------------------------------------------- |
-| Doador       | Estabelecimento comercial que oferece produtos para doação                                      |
+| Doador       | Estabelecimento comercial que oferece produtos para doação; perfil `empresa` (ADR-012)          |
 | Instituição  | ONG ou instituição de trabalho social que recebe doações                                        |
 | Necessidade  | Recurso que uma instituição precisa, com categoria, quantidade e prioridade                     |
 | Oferta       | Produto que um doador tem para doar, com categoria, quantidade e condições (validade, estado)   |
-| Conexão      | Ligação feita pela plataforma entre uma oferta e uma necessidade                                |
+| Conexão      | Ligação feita pela plataforma entre uma oferta e uma necessidade, por pontuação (ADR-019); vale depois do aceite da instituição |
+| Proposta     | Conexão oferecida a uma instituição, que aceita ou recusa no prazo                              |
+| Entrega      | Transporte da oferta conectada, do doador à instituição, por uma plataforma de entrega (ADR-018) |
 | Frente       | Alimentação, saúde ou assistência social                                                        |
 | Categoria    | Tipo de recurso: alimentos, medicamentos, produtos de higiene, materiais de limpeza e outros    |
 
@@ -50,6 +52,7 @@ apps/
     src/modulos/<modulo>/ um módulo Nest por assunto: <modulo>.module.ts, .controller.ts, .service.ts e testes
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
+  entregas/               NestJS: microsserviço de entregas, com banco próprio (ADR-018; planejado)
   web/                    React + Vite
     src/modulos/<modulo>/ telas, componentes e chamadas à api de um assunto (api.ts)
     src/compartilhado/    código usado por vários módulos (cliente HTTP)
@@ -64,6 +67,7 @@ packages/
 - Só a api acessa o banco, e só por `PrismaService`; o web fala com a api por HTTP, nunca importa código de `apps/api`
 - Toda forma de dado que cruza a rede (corpo de requisição, resposta) é um schema em `packages/contratos`; a api e o web importam de `@prato-cheio/contratos`, nunca redeclaram o tipo
 - `packages/contratos` não depende de nenhum app
+- `apps/entregas` e `apps/api` não importam código um do outro nem leem o banco um do outro: falam por HTTP na rede interna, com os contratos de `packages/contratos/src/entregas.ts` e token de serviço (ADR-018)
 
 O inventário do que existe hoje, arquivo por arquivo, está em `docs/agentes/mapa-do-codigo.md`: consulte-o para achar onde cada coisa mora e atualize-o no mesmo PR que criar, mover ou remover arquivos.
 
@@ -155,7 +159,10 @@ O sistema trata dados cadastrais de doadores e instituições (razão social, CN
 - Identificador mostrado à outra parte é opaco: não sequencial e não derivado de CNPJ, nome ou endereço
 - A conexão não usa visibilidade, popularidade, porte da instituição nem relação anterior entre doador e instituição como critério; o critério de distribuição é definido em spec
 - Dados de pessoas atendidas pelas instituições (beneficiários) não são coletados sem spec e ADR próprios
-- **Medicamentos:** nenhuma regra de doação de medicamentos (validade, armazenamento, procedência, categorias permitidas) é implementada sem spec que cite a norma sanitária em que se baseia; enquanto ela não existir, a categoria fica bloqueada (ver `docs/agentes/estado-atual.md`)
+- **Entrega (exceção do ADR-008, no ADR-018):** só o provedor de entrega recebe os endereços e contatos das duas partes, e só depois do aceite da conexão; doador e instituição veem só o código e a situação da entrega. Link de rastreamento do provedor só aparece se não mostrar o endereço da outra parte
+- **Conexão (ADR-019):** só por pontuação (prioridade, urgência, proximidade, equidade); o doador não escolhe nem vê a instituição; cada decisão grava os componentes da pontuação
+- **Medicamentos (ADR-020):** só isentos de prescrição, lacrados, sem refrigeração, com lote e validade, e só para instituições da frente de saúde com responsável técnico. A categoria continua bloqueada no código até a spec que cite a norma sanitária, revista por farmacêutico, ser aprovada
+- **Cadastro (ADR-021):** doador e instituição só usam a plataforma com CNPJ ativo na BrasilAPI e aprovação de um admin
 
 - Nunca registre dados pessoais, documentos, senhas ou tokens em log, mensagem de erro ou telemetria: no log, conta só por id opaco; cookies e header `authorization` saem pelo `redact` do pino (ADR-014)
 - Senha só com argon2id; limite de tentativas no login, cadastro e recuperação de senha (ADR-012)

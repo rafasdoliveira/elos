@@ -34,12 +34,14 @@ C4Deployment
     Deployment_Node(homolog, "Homologação", "rede Docker própria") {
       Container(webH, "Web", "nginx", "Build do Vite")
       Container(apiH, "API", "Node 24, NestJS", "Migrations ao subir")
+      Container(entregasH, "Entregas (planejado)", "Node 24, NestJS", "Provedor simulado")
       ContainerDb(bancoH, "PostgreSQL", "postgres:17", "Volume próprio")
     }
 
     Deployment_Node(producao, "Produção", "rede Docker própria") {
       Container(webP, "Web", "nginx", "Build do Vite")
       Container(apiP, "API", "Node 24, NestJS", "Migrations ao subir")
+      Container(entregasP, "Entregas (planejado)", "Node 24, NestJS", "Provedores de entrega reais")
       ContainerDb(bancoP, "PostgreSQL", "postgres:17", "Volume próprio")
       Container(backup, "Backup", "pg_dump, restic", "Dump diário cifrado")
     }
@@ -54,6 +56,8 @@ C4Deployment
   Rel(proxy, apiP, "Encaminha /api", "HTTP")
   Rel(apiH, bancoH, "Lê e grava", "SQL")
   Rel(apiP, bancoP, "Lê e grava", "SQL")
+  Rel(apiP, entregasP, "Pede entregas", "HTTP interno")
+  Rel(proxy, entregasP, "Encaminha /entregas/webhooks", "HTTP")
   Rel(alloy, loki, "Envia logs", "HTTP")
   Rel(grafana, loki, "Consulta", "LogQL")
   Rel(backup, bancoP, "pg_dump", "SQL")
@@ -108,7 +112,8 @@ flowchart LR
 ## Relações que merecem nota
 
 - Nenhuma porta além de 80 e 443 fica aberta: o runner busca os jobs no GitHub, não recebe conexão.
-- O PostgreSQL de cada ambiente só é alcançado pela api do mesmo ambiente (e, em produção, pelo backup).
+- O PostgreSQL de cada ambiente só é alcançado pela api e pelo serviço de entregas do mesmo ambiente, cada um no seu database (e, em produção, pelo backup, que copia os dois).
+- Do serviço de entregas, só `/entregas/webhooks/<provedor>` passa pelo nginx público; o resto fica na rede interna. Homologação usa o provedor simulado (ADR-018).
 - O nginx de borda gera o trace id de cada requisição e o passa à api no `X-Trace-Id` (ADR-014).
 - O backup sai do servidor já cifrado pelo restic (ADR-017).
 - Uma tag criada pelo `GITHUB_TOKEN` não dispara outro workflow: por isso tag, build e deploy de produção rodam no mesmo `release.yml`.

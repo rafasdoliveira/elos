@@ -3,7 +3,7 @@
 - **Nível:** 1 contexto
 - **Escopo:** o sistema inteiro
 - **Atualizado em:** 2026-12-04
-- **Relacionados:** ADR-008, ADR-012, ADR-015, [C2 · Containers](c2-containers.md)
+- **Relacionados:** ADR-008, ADR-012, ADR-015, ADR-018, ADR-021, [C2 · Containers](c2-containers.md)
 
 ## Propósito
 
@@ -30,6 +30,12 @@ C4Context
 
   System_Ext(resend, "Resend (planejado)", "Envio de e-mails")
   Rel(pratoCheio, resend, "Envia confirmações, recuperação de senha e avisos")
+
+  System_Ext(provedores, "Plataformas de entrega (planejado)", "Uber Direct, 99Entrega")
+  Rel(pratoCheio, provedores, "Pede a entrega com endereços, itens e veículo; recebe a situação")
+
+  System_Ext(brasilapi, "BrasilAPI (planejado)", "Consulta pública de CNPJ")
+  Rel(pratoCheio, brasilapi, "Confere CNPJ ativo e natureza jurídica no cadastro")
 ```
 
 ## Elementos
@@ -40,6 +46,8 @@ C4Context
 | Instituição  | Pessoa         | —          | Cadastra necessidades e recebe as doações conectadas                         | —         |
 | Administrador | Pessoa        | —          | Perfil `admin`: administra cadastros (ADR-012)                               | —         |
 | Resend       | Sistema externo | API HTTP  | Entrega os e-mails da plataforma (ADR-015)                                   | resend.com |
+| Plataformas de entrega | Sistema externo | API HTTP | Levam a doação do doador à instituição; únicas que veem os dois endereços (ADR-018) | Uber Direct, 99Entrega |
+| BrasilAPI    | Sistema externo | API HTTP  | Situação e natureza jurídica do CNPJ (ADR-021)                               | brasilapi.com.br |
 | Prato Cheio  | Sistema        | ver C2     | Cadastros, ofertas, necessidades e conexões, com anonimato entre as partes (ADR-008) | este repositório (planejado) |
 
 ## Relações que merecem nota
