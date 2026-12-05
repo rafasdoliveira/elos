@@ -2,7 +2,7 @@
 
 - **Arquivo:** [Prato Cheio · Protótipo no Figma](https://www.figma.com/design/0PLpXOXi4qGUunm75SFgDA)
 - **Atualizado em:** 2026-12-05
-- **Relacionados:** #25, #42, #43, ADR-008, ADR-012, ADR-018 a ADR-022
+- **Relacionados:** #25, #42, #43, #67, ADR-008, ADR-012, ADR-018 a ADR-022
 
 Protótipo com dados fictícios, feito antes das HUs e specs para validar os fluxos dos três perfis. Não é spec: o que vale para o código são os critérios de aceite das specs que nascerem dele.
 
@@ -12,7 +12,7 @@ Protótipo com dados fictícios, feito antes das HUs e specs para validar os flu
 | ------------ | --------------------------------------------------------------------------------------------------- |
 | Capa         | Título do arquivo e por onde começar                                                                 |
 | Fundamentos  | Variáveis do tema do shadcn/ui (cores claro e escuro, espaçamento, raio), estilos de texto e sombra  |
-| Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, célula de tabela, aba e lista de abas, diálogo, item de navegação, barra lateral por perfil (inclusive a do simulador de entregas), cartão de tela (do mapa) e ícones (Lucide); no mobile, barra de status, barra superior, barra de abas por perfil e banner de instalação |
+| Componentes  | Botão, badge, alerta, campo, área de texto, seleção, checkbox, cartão de métrica, mensagem, célula de tabela, aba e lista de abas, diálogo, item de navegação e item de aba com contador opcional, barra lateral por perfil (inclusive a do simulador de entregas), cartão de tela (do mapa) e ícones (Lucide); no mobile, barra de status, barra superior, barra de abas por perfil e banner de instalação |
 | Telas        | Mapa do sistema, 30 telas desktop de 1440 × 900, 17 telas mobile (PWA) de 390 × 844 e 4 telas do simulador de entregas, ligadas por cliques |
 | Arquitetura  | Imagem da arquitetura do projeto, exportada para `docs/arquitetura/visao-geral.png` (#27) |
 
@@ -55,7 +55,7 @@ A seção **5 · Mobile (PWA)** mostra o app instalado no celular, para institui
 | Doador      | Início; Ofertas; Nova oferta; Confirmação da retirada lendo o QR code ou digitando o código; Mensagens  |
 
 - A barra lateral vira barra de abas no rodapé, uma por perfil; a ação principal da tela fica num botão flutuante acima dela.
-- Sem conexão, o app mostra a última lista guardada, mas aceitar e recusar precisam de conexão: a resposta só vale quando chega ao servidor, dentro do prazo.
+- Sem conexão, o app mostra a última lista guardada e, para a instituição, o código e o endereço da retirada em andamento; aceitar, recusar e enviar mensagens precisam de conexão, porque a resposta só vale quando chega ao servidor, dentro do prazo (ADR-029).
 - O doador confirma a retirada pela câmera (QR code) ou digitando o código.
 
 Para navegar, abra a página **Telas** e use o modo de apresentação: há um ponto de partida por fluxo (Visão geral, Entrada e cadastro, Instituição, Doador, Admin, Mobile · Instituição, Mobile · Doador e Simulador de entregas). A barra lateral leva às telas do mesmo perfil, e "sair" volta para o login.
@@ -69,6 +69,9 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 - Sem entregador, a plataforma cota de novo até o prazo da oferta; cancelada a entrega, faz novo pedido; vencido o prazo, a proposta passa à próxima instituição sem penalidade (ADR-018).
 - O simulador recebe só endereços, itens e um contato de cada ponto, nunca nomes ou CNPJ; o doador vê só o código da entrega e o destino anônimo (ADR-008, ADR-018).
 - A pontuação mostra os quatro componentes, e recusar não reduz a pontuação; o motivo da recusa é opcional e o doador não é avisado de quem recusou (ADR-019).
+- Cada proposta nova chega por e-mail e aparece no contador do item "Propostas" do menu e da barra inferior (ADR-026).
+- Nova cotação de entrega mais cara que o valor confirmado espera a instituição confirmar, trocar para a retirada ou desistir, sem perder pontuação (ADR-027).
+- O impacto aparece só em totais da plataforma, na entrada e nos painéis; cada organização vê os próprios números nos cartões do painel (ADR-028).
 - Cadastro recusado pelo admin leva motivo, enviado por e-mail a quem se cadastrou (ADR-021).
 - Medicamentos só isentos de prescrição, e a categoria fica fechada até a spec com a norma (ADR-020).
 - Cadastro conferido pelo CNPJ e aprovado pelo admin; sem a consulta feita, o admin não aprova (ADR-021).
@@ -84,7 +87,7 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 
 ## Ajustes da revisão do protótipo
 
-Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes que dependem dos ADR-026 a 029 (aceitos em #66) ainda faltam aplicar no Figma; até lá, **vale esta lista** para eles, e as HUs e specs seguem o que está aqui, não a tela.
+Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes dos ADR-026 a 029 (aceitos em #66) foram aplicados em #67.
 
 O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5) ficaram em telas próprias, a 1.4 e a 4.5, porque a 1.3 e a 4.1 mostram um cadastro com a consulta já feita. A tela 2.12 (Propostas) atende o D7, e as telas 1.5 a 1.8 e 5.14 a 5.17, o D6.
 
@@ -97,12 +100,12 @@ O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5
 | D5  | 1.2, 4.1                     | Frente de saúde pede nome e número no conselho do responsável técnico; a aprovação mostra os dois                                                                  | ADR-020, ADR-021         | aplicado |
 | D6  | 1.x, 5.x                     | Telas novas: confirme seu e-mail, pedir link de nova senha, definir nova senha, cadastro recusado (motivo, corrigir e reenviar)                                    | ADR-012, ADR-021         | aplicado |
 | D7  | barras laterais              | Instituição: tela da lista "Propostas" (aguardando, aceitas, encerradas). Doador: "Retiradas" vira "Entregas e retiradas". Admin: "Contas" sai do menu por enquanto | ADR-012                  | aplicado |
-| D8  | 2.1, 2.3, barra lateral      | Contador de propostas aguardando resposta no menu e no painel                                                                                                       | ADR-026 (aceito)         | pendente |
-| D9  | 2.10                         | Nova cotação mais cara: situação "aguardando confirmação do novo valor", com confirmar, trocar para retirada ou desistir                                           | ADR-027 (aceito)         | pendente |
+| D8  | 2.1, 2.3, barra lateral      | Contador de propostas aguardando resposta no menu e no painel                                                                                                       | ADR-026 (aceito)         | aplicado |
+| D9  | 2.10                         | Nova cotação mais cara: situação "aguardando confirmação do novo valor", com confirmar, trocar para retirada ou desistir                                           | ADR-027 (aceito)         | aplicado |
 | D10 | 1.3, 4.1                     | Estado "consulta do CNPJ pendente": aviso na 1.3; na 4.1, aprovar desabilitado com a hora da próxima tentativa                                                    | ADR-021                  | aplicado |
 | D11 | 2.4, 5.4                     | Aviso: "Na retirada, não diga o nome da instituição: mostre só o código"                                                                                           | ADR-018                  | aplicado |
 | D12 | 2.8, 3.4, 6.1                | Tirar "(ADR-0xx)" dos textos de tela; a referência vai para as anotações do Figma                                                                                  | —                        | aplicado |
 | D13 | 3.5, 6.x                     | Um código de conexão por cenário (a #M3P9 é leite e carro em todas as telas) e todos os endereços em Fortaleza                                                     | —                        | aplicado |
-| D14 | 1.1, 2.1, 3.1                | Cartões de impacto: totais da plataforma na entrada; números próprios no painel de cada perfil                                                                     | ADR-028 (aceito)         | pendente |
+| D14 | 1.1, 2.1, 3.1                | Cartões de impacto: totais da plataforma na entrada; números próprios no painel de cada perfil                                                                     | ADR-028 (aceito)         | aplicado |
 | D15 | 3.1, 3.4, 5.12               | Oferta dividida entre instituições: uma linha por parte, com quantidade e situação, destino sempre anônimo                                                         | ADR-019                  | aplicado |
-| —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (aceito)         | pendente |
+| —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (aceito)         | aplicado |

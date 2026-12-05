@@ -47,4 +47,4 @@ Regras deste arquivo:
 
 ## Revisão do protótipo (#42)
 
-- O Figma tem os ajustes da revisão (#43), menos D8, D9, D14 e o da tela 5.9, que seguem os ADR-026 a 029 (aceitos em #66) e ainda faltam aplicar. Para esses quatro, vale a lista "Ajustes da revisão do protótipo" de `docs/prototipo.md`, e não a tela.
+- O Figma tem todos os ajustes da revisão do protótipo (#43 e #67).
