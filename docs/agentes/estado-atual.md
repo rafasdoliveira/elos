@@ -48,4 +48,4 @@ Regras deste arquivo:
 ## Revisão do protótipo (#42)
 
 - ADR-026 (avisos de proposta), ADR-027 (nova cotação mais cara), ADR-028 (impacto) e ADR-029 (PWA sem conexão) estão como **proposta**: dependem do aceite do dono antes de virar spec.
-- O Figma ainda não tem os ajustes D1 a D15 (acesso só de leitura para parte da equipe). Até serem aplicados, vale a lista "Ajustes pendentes no Figma" de `docs/prototipo.md`, e não a tela.
+- O Figma tem os ajustes da revisão (#43), menos D8, D9, D14 e o da tela 5.9, que esperam o aceite dos ADR-026 a 029. Para esses quatro, vale a lista "Ajustes da revisão do protótipo" de `docs/prototipo.md`, e não a tela.
