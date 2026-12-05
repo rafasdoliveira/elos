@@ -41,7 +41,7 @@ C4Deployment
       Container(webP, "Web", "nginx", "Build do Vite")
       Container(apiP, "API", "Node 24, NestJS", "Migrations ao subir")
       ContainerDb(bancoP, "PostgreSQL", "postgres:17", "Volume próprio")
-      Container(backup, "Backup (proposta)", "pg_dump, restic", "Dump diário cifrado")
+      Container(backup, "Backup", "pg_dump, restic", "Dump diário cifrado")
     }
   }
 
@@ -61,7 +61,7 @@ C4Deployment
   Deployment_Node(externos, "Serviços externos", "SaaS") {
     Container(sonar, "SonarQube Cloud", "SaaS", "Quality gate dos PRs")
     Container(resend, "Resend", "SaaS", "E-mails da api e alertas do Grafana")
-    ContainerDb(objetos, "Armazenamento de objetos (proposta)", "Cloudflare R2", "Repositório restic do backup")
+    ContainerDb(objetos, "Armazenamento de objetos", "Cloudflare R2", "Repositório restic do backup")
   }
   Rel(actions, sonar, "Envia análise e cobertura", "HTTPS")
   Rel(apiP, resend, "Envia e-mails", "HTTPS")
@@ -102,7 +102,7 @@ flowchart LR
 | certbot                   | Container       | certbot, Let's Encrypt        | Certificados de `<dominio>` e `homolog.<dominio>`      | `infra/terraform/base` (planejado) |
 | Web, API, PostgreSQL      | Containers      | ver [C2](c2-containers.md)    | Um conjunto por ambiente                               | `infra/terraform/modulos/ambiente` (planejado) |
 | Alloy, Loki, Grafana      | Containers      | Grafana Alloy, Loki, Grafana  | Logs com trace id, painéis e alertas (ADR-014)         | `infra/terraform/observabilidade` (planejado) |
-| Backup                    | Container       | pg_dump, restic               | Backup diário de produção (ADR-017, proposta)          | `infra/terraform/modulos/backup` (planejado) |
+| Backup                    | Container       | pg_dump, restic               | Backup diário de produção (ADR-017)          | `infra/terraform/modulos/backup` (planejado) |
 | SonarQube Cloud           | Serviço externo | SaaS                          | Cobertura e quality gate (ADR-016)                     | `sonar-project.properties` (planejado) |
 
 ## Relações que merecem nota

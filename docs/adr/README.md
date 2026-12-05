@@ -24,4 +24,4 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [014](ADR-014-observabilidade-com-trace-id-loki-e-grafana.md)            | Observar a aplicação por logs estruturados com trace id, no Loki e no Grafana | aceita   |
 | [015](ADR-015-envio-de-emails-pelo-resend.md)                            | Enviar e-mails pelo Resend                                               | aceita   |
 | [016](ADR-016-qualidade-com-sonarqube-cloud-e-cobertura-minima.md)       | Medir a qualidade no SonarQube Cloud, com testes AAA e 80% de cobertura  | aceita   |
-| [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | proposta |
+| [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | aceita   |
