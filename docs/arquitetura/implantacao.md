@@ -7,7 +7,7 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Tudo aqui ainda é planejado: o servidor roda um cluster k3s de um nó, e o Argo CD aplica no cluster o que está no repositório (ADR-025, proposto).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Tudo aqui ainda é planejado: o servidor roda um cluster k3s de um nó, e o Argo CD aplica no cluster o que está no repositório (ADR-025).
 
 ## Diagrama
 

@@ -1,6 +1,6 @@
 # ADR-025 · Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #37, ADR-010, ADR-011, ADR-014, ADR-017, ADR-018, ADR-022, ADR-023, ADR-024
@@ -140,7 +140,7 @@ O dono decidiu adotar o Kubernetes na distribuição k3s, porque o projeto é de
 - **ADR-017:** o backup principal passa a ser o do CloudNativePG, com perda de até 5 minutos em vez de 24 horas. O dump com restic fica como cópia independente.
 - **ADR-022:** o painel do simulador passa pelo Ingress do Traefik em vez do nginx. O resto não muda.
 - **ADR-023:** o `trivy config` passa a analisar também o chart Helm e os manifestos do Kubernetes (`infra/helm`, `infra/argocd`). A análise semanal confere as imagens das versões em `values-*.yaml` e a do Image Updater.
-- **ADR-024 (proposto):**
+- **ADR-024:**
   - as métricas dos containers saem do cAdvisor do kubelet e do kube-state-metrics, coletadas pelo Alloy;
   - as do PostgreSQL saem do exportador que vem no CloudNativePG, sem `prometheus.exporter.postgres`;
   - o Prometheus e o Grafana rodam no namespace `observabilidade`;

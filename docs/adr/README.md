@@ -17,14 +17,14 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [007](ADR-007-agentes-fazem-commit-push-pr-e-movem-o-quadro.md)          | Deixar os agentes fazerem commit, push, PR e mover o quadro              | aceita   |
 | [008](ADR-008-anonimato-entre-doadores-e-instituicoes.md)                | Manter o anonimato entre doadores e instituições                         | aceita   |
 | [009](ADR-009-stack-typescript-e-monorepo-por-modulos.md)                | Usar TypeScript num monorepo pnpm dividido por módulos de domínio        | aceita   |
-| [010](ADR-010-implantacao-em-servidor-proprio-com-terraform-e-docker.md) | Implantar em servidor próprio com Docker, Terraform e runner self-hosted | aceita   |
+| [010](ADR-010-implantacao-em-servidor-proprio-com-terraform-e-docker.md) | Implantar em servidor próprio com Docker, Terraform e runner self-hosted | aceita; implantação substituída pelo ADR-025 |
 | [011](ADR-011-versao-calculada-pelos-commits-com-tag-na-main.md)         | Calcular a versão pelos commits e criar a tag no merge da main           | aceita   |
 | [012](ADR-012-autenticacao-por-email-e-senha-com-jwt-em-cookie.md)       | Autenticar por e-mail e senha, com JWT em cookie httpOnly e três perfis  | aceita   |
 | [013](ADR-013-bibliotecas-do-web.md)                                     | Usar React Router, Axios, TanStack Query e react-hook-form no web        | aceita   |
 | [014](ADR-014-observabilidade-com-trace-id-loki-e-grafana.md)            | Observar a aplicação por logs estruturados com trace id, no Loki e no Grafana | aceita   |
 | [015](ADR-015-envio-de-emails-pelo-resend.md)                            | Enviar e-mails pelo Resend                                               | aceita   |
 | [016](ADR-016-qualidade-com-sonarqube-cloud-e-cobertura-minima.md)       | Medir a qualidade no SonarQube Cloud, com testes AAA e 80% de cobertura  | aceita   |
-| [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | aceita   |
+| [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | aceita; backup principal pelo ADR-025 |
 | [018](ADR-018-entrega-por-plataformas-em-microsservico.md)               | Entregar as doações por plataformas de entrega simuladas num microsserviço, ou por retirada combinada | aceita; provedor simulado substituído pelo ADR-022 |
 | [019](ADR-019-conexao-por-pontuacao-com-equidade.md)                     | Conectar ofertas a necessidades por pontuação com equidade               | aceita   |
 | [020](ADR-020-medicamentos-isentos-de-prescricao.md)                     | Aceitar só medicamentos isentos de prescrição, lacrados e para instituições de saúde | aceita   |
@@ -32,4 +32,4 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [022](ADR-022-simulador-de-entregas-como-aplicacao-externa.md)           | Simular a plataforma de entrega numa aplicação externa do monorepo, com painel do operador | aceita   |
 | [023](ADR-023-analise-de-vulnerabilidades-com-trivy.md)                  | Analisar vulnerabilidades e configurações com o Trivy no pipeline        | aceita   |
 | [024](ADR-024-metricas-com-opentelemetry-e-prometheus.md)                | Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus | aceita   |
-| [025](ADR-025-implantacao-com-k3s-argo-cd-e-cloudnativepg.md)            | Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG | proposta |
+| [025](ADR-025-implantacao-com-k3s-argo-cd-e-cloudnativepg.md)            | Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG | aceita   |
