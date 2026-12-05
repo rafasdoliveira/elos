@@ -1,6 +1,6 @@
 # ADR-010 · Implantar em servidor próprio com Docker, Terraform e runner self-hosted
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-04
 - **Decisores:** dono do projeto
 - **Relacionadas:** #9, ADR-009, ADR-011

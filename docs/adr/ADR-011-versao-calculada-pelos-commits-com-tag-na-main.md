@@ -1,6 +1,6 @@
 # ADR-011 · Calcular a versão pelos commits e criar a tag no merge da main
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-04
 - **Decisores:** dono do projeto
 - **Relacionadas:** #9, ADR-005, ADR-010
