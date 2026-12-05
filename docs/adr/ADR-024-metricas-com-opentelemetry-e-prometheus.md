@@ -1,6 +1,6 @@
 # ADR-024 · Coletar métricas com OpenTelemetry, pelo Alloy, e guardá-las no Prometheus
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #35, ADR-008, ADR-010, ADR-014, ADR-018, ADR-022

@@ -39,7 +39,7 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **Web:** React Router 7 (modo data), Axios, TanStack Query, react-hook-form com `@hookform/resolvers/zod` (ADR-013)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
 - **Logs:** pino (`nestjs-pino`) em JSON com trace id; Alloy, Loki e Grafana no servidor (ADR-014)
-- **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024, proposto)
+- **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Implantação:** k3s de um nó no servidor próprio, chart Helm em `infra/helm/prato-cheio`, GitOps pelo Argo CD (`infra/argocd/`), PostgreSQL pelo CloudNativePG, Traefik e cert-manager na borda e segredos como `SealedSecret`; Terraform só no bootstrap (ADR-025, proposto)
