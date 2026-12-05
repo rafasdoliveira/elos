@@ -2,7 +2,7 @@
 
 - **Situação:** aceita
 - **Data:** 2026-12-05
-- **Decisores:** dono do projeto (a aceitar)
+- **Decisores:** dono do projeto
 - **Relacionadas:** #42, ADR-008, ADR-015, ADR-019, ADR-029
 
 ## Contexto
