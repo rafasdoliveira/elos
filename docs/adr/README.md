@@ -19,3 +19,9 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [009](ADR-009-stack-typescript-e-monorepo-por-modulos.md)                | Usar TypeScript num monorepo pnpm dividido por módulos de domínio        | aceita   |
 | [010](ADR-010-implantacao-em-servidor-proprio-com-terraform-e-docker.md) | Implantar em servidor próprio com Docker, Terraform e runner self-hosted | aceita   |
 | [011](ADR-011-versao-calculada-pelos-commits-com-tag-na-main.md)         | Calcular a versão pelos commits e criar a tag no merge da main           | aceita   |
+| [012](ADR-012-autenticacao-por-email-e-senha-com-jwt-em-cookie.md)       | Autenticar por e-mail e senha, com JWT em cookie httpOnly e três perfis  | aceita   |
+| [013](ADR-013-bibliotecas-do-web.md)                                     | Usar React Router, Axios, TanStack Query e react-hook-form no web        | aceita   |
+| [014](ADR-014-observabilidade-com-trace-id-loki-e-grafana.md)            | Observar a aplicação por logs estruturados com trace id, no Loki e no Grafana | aceita   |
+| [015](ADR-015-envio-de-emails-pelo-resend.md)                            | Enviar e-mails pelo Resend                                               | aceita   |
+| [016](ADR-016-qualidade-com-sonarqube-cloud-e-cobertura-minima.md)       | Medir a qualidade no SonarQube Cloud, com testes AAA e 80% de cobertura  | aceita   |
+| [017](ADR-017-backup-do-banco-com-pg-dump-e-restic.md)                   | Fazer backup do banco com pg_dump e restic, com cópia fora do servidor   | proposta |
