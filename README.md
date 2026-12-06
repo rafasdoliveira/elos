@@ -1,9 +1,11 @@
 # Prato Cheio
 
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![NestJS 12](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Terraform planejado](https://img.shields.io/badge/Terraform-planejado-844FBA?logo=terraform&logoColor=white)
 
 Plataforma de doações que conecta estabelecimentos comerciais (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições de trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**.
 
