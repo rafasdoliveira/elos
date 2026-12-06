@@ -42,7 +42,7 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
-- **Implantação:** k3s de um nó no servidor próprio, chart Helm em `infra/helm/prato-cheio`, GitOps pelo Argo CD (`infra/argocd/`), PostgreSQL pelo CloudNativePG, Traefik e cert-manager na borda e segredos como `SealedSecret`; Terraform só no bootstrap (ADR-025)
+- **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx e certbot na borda e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`)
 - **Segurança:** Trivy no CI, nas imagens e numa análise semanal; exceções em `.trivyignore` com motivo e data de revisão (ADR-023)
 
 ## Estrutura

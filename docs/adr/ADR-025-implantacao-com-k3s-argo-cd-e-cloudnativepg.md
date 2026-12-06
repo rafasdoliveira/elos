@@ -1,6 +1,6 @@
 # ADR-025 · Implantar no k3s, com GitOps pelo Argo CD e o PostgreSQL pelo CloudNativePG
 
-- **Situação:** aceita
+- **Situação:** substituída pelo ADR-032
 - **Data:** 2026-12-05
 - **Decisores:** dono do projeto
 - **Relacionadas:** #37, ADR-010, ADR-011, ADR-014, ADR-017, ADR-018, ADR-022, ADR-023, ADR-024
