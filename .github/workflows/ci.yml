@@ -95,3 +95,18 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  imagens:
+    name: Imagens Docker
+    timeout-minutes: 20
+    # Só o build, sem push: a publicação no GHCR é do workflow de deploy (#13)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Imagem da api
+        run: docker build -f apps/api/Dockerfile --build-arg VERSAO=ci -t prato-cheio-api:ci .
+
+      - name: Imagem do web
+        run: docker build -f apps/web/Dockerfile -t prato-cheio-web:ci .

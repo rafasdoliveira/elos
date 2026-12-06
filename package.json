@@ -17,7 +17,8 @@
     "test:e2e": "pnpm --filter @prato-cheio/contratos build && pnpm -r test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "banco": "docker compose up -d banco"
+    "banco": "docker compose up -d banco",
+    "completo": "docker compose --profile completo up -d --build --wait"
   },
   "devDependencies": {
     "prettier": "^3.4.2"

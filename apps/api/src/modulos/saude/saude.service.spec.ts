@@ -1,39 +1,56 @@
+import type { ConfigService } from '@nestjs/config'
 import { respostaDaSaude } from '@prato-cheio/contratos'
 
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import { SaudeService } from './saude.service.js'
 
-function servicoComBanco(consulta: () => Promise<unknown>) {
+function servicoCom(consulta: () => Promise<unknown>, variaveis: Record<string, string> = {}) {
   const prisma = { $queryRaw: vi.fn(consulta) } as unknown as PrismaService
-  return new SaudeService(prisma)
+  const config = { get: vi.fn((chave: string) => variaveis[chave]) } as unknown as ConfigService
+  return new SaudeService(prisma, config)
 }
+
+const bancoNoAr = () => Promise.resolve([{ '?column?': 1 }])
 
 describe('SaudeService', () => {
   it('responde ok quando o banco responde', async () => {
     // Arrange
-    const servico = servicoComBanco(() => Promise.resolve([{ '?column?': 1 }]))
+    const servico = servicoCom(bancoNoAr, { VERSAO: 'sha-1a2b3c4' })
 
     // Act
     const resposta = await servico.verificar()
 
     // Assert
-    expect(resposta).toEqual({ situacao: 'ok', banco: 'ok' })
+    expect(resposta).toEqual({ situacao: 'ok', banco: 'ok', versao: 'sha-1a2b3c4' })
   })
 
   it('marca o banco como indisponível sem expor o erro', async () => {
     // Arrange
-    const servico = servicoComBanco(() => Promise.reject(new Error('senha inválida em 10.0.0.5')))
+    const servico = servicoCom(() => Promise.reject(new Error('senha inválida em 10.0.0.5')), {
+      VERSAO: '0.1.0',
+    })
 
     // Act
     const resposta = await servico.verificar()
 
     // Assert
-    expect(resposta).toEqual({ situacao: 'ok', banco: 'indisponivel' })
+    expect(resposta).toEqual({ situacao: 'ok', banco: 'indisponivel', versao: '0.1.0' })
+  })
+
+  it('responde a versão "desenvolvimento" quando a VERSAO não está definida', async () => {
+    // Arrange
+    const servico = servicoCom(bancoNoAr)
+
+    // Act
+    const resposta = await servico.verificar()
+
+    // Assert
+    expect(resposta.versao).toBe('desenvolvimento')
   })
 
   it('segue o contrato compartilhado', async () => {
     // Arrange
-    const servico = servicoComBanco(() => Promise.resolve([]))
+    const servico = servicoCom(() => Promise.resolve([]))
 
     // Act
     const resposta = await servico.verificar()

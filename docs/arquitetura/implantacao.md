@@ -7,14 +7,14 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Tudo aqui ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker, preparado pelo Ansible e implantado pelo Terraform, como no ADR-010.
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Fora as imagens da api e do web e o perfil `completo` (#10), tudo aqui ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker, preparado pelo Ansible e implantado pelo Terraform, como no ADR-010.
 
 ## Fase 1 · Máquina local
 
 | Comando                                     | O que sobe                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
 | `pnpm banco`                                | Só o PostgreSQL, para o `pnpm dev` e os testes e2e                             |
-| `docker compose --profile completo up`      | Web, api, entregas, simulador e PostgreSQL com os três databases, pelas imagens |
+| `pnpm completo` (perfil `completo`)         | Web, api e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor; entregas, simulador e os outros dois databases entram com os seus apps |
 | `docker compose --profile observabilidade up` | Alloy, Loki, Prometheus e Grafana, com a configuração do servidor            |
 
 As imagens são as mesmas do servidor, construídas na máquina ou baixadas do GHCR.

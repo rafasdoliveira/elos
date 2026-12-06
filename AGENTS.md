@@ -85,6 +85,7 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | -------------------------- | ----------------------------------------------------------------------- |
 | Instalar dependências      | `pnpm install`                                                          |
 | Subir o PostgreSQL         | `pnpm banco` (Docker; credenciais no `.env.example`)                    |
+| Sistema inteiro pelas imagens | `pnpm completo` (web, api e banco em `http://localhost:8080`; ADR-032) |
 | Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
 | Testes (execução única)    | `pnpm test`                                                             |
 | Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`)                               |
