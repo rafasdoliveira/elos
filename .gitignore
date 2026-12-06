@@ -9,7 +9,8 @@ id_rsa
 id_ed25519
 
 # Locais
-logs/
+# Só a pasta de logs da raiz: apps/api/src/compartilhado/logs/ é código (ADR-014)
+/logs/
 *.log
 *.db
 *.sqlite3

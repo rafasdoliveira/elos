@@ -48,4 +48,20 @@ describe('SituacaoDaApi', () => {
     // Assert
     expect(await screen.findByText('Serviço fora do ar')).toBeInTheDocument()
   })
+
+  it('mostra o código para o suporte quando a api responde com erro', async () => {
+    // Arrange
+    responder(
+      { status: 500, mensagem: 'Erro interno.', traceId: '4bf92f3577b34da6a3ce929d0e0e4736' },
+      500,
+    )
+
+    // Act
+    render(<SituacaoDaApi />)
+
+    // Assert
+    expect(
+      await screen.findByText('Código para o suporte: 4bf92f3577b34da6a3ce929d0e0e4736'),
+    ).toBeInTheDocument()
+  })
 })

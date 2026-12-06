@@ -9,4 +9,4 @@
 .env_*
 *.pem
 *.key
-logs/
+/logs/

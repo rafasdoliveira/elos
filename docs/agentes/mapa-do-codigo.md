@@ -45,8 +45,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                              | O que é                                                           |
 | ------------------------------------ | ----------------------------------------------------------------- |
 | `Dockerfile`                         | Imagem da api: roda as migrations e sobe a api, sem root          |
-| `src/main.ts`                        | Sobe a api na `PORT`, com CORS para o `WEB_URL`                   |
-| `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `PrismaModule` e os módulos de domínio |
+| `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
+| `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
+| `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
 | `prisma/schema.prisma`               | Schema do banco (ainda sem models)                                |
@@ -60,7 +61,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
 | `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api          |
 | `src/main.tsx`, `src/App.tsx`   | Entrada e página inicial                                       |
-| `src/compartilhado/api.ts`      | `buscar`: chamada à api em `/api`, validada pelo schema do contrato |
+| `src/compartilhado/api.ts`      | `buscar`: chamada à api em `/api`, validada pelo schema do contrato; `ErroDaApi` com o trace id |
 | `src/modulos/saude/`            | `SituacaoDaApi`: mostra se a api e o banco estão no ar         |
 | `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`), gerados pelo CLI  |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
@@ -73,4 +74,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho          | O que é                                              |
 | ---------------- | ---------------------------------------------------- |
 | `src/index.ts`   | O que o pacote exporta                               |
+| `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
