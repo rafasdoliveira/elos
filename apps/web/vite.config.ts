@@ -11,4 +11,13 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  server: {
+    // A api responde sem o prefixo /api, como atrás do nginx da borda (ADR-010)
+    proxy: {
+      '^/api/': {
+        target: 'http://localhost:3000',
+        rewrite: (caminho) => caminho.replace(/^\/api/, ''),
+      },
+    },
+  },
 })

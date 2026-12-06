@@ -25,6 +25,6 @@ describe('GET /saude (e2e)', () => {
 
     // Assert
     expect(resposta.status).toBe(200)
-    expect(resposta.body).toEqual({ situacao: 'ok', banco: 'ok' })
+    expect(resposta.body).toEqual({ situacao: 'ok', banco: 'ok', versao: expect.any(String) })
   })
 })

@@ -15,12 +15,12 @@ Regras deste arquivo:
 - Bibliotecas do web (ADR-013), logs com trace id (ADR-014), e-mail pelo Resend (ADR-015) e cobertura com SonarQube Cloud (ADR-016) decididos e ainda não instalados; issues #16 (web), #17 (cobertura e SonarQube), #18 (logs), #19 (Loki e Grafana) e #20 (e-mail).
 - Métricas com OpenTelemetry nos serviços Node, coletadas pelo Alloy e guardadas no Prometheus (ADR-024), decididas e ainda não instaladas: issues #39 (instrumentar a api) e #40 (Prometheus e painéis, depois da #19).
 - Backup do banco decidido (ADR-017: pg_dump diário com restic no Cloudflare R2) e ainda não implementado: #21.
-- Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`) e o CI.
+- Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`), o sistema pelas imagens na máquina (`pnpm completo`, #10) e o CI.
 
 ## Implantação
 
 - Decidida no ADR-032, sem Kubernetes, e ainda não implementada: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, certbot, runner self-hosted) e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
-- Implementação nas issues #10 (imagens e perfil `completo`), #11 (versão), #41 (permissões de `terraform` e `ansible`), #12 (Ansible e Terraform) e #13 (deploy pelo runner self-hosted), nessa ordem; depois #19 (logs), #40 (métricas) e #21 (backup).
+- Imagens da api e do web e perfil `completo` prontos (#10), por enquanto só com web, api e banco. A imagem da api tem cerca de 843 MB por causa da CLI do Prisma, usada no `migrate deploy` (#82). Com o web e a api no mesmo domínio, o `WEB_URL` e o CORS do `main.ts` ficam sem uso no perfil `completo`, mas foram mantidos por estar fora do escopo da #10. Falta implementar nas issues #11 (versão), #41 (permissões de `terraform` e `ansible`), #12 (Ansible e Terraform) e #13 (deploy pelo runner self-hosted), nessa ordem; depois #19 (logs), #40 (métricas) e #21 (backup).
 - A imagem `docs/arquitetura/visao-geral.png` ainda mostra o cluster k3s e o Argo CD; precisa ser redesenhada no Figma e exportada de novo.
 - Depende do dono: o servidor (Linux com Docker, só as portas 80 e 443 abertas e SSH por chave), próprio ou uma VM na nuvem (nuvem pede outro ADR); o domínio com os registros DNS de `<dominio>`, `homolog.<dominio>`, `simulador.<dominio>`, `simulador.homolog.<dominio>` e `grafana.<dominio>`; e rodar o playbook do Ansible no servidor.
 - Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; registro DNS de `grafana.<dominio>`; bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).

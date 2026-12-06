@@ -16,7 +16,7 @@ describe('SituacaoDaApi', () => {
 
   it('mostra o serviço no ar quando a api e o banco respondem', async () => {
     // Arrange
-    responder({ situacao: 'ok', banco: 'ok' })
+    responder({ situacao: 'ok', banco: 'ok', versao: 'desenvolvimento' })
 
     // Act
     render(<SituacaoDaApi />)
@@ -27,7 +27,7 @@ describe('SituacaoDaApi', () => {
 
   it('avisa quando o banco está fora', async () => {
     // Arrange
-    responder({ situacao: 'ok', banco: 'indisponivel' })
+    responder({ situacao: 'ok', banco: 'indisponivel', versao: 'desenvolvimento' })
 
     // Act
     render(<SituacaoDaApi />)
