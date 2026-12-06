@@ -32,13 +32,14 @@ Decisão e alternativas no ADR-009.
 - **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
 - **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
 - **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
+- **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
 - **Web:** React Router 7 (modo data), Axios, TanStack Query, react-hook-form com `@hookform/resolvers/zod` (ADR-013)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
-- **Logs:** pino (`nestjs-pino`) em JSON com trace id; Alloy, Loki e Grafana no servidor (ADR-014)
+- **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor (ADR-014)
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
@@ -54,7 +55,7 @@ apps/
   api/                    NestJS
     prisma/               schema.prisma e migrations
     src/modulos/<modulo>/ um módulo Nest por assunto: <modulo>.module.ts, .controller.ts, .service.ts e testes
-    src/compartilhado/    infraestrutura usada por vários módulos (PrismaService)
+    src/compartilhado/    infraestrutura usada por vários módulos (PrismaService; logs com trace id, filtro de exceções e RegistroDeAcoes)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
   simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com painel do operador (ADR-022; planejado)
@@ -112,11 +113,11 @@ Do projeto:
 - **Caixa:** `camelCase` para variáveis, funções e schemas zod (`respostaDaSaude`); `PascalCase` para classes, tipos e componentes React. Arquivos da api em `<modulo>.<papel>.ts` (`saude.service.ts`); componentes do web em `PascalCase.tsx` (`SituacaoDaApi.tsx`); demais arquivos em minúsculas (`api.ts`)
 - **ESM:** na api e nos contratos, import relativo termina em `.js` (`./saude.service.js`); no web, use o atalho `@/` para `src/`
 - **Validação:** toda entrada da api é validada com o schema zod de `@prato-cheio/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`src/compartilhado/api.ts`) e todo formulário com ele (react-hook-form com `zodResolver`, ADR-013)
-- **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; o web mostra uma mensagem para quem usa e nunca o erro cru
+- **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; a mensagem só chega à tela quando a exceção passa por `paraQuemUsa(...)` (`compartilhado/logs/`), e as demais saem com a mensagem do status; o web mostra uma mensagem para quem usa e nunca o erro cru
 - **Componentes:** só o `api.ts` de cada módulo do web chama a api, pela instância de `src/compartilhado/api.ts` (sempre `/api`, nunca endereço absoluto); componente usa os hooks do TanStack Query de `consultas.ts` do módulo, nunca o `api.ts` direto (ADR-013). Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
 - **Banco:** só `PrismaService` fala com o banco; o schema muda só por migration (`prisma:migrar`), nunca por `db push`
 - **Autorização:** toda rota da api declara o perfil exigido (`admin`, `instituicao`, `empresa`) ou que é pública; sessão só por cookie httpOnly, nunca token em `localStorage`, corpo de resposta ou URL (ADR-012)
-- **Logs:** pelo logger do Nest (pino), nunca `console.log`; toda ação de negócio registra um evento com `acao`, `traceId` e id opaco da conta (ADR-014)
+- **Logs:** pelo logger do Nest (pino), nunca `console.log`; toda ação de negócio registra um evento pelo `RegistroDeAcoes` (`compartilhado/logs/`), com `acao`, id opaco da conta e perfil, e o `traceId` entra sozinho (ADR-014). Erro da api sai no formato `respostaDeErro` dos contratos, pelo filtro global; o web mostra o `traceId` como "Código para o suporte"
 - **E-mail:** módulo envia pela interface `EnvioDeEmail` de `compartilhado/email/`, nunca pelo SDK do Resend direto (ADR-015)
 - **Configuração:** variável de ambiente nova entra no `.env.example` no mesmo PR; na api, lida pelo `ConfigService`; no web, só as `VITE_*`, que vão para o navegador (nada secreto nelas)
 

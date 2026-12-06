@@ -36,17 +36,19 @@ decision = "deny"
 priority = 900
 denyMessage = "Remoção recursiva proibida. Peça ao usuário para remover manualmente."
 
-# Segredos e logs (AGENTS.md, "Não faça"). O .env.example fica liberado.
+# Segredos e logs (AGENTS.md, "Não faça"). O .env.example fica liberado, e a pasta de código
+# apps/api/src/compartilhado/logs/ (ADR-014) também: os caminhos podem vir absolutos, então a
+# regra não tem como ancorar o logs/ na raiz.
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '(^|\s)(cat|head|tail|less|more|grep|rg|sed|awk|strings|xxd|base64|bat)\s(.*[\s/])?(\.env(?!\.example)|\S*\.(pem|key)(\s|$)|logs(/|\s|$))'
+commandRegex = '(^|\s)(cat|head|tail|less|more|grep|rg|sed|awk|strings|xxd|base64|bat)\s(.*[\s/])?(\.env(?!\.example)|\S*\.(pem|key)(\s|$)|(?<!compartilhado/)logs(/|\s|$))'
 decision = "deny"
 priority = 900
 denyMessage = "Arquivos .env, chaves e logs/ não podem ser lidos. Consulte o .env.example."
 
 [[rule]]
 toolName = ["read_file", "read_many_files", "grep_search", "write_file", "replace"]
-argsPattern = '"([^"]*/)?(\.env(?!\.example)[^"/]*|logs(/[^"]*)?|[^"]*\.(pem|key))"'
+argsPattern = '"([^"]*/)?(\.env(?!\.example)[^"/]*|(?<!compartilhado/)logs(/[^"]*)?|[^"]*\.(pem|key))"'
 decision = "deny"
 priority = 900
 denyMessage = "Arquivos .env, chaves e logs/ não podem ser lidos nem alterados."

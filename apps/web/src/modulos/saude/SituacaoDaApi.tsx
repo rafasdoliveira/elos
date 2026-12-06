@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { ErroDaApi } from '@/compartilhado/api'
+
 import { buscarSaude } from './api'
 
 type Situacao = 'verificando' | 'no-ar' | 'banco-fora' | 'fora'
@@ -13,20 +15,26 @@ const TEXTOS: Record<Situacao, string> = {
 
 export function SituacaoDaApi() {
   const [situacao, setSituacao] = useState<Situacao>('verificando')
+  const [codigoParaOSuporte, setCodigoParaOSuporte] = useState<string>()
 
   useEffect(() => {
     let ativo = true
     buscarSaude()
       .then((resposta) => ativo && setSituacao(resposta.banco === 'ok' ? 'no-ar' : 'banco-fora'))
-      .catch(() => ativo && setSituacao('fora'))
+      .catch((erro: unknown) => {
+        if (!ativo) return
+        setSituacao('fora')
+        if (erro instanceof ErroDaApi) setCodigoParaOSuporte(erro.traceId)
+      })
     return () => {
       ativo = false
     }
   }, [])
 
   return (
-    <p role="status" className="text-sm text-muted-foreground">
-      {TEXTOS[situacao]}
-    </p>
+    <div role="status" className="text-sm text-muted-foreground">
+      <p>{TEXTOS[situacao]}</p>
+      {codigoParaOSuporte && <p>Código para o suporte: {codigoParaOSuporte}</p>}
+    </div>
   )
 }
