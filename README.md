@@ -1,5 +1,40 @@
 # Prato Cheio
 
+**Aplicação**
+
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
+![pnpm 11](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![shadcn/ui Radix](https://img.shields.io/badge/shadcn%2Fui-Radix-000000?logo=shadcnui&logoColor=white)
+![NestJS 12](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![zod 4](https://img.shields.io/badge/zod-4-3E67B1?logo=zod&logoColor=white)
+
+**Qualidade e DevOps**
+
+![Vitest 4](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest&logoColor=white)
+![Testing Library 16](https://img.shields.io/badge/Testing_Library-16-E33332?logo=testinglibrary&logoColor=white)
+![oxlint 1](https://img.shields.io/badge/oxlint-1-32F3E9)
+![Prettier 3](https://img.shields.io/badge/Prettier-3-1A2B34?logo=prettier&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![GitHub Actions CI](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white)
+
+**Planejados**
+
+![Terraform planejado](https://img.shields.io/badge/Terraform-planejado-844FBA?logo=terraform&logoColor=white)
+![Ansible planejado](https://img.shields.io/badge/Ansible-planejado-EE0000?logo=ansible&logoColor=white)
+![nginx planejado](https://img.shields.io/badge/nginx-planejado-009639?logo=nginx&logoColor=white)
+![OpenTelemetry planejado](https://img.shields.io/badge/OpenTelemetry-planejado-4F62AD?logo=opentelemetry&logoColor=white)
+![Prometheus planejado](https://img.shields.io/badge/Prometheus-planejado-E6522C?logo=prometheus&logoColor=white)
+![Grafana planejado](https://img.shields.io/badge/Grafana-planejado-F46800?logo=grafana&logoColor=white)
+![Loki planejado](https://img.shields.io/badge/Loki-planejado-F46800?logo=grafana&logoColor=white)
+![SonarQube Cloud planejado](https://img.shields.io/badge/SonarQube_Cloud-planejado-126ED3?logo=sonarqubecloud&logoColor=white)
+![Trivy planejado](https://img.shields.io/badge/Trivy-planejado-1904DA)
+
 Plataforma de doações que conecta estabelecimentos comerciais (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições de trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**.
 
 - As **instituições** cadastram as necessidades, com categoria, quantidade e prioridade.
