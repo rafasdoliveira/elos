@@ -1,10 +1,10 @@
 # ADR-032 · Implantar sem Kubernetes: Docker Compose na máquina local e, no servidor, o deploy do ADR-010
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-05
 - **Decisores:** equipe do projeto
 - **Proposta por:** @daniazevedo7
-- **Aceita por:** —
+- **Aceita por:** @daniazevedo7, 2026-12-05
 - **Relacionadas:** #78, ADR-010, ADR-011, ADR-014, ADR-017, ADR-022, ADR-023, ADR-024, ADR-025
 
 ## Contexto

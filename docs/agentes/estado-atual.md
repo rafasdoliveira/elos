@@ -19,8 +19,8 @@ Regras deste arquivo:
 
 ## Implantação
 
-- Proposta no ADR-032, sem Kubernetes: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, certbot, runner self-hosted) e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
-- As issues #12, #13, #19, #21, #40 e #41 ainda descrevem o k3s do ADR-025 e serão reescritas quando o ADR-032 for aceito. A #10 (imagens e perfil `completo`) e a #11 (versão) não mudam.
+- Decidida no ADR-032, sem Kubernetes, e ainda não implementada: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, certbot, runner self-hosted) e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
+- As issues #12, #13, #19, #21, #40 e #41 ainda descrevem o k3s do ADR-025 e precisam ser reescritas para o ADR-032. A #10 (imagens e perfil `completo`) e a #11 (versão) não mudam.
 - A imagem `docs/arquitetura/visao-geral.png` ainda mostra o cluster k3s e o Argo CD; precisa ser redesenhada no Figma e exportada de novo.
 - Depende do dono: o servidor (Linux com Docker, só as portas 80 e 443 abertas e SSH por chave), próprio ou uma VM na nuvem (nuvem pede outro ADR); o domínio com os registros DNS de `<dominio>`, `homolog.<dominio>`, `simulador.<dominio>`, `simulador.homolog.<dominio>` e `grafana.<dominio>`; e rodar o playbook do Ansible no servidor.
 - Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; registro DNS de `grafana.<dominio>`; bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).
