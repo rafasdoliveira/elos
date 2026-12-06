@@ -14,13 +14,15 @@ Regras deste arquivo:
 - Sem autenticação: decidida no ADR-012 (perfis `admin`, `instituicao`, `empresa`; JWT em cookie httpOnly), implementada com a primeira HU de cadastro e login. Até lá, nenhuma rota expõe dado de doador ou instituição.
 - Bibliotecas do web (ADR-013), logs com trace id (ADR-014), e-mail pelo Resend (ADR-015) e cobertura com SonarQube Cloud (ADR-016) decididos e ainda não instalados; issues #16 (web), #17 (cobertura e SonarQube), #18 (logs), #19 (Loki e Grafana) e #20 (e-mail).
 - Métricas com OpenTelemetry nos serviços Node, coletadas pelo Alloy e guardadas no Prometheus (ADR-024), decididas e ainda não instaladas: issues #39 (instrumentar a api) e #40 (Prometheus e painéis, depois da #19).
-- Backup do banco decidido (ADR-017: pg_dump diário com restic no Cloudflare R2) e ainda não implementado: #21, depois do #12.
+- Backup do banco decidido (ADR-017: pg_dump diário com restic no Cloudflare R2) e ainda não implementado: #21.
 - Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`) e o CI.
 
 ## Implantação
 
-- Definida e ainda não implementada: k3s de um nó no servidor próprio, com deploy por GitOps no Argo CD, PostgreSQL pelo CloudNativePG, Traefik e cert-manager na borda e segredos como `SealedSecret` (ADR-025, que substitui a parte de Terraform, nginx, certbot e runner do ADR-010); versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`; implementação nas issues #10 (imagens), #11 (versão), #41 (permissões de `kubectl` e `helm`), #12 (k3s, bootstrap e chart) e #13 (publicação e Argo CD), nessa ordem; depois #19 (logs), #40 (métricas) e #21 (backup).
-- Depende do dono: o servidor (Linux, pelo menos 4 vCPUs e 8 GB de memória, só as portas 80 e 443 abertas); o domínio com os registros DNS de `<dominio>`, `homolog.<dominio>`, `simulador.<dominio>`, `simulador.homolog.<dominio>`, `grafana.<dominio>` e `argocd.<dominio>`; a instalação do k3s e o bootstrap (`infra/terraform/cluster`) feitos no servidor; e a chave privada do Sealed Secrets guardada fora do servidor e do GitHub.
+- Proposta no ADR-032, sem Kubernetes: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, certbot, runner self-hosted) e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
+- As issues #12, #13, #19, #21, #40 e #41 ainda descrevem o k3s do ADR-025 e serão reescritas quando o ADR-032 for aceito. A #10 (imagens e perfil `completo`) e a #11 (versão) não mudam.
+- A imagem `docs/arquitetura/visao-geral.png` ainda mostra o cluster k3s e o Argo CD; precisa ser redesenhada no Figma e exportada de novo.
+- Depende do dono: o servidor (Linux com Docker, só as portas 80 e 443 abertas e SSH por chave), próprio ou uma VM na nuvem (nuvem pede outro ADR); o domínio com os registros DNS de `<dominio>`, `homolog.<dominio>`, `simulador.<dominio>`, `simulador.homolog.<dominio>` e `grafana.<dominio>`; e rodar o playbook do Ansible no servidor.
 - Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; registro DNS de `grafana.<dominio>`; bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).
 
 ## Medicamentos
