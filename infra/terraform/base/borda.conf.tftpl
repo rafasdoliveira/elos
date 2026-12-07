@@ -1,0 +1,57 @@
+# nginx de borda do servidor (ADR-034). O HTTPS termina na Cloudflare; o cloudflared entrega em HTTP.
+
+# DNS do Docker, resolvido a cada requisição: o nginx sobe mesmo com um ambiente fora do ar
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# IP de quem usa, só quando vem do cloudflared
+set_real_ip_from ${ip_cloudflared};
+real_ip_header CF-Connecting-IP;
+
+# Acesso em JSON com o trace id (ADR-014): o $request_id tem 32 hex, o formato do W3C
+log_format json escape=json '{"hora":"$time_iso8601","trace_id":"$request_id","host":"$host",'
+  '"metodo":"$request_method","caminho":"$request_uri","status":$status,'
+  '"bytes":$body_bytes_sent,"duracao":$request_time,"ip":"$remote_addr",'
+  '"user_agent":"$http_user_agent"}';
+access_log /dev/stdout json;
+
+server_tokens off;
+
+server {
+  listen 8080 default_server;
+
+  location = /saude-da-borda {
+    access_log off;
+    return 200 "ok\n";
+  }
+
+  location / {
+    return 404;
+  }
+}
+%{ for ambiente in ambientes ~}
+
+server {
+  listen 8080;
+  server_name ${ambiente.dominio};
+
+  # A api devolve o mesmo trace id que recebeu: esconde o dela para não sair em dobro
+  proxy_hide_header X-Trace-Id;
+  add_header X-Trace-Id $request_id always;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+  proxy_set_header X-Trace-Id $request_id;
+
+  # A api responde sem o prefixo /api
+  location /api/ {
+    set $api http://${ambiente.nome}-api:3000;
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $api;
+  }
+
+  location / {
+    set $web http://${ambiente.nome}-web:8080;
+    proxy_pass $web;
+  }
+}
+%{ endfor ~}

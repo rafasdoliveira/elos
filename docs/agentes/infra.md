@@ -43,4 +43,16 @@ O runner no grupo `docker` equivale a root no servidor (ADR-010): por isso a má
 
 ## Terraform
 
-Ainda não implementado (segunda parte da #12). O estado de cada ambiente (`base`, `homologacao`, `producao`) fica em `/srv/elos/terraform/` no servidor, nunca no repositório. Os segredos vêm dos secrets `CLOUDFLARE_TUNNEL_TOKEN`, `HOMOLOGACAO_*` e `PRODUCAO_*`, passados como `TF_VAR_*` pelo workflow de deploy (#13).
+Três estados em `infra/terraform/`, aplicados pelo runner no servidor (workflow de deploy, #13). O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
+
+| Estado | O que sobe | Variáveis |
+| --- | --- | --- |
+| `base` | rede `elos-borda`, nginx de borda (`elos-borda-nginx`) e `cloudflared` | `cloudflare_tunnel_token` (secret `CLOUDFLARE_TUNNEL_TOKEN`); sem ele o `cloudflared` não sobe |
+| `homologacao`, `producao` | módulo `modulos/ambiente`: PostgreSQL 17 com volume, api e web | `imagem_da_api`, `imagem_do_web` e `senha_do_postgres` (secrets `HOMOLOGACAO_POSTGRES_PASSWORD` e `PRODUCAO_POSTGRES_PASSWORD`) |
+
+- Aplique o `base` antes dos ambientes: eles entram na rede de borda.
+- **Rotas do túnel** (Cloudflare Zero Trust → Tunnels → `elos` → Public Hostnames): cada domínio da tabela acima aponta para `http://elos-borda-nginx:8080`. O nginx escolhe o ambiente pelo domínio; `/api` vai para a api sem o prefixo.
+- **Banco:** um database e um usuário por serviço (`elos`, `entregas`, `simulador_entregas`), com senhas geradas pelo Terraform e guardadas só no estado. O script que os cria só roda com o volume vazio. O volume tem `prevent_destroy`.
+- **IPs da rede de borda:** `.2` é do `cloudflared` e `.3` do nginx; os containers dos ambientes pegam IP só de `.128` para cima. O nginx só aceita o `CF-Connecting-IP` vindo do `.2`.
+- Verificação local, sem tocar no servidor: `terraform -chdir=infra/terraform/<estado> init -backend=false` e `validate`; `terraform fmt -check -recursive infra/terraform`.
+- O painel do simulador (`elos-simulador*`) e o Grafana (`elos-grafana`) entram no nginx quando esses containers existirem (#19 e o simulador).
