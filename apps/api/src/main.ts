@@ -9,7 +9,7 @@ async function iniciar() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true })
   app.useLogger(app.get(Logger))
   // A api só recebe tráfego do nginx de borda, numa rede Docker privada; o req.ip passa a ser o IP de
-  // quem usa, que o nginx repassa (ADR-033). Sem isto, o limite de tentativas valeria por nginx
+  // quem usa, que o nginx repassa (ADR-034). Sem isto, o limite de tentativas valeria por nginx
   app.set('trust proxy', 'uniquelocal')
   app.enableCors({ origin: process.env.WEB_URL ?? 'http://localhost:5173' })
   await app.listen(process.env.PORT ?? 3000)
