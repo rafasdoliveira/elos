@@ -301,7 +301,17 @@ Para lançar uma versão, quando o dono pedir:
 1. Na `develop` atualizada, `node scripts/versao.mjs proxima` mostra a versão e os commits que a justificam. Se der "nenhuma", não há o que lançar
 2. Ainda na `develop`, `node scripts/versao.mjs aplicar X.Y.Z` grava a versão em todos os `package.json`; faça o commit `chore(release): vX.Y.Z` na própria `develop`, sem branch nem issue (ADR-011)
 3. Abra o PR `chore(release): vX.Y.Z` da `develop` para a `main`; o merge é do dono
-4. No merge na `main`, o workflow `release.yml` cria a tag `vX.Y.Z` e o GitHub Release, com as notas agrupadas pelas labels (`.github/release.yml`). Se a tag já existe, ele não faz nada. O deploy de produção entra nesse workflow com a #13
+4. No merge na `main`, o workflow `release.yml` cria a tag `vX.Y.Z` e o GitHub Release, com as notas agrupadas pelas labels (`.github/release.yml`). Se a tag já existe, ele não faz nada. No mesmo workflow, as imagens da versão são publicadas e produção é implantada (seção 8)
+
+### 8. Implantação
+
+- **Homologação:** cada push na `develop`, depois do CI verde, publica as imagens `sha-<7 caracteres>` e `develop` no GHCR e implanta em `elos-homolog.amorlin.dev` (`publicar.yml`)
+- **Produção:** o merge do PR de release na `main` publica as imagens `X.Y.Z` e `latest` e implanta em `elos.amorlin.dev` (`release.yml`)
+- Os dois usam o `imagens.yml` (build, Trivy e push) e o `implantar.yml` (`terraform apply` no runner self-hosted e espera da versão nova em `/api/saude` por até 10 minutos)
+- Ambiente é implantado só por `sha-*` ou `X.Y.Z`, nunca por `latest` (ADR-010)
+- Imagem reprovada no Trivy não é publicada. Corrija a causa: atualização da imagem base ou versão forçada no `overrides` do `pnpm-workspace.yaml`. Exceção só no `.trivyignore`, com motivo e data de revisão (ADR-023)
+- **Rollback:** o dono roda o workflow "Implantar" à mão (`workflow_dispatch`), com o ambiente e a tag anterior. O agente não implanta nem faz rollback sem pedido
+- Servidor, Terraform e o que fazer quando o deploy falha: `docs/agentes/infra.md`
 
 ## Referências
 

@@ -1,0 +1,52 @@
+# Homologação a cada push na develop (ADR-010): depois do CI verde, build, Trivy e push das
+# imagens sha-* e develop, e deploy em homologação pelo runner self-hosted com a tag sha-*.
+name: Publicar
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag das imagens
+    # Só o CI do push (não o de PR vindo da develop) e só quando ele passou
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: sha-<7 caracteres> do commit
+        id: tag
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: echo "tag=sha-${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+  imagens:
+    name: Imagens
+    needs: tag
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/imagens.yml
+    with:
+      ref: ${{ github.event.workflow_run.head_sha }}
+      tag: ${{ needs.tag.outputs.tag }}
+      tag_extra: develop
+
+  implantar:
+    name: Homologação
+    needs: [tag, imagens]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/implantar.yml
+    with:
+      ambiente: homologacao
+      ref: ${{ github.event.workflow_run.head_sha }}
+      tag: ${{ needs.tag.outputs.tag }}
+    secrets: inherit

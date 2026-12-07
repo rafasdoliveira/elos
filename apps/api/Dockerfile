@@ -2,8 +2,10 @@
 #   docker build -f apps/api/Dockerfile --build-arg VERSAO=<tag> -t elos-api .
 
 FROM node:24-slim AS base
-# O Prisma (generate e migrate deploy) precisa do OpenSSL, que a imagem slim não traz
+# O Prisma (generate e migrate deploy) precisa do OpenSSL, que a imagem slim não traz. O upgrade
+# traz as correções de segurança publicadas depois da imagem base (Trivy, ADR-023)
 RUN apt-get update \
+  && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
 
@@ -22,6 +24,9 @@ RUN pnpm --filter @elos/contratos build && pnpm --filter @elos/api build
 RUN pnpm --filter @elos/api deploy --prod --legacy /saida
 
 FROM base
+# A api não usa npm nem corepack em execução; saem para não levar as vulnerabilidades deles
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 # CHECKPOINT_DISABLE: a CLI do Prisma não consulta o checkpoint.prisma.io a cada migrate deploy
 ENV NODE_ENV=production CHECKPOINT_DISABLE=1

@@ -1,6 +1,7 @@
-# Tag e GitHub Release no merge do PR chore(release): vX.Y.Z na main (ADR-011). A versão é a do
-# package.json da raiz, gravada pelo node scripts/versao.mjs aplicar. Sem versão nova (tag já
-# existe), não faz nada. O deploy de produção entra aqui como próximo job (#13).
+# Produção no merge do PR chore(release): vX.Y.Z na main (ADR-010, ADR-011): tag e GitHub Release,
+# build, Trivy e push das imagens X.Y.Z e latest, e deploy em produção com a tag X.Y.Z. A versão é a
+# do package.json da raiz, gravada pelo node scripts/versao.mjs aplicar. Sem versão nova (tag já
+# existe), não faz nada.
 name: Release
 
 on:
@@ -45,3 +46,29 @@ jobs:
           # As notas saem agrupadas pelas labels dos PRs (.github/release.yml)
           gh release create "v$VERSAO" --target "$GITHUB_SHA" --title "v$VERSAO" --generate-notes
           echo "criada=true" >> "$GITHUB_OUTPUT"
+
+  imagens:
+    name: Imagens
+    needs: release
+    if: needs.release.outputs.criada == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/imagens.yml
+    with:
+      ref: ${{ github.sha }}
+      tag: ${{ needs.release.outputs.versao }}
+      tag_extra: latest
+
+  implantar:
+    name: Produção
+    needs: [release, imagens]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/implantar.yml
+    with:
+      ambiente: producao
+      ref: ${{ github.sha }}
+      tag: ${{ needs.release.outputs.versao }}
+    secrets: inherit
