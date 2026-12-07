@@ -74,7 +74,7 @@ describe('Cadastro do doador (e2e)', () => {
 
   it('CA-1 · GET /cnpj devolve razão social e endereço do CNPJ ativo', async () => {
     // Act
-    const resposta = await request(app.getHttpServer()).get('/cnpj/99.000.001/0001-01')
+    const resposta = await request(app.getHttpServer()).get('/cnpj/99000001000101')
 
     // Assert
     expect(resposta.status).toBe(200)
