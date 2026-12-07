@@ -79,6 +79,18 @@ prefix_rule(
     not_match = ["cat .env.example", "cat README.md"],
 )
 
+# Chaves SSH (#41). Tokens exatos: cobre os nomes de chave padrão
+prefix_rule(
+    pattern = [
+        ["cat", "head", "tail", "less", "more", "bat", "strings", "xxd", "base64"],
+        ["~/.ssh/id_ed25519", "~/.ssh/id_rsa", "~/.ssh/id_ecdsa"],
+    ],
+    decision = "forbidden",
+    justification = "Chaves SSH não podem ser lidas.",
+    match = ["cat ~/.ssh/id_ed25519"],
+    not_match = ["cat ~/.ssh/id_ed25519.pub"],
+)
+
 # =====================================================================
 # PROMPT (ask)
 # =====================================================================
@@ -96,6 +108,23 @@ prefix_rule(
     justification = "Merge e fechamento de PR são do usuário: confirme antes.",
     match = ["gh pr merge 3", "gh pr close 3"],
     not_match = ["gh pr create --base develop"],
+)
+
+# O servidor só muda pelo deploy (#13): o que muda o estado ou a máquina pede confirmação (#41)
+prefix_rule(
+    pattern = ["terraform", ["apply", "destroy", "import"]],
+    decision = "prompt",
+    justification = "Muda o servidor, que muda pelo deploy (#13): confirme com o usuário.",
+    match = ["terraform apply", "terraform destroy -auto-approve"],
+    not_match = ["terraform plan"],
+)
+
+prefix_rule(
+    pattern = [["ansible", "ansible-playbook", "ssh", "scp"]],
+    decision = "prompt",
+    justification = "Executa no servidor: confirme com o usuário.",
+    match = ["ansible-playbook -i infra/ansible/inventario.yml infra/ansible/servidor.yml", "ansible all -m ping", "ssh root@servidor"],
+    not_match = ["ansible-lint"],
 )
 
 prefix_rule(
@@ -202,6 +231,44 @@ prefix_rule(
     decision = "allow",
     justification = "Rodar um arquivo de teste de um pacote (AGENTS.md, \"Comandos\").",
     match = ["pnpm --filter @elos/web exec vitest run src/App.test.tsx"],
+)
+
+# Verificação de Terraform e Ansible (#41). Com -chdir=<pasta> a regra não casa (o Codex não
+# aceita curinga no token) e vale o modo de aprovação de cada pessoa: rode de dentro da pasta.
+prefix_rule(
+    pattern = ["terraform", ["fmt", "validate", "plan"]],
+    decision = "allow",
+    justification = "Verificação do Terraform, sem mudar o servidor.",
+    match = ["terraform fmt -check -recursive", "terraform validate", "terraform plan"],
+    not_match = ["terraform apply"],
+)
+
+prefix_rule(
+    pattern = ["terraform", "init", "-backend=false"],
+    decision = "allow",
+    justification = "Baixa os providers para o validate, sem tocar no estado.",
+    match = ["terraform init -backend=false"],
+)
+
+prefix_rule(
+    pattern = ["ansible-playbook", "--syntax-check"],
+    decision = "allow",
+    justification = "Verificação do playbook, sem executar.",
+    match = ["ansible-playbook --syntax-check infra/ansible/servidor.yml"],
+)
+
+prefix_rule(
+    pattern = [["ansible-lint"]],
+    decision = "allow",
+    justification = "Verificação do Ansible.",
+    match = ["ansible-lint infra/ansible"],
+)
+
+prefix_rule(
+    pattern = ["ansible-inventory", ["--list", "-i"]],
+    decision = "allow",
+    justification = "Lê o inventário, sem executar.",
+    match = ["ansible-inventory --list", "ansible-inventory -i infra/ansible/inventario.yml --list"],
 )
 
 prefix_rule(

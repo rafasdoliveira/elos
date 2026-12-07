@@ -30,6 +30,9 @@ As três configurações versionadas são equivalentes. O que elas fazem:
 | Editar `.github/`, `.githooks/` e as configurações das ferramentas   | pede confirmação       |
 | `git status`, `diff`, `log`, `show`; `gh issue`/`pr` `list`, `view`, `diff`, `checks` | liberado |
 | `node --test` (testes dos scripts)                                   | liberado               |
+| Ler ou editar `*.tfstate`, `*.tfvars`, senha do Ansible (`.vault_pass*`) e `~/.ssh/` | bloqueado |
+| `terraform fmt`, `validate`, `plan`, `init -backend=false`; `ansible-playbook --syntax-check`, `ansible-lint`, `ansible-inventory --list` | liberado |
+| `terraform apply`, `destroy`, `import`; `ansible-playbook` sem `--syntax-check`; `ansible` avulso; `ssh` e `scp` | pede confirmação (o servidor muda pelo deploy, #13) |
 
 Ao mudar uma permissão, mude nas três: `.claude/settings.json`, `.codex/rules/default.rules` (e `.codex/config.toml`, se for leitura de arquivo) e `.gemini/policies/project.toml` (e `.gemini/settings.json` ou `.geminiignore`).
 
@@ -39,6 +42,7 @@ Particularidades:
 - **Gemini CLI:** a pasta `.gemini/policies/` do projeto ainda não é carregada (google-gemini/gemini-cli#18186). Até isso mudar, link o arquivo no tier do usuário: `mkdir -p ~/.gemini/policies && ln -s "$PWD/.gemini/policies/project.toml" ~/.gemini/policies/<projeto>.toml`. O `settings.json` e o `.geminiignore` já cobrem parte das regras.
 - **Claude Code:** `attribution` vazio tira a coautoria dos commits e PRs (ADR-003). As regras de push são por padrão de texto: `deny` (force, `main`) vale sobre o `allow` de `git push *`.
 - **Codex e Gemini:** as regras de push conferem o comando como foi escrito; push sem argumentos estando na `main` só é barrado pelo hook `pre-push`, por isso o `node scripts/configurar.mjs` é obrigatório em todo clone.
+- **Terraform e Ansible:** escreva o `--syntax-check` logo depois de `ansible-playbook`, que é a forma que as três reconhecem. No Codex, `terraform -chdir=<pasta>` não casa com as regras (sem curinga no token): rode de dentro da pasta. O Codex só bloqueia a leitura de `~/.ssh` pelos nomes de chave padrão (`id_ed25519`, `id_rsa`, `id_ecdsa`), porque a pasta fica fora do workspace.
 - **Quadro:** o `gh` precisa do escopo `project` (`gh auth refresh -s project`). O projeto e as colunas ficam em `.github/quadro.json`.
 
 ## Skills no Windows
