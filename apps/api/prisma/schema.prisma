@@ -10,3 +10,65 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Contas e cadastro do doador (SPEC-001, ADR-012, ADR-021)
+
+enum Perfil {
+  admin
+  instituicao
+  empresa
+}
+
+enum SituacaoDaConta {
+  pendente
+  aprovada
+  recusada
+}
+
+enum SituacaoDaConsulta {
+  feita
+  pendente
+}
+
+model Conta {
+  // Id opaco: é o que aparece em log e em URL (ADR-008, ADR-014)
+  id                  String               @id @default(uuid()) @db.Uuid
+  email               String               @unique
+  senhaHash           String
+  perfil              Perfil
+  situacao            SituacaoDaConta      @default(pendente)
+  motivoDaRecusa      String?
+  emailConfirmadoEm   DateTime?
+  termosAceitosEm     DateTime
+  versaoDosTermos     String
+  criadaEm            DateTime             @default(now())
+  doador              Doador?
+  tokensDeConfirmacao TokenDeConfirmacao[]
+}
+
+model Doador {
+  id                     String             @id @default(uuid()) @db.Uuid
+  contaId                String             @unique @db.Uuid
+  conta                  Conta              @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cnpj                   String             @unique
+  razaoSocial            String
+  responsavel            String
+  endereco               String
+  cep                    String?
+  consulta               SituacaoDaConsulta
+  situacaoCadastral      String?
+  codigoNaturezaJuridica String?
+  consultadoEm           DateTime?
+  proximaTentativa       DateTime?
+}
+
+model TokenDeConfirmacao {
+  id       String    @id @default(uuid()) @db.Uuid
+  contaId  String    @db.Uuid
+  conta    Conta     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  // Só o hash fica no banco; o token vai no link do e-mail
+  hash     String    @unique
+  expiraEm DateTime
+  usadoEm  DateTime?
+  criadoEm DateTime  @default(now())
+}

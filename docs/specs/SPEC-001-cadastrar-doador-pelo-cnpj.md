@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-05
 - **Data:** 2026-12-05
 - **HU:** #45
-- **Issue:** —
+- **Issue:** #75
 - **Tipo:** feat
 - **Área:** api e web, módulo `doadores`; contas e autenticação (ADR-012); consulta do CNPJ e e-mail em `compartilhado/`
 - **Origem:** definição do projeto (#5) e revisão do protótipo (#42), telas 1.2, 1.3, 1.4 e 1.5
