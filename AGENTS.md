@@ -294,8 +294,14 @@ gh pr create --base develop --title "<tipo>(#<N>): <resumo>" --body-file <arquiv
 ### 7. Versões e releases
 
 - A versão do produto é a do `package.json` da raiz (SemVer); os pacotes de `apps/` e `packages/` são privados e acompanham a da raiz
-- Ela sobe no PR de release `chore(release): vX.Y.Z`, da `develop` para a `main`: `feat` sobe o minor, `fix` o patch, `!` o major (enquanto estiver em `0.x`, `!` sobe o minor)
-- Com o merge na `main`, o dono cria o GitHub Release `vX.Y.Z`; o `.github/release.yml` agrupa as notas pelas labels de tipo. Deploy ainda não existe
+- A próxima versão sai dos commits desde a última tag `v*` (ADR-011): `!` ou `BREAKING CHANGE` sobe o major (o minor, enquanto estiver em `0.x`); `feat`, o minor; os demais tipos, o patch; só `docs`, `test`, `ci` e `chore` não geram versão. Sem nenhuma tag, a primeira versão é a do `package.json`
+
+Para lançar uma versão, quando o dono pedir:
+
+1. Na `develop` atualizada, `node scripts/versao.mjs proxima` mostra a versão e os commits que a justificam. Se der "nenhuma", não há o que lançar
+2. Ainda na `develop`, `node scripts/versao.mjs aplicar X.Y.Z` grava a versão em todos os `package.json`; faça o commit `chore(release): vX.Y.Z` na própria `develop`, sem branch nem issue (ADR-011)
+3. Abra o PR `chore(release): vX.Y.Z` da `develop` para a `main`; o merge é do dono
+4. No merge na `main`, o workflow `release.yml` cria a tag `vX.Y.Z` e o GitHub Release, com as notas agrupadas pelas labels (`.github/release.yml`). Se a tag já existe, ele não faz nada. O deploy de produção entra nesse workflow com a #13
 
 ## Referências
 

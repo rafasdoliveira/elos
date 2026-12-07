@@ -13,7 +13,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs    |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag e GitHub Release no push da `main`) |
 | `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
 | `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
 | `.github/labels.json`       | Todas as labels do repositório (nome, cor, descrição)                            |
@@ -23,6 +23,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `scripts/labels.mjs`        | Labels automáticas do PR e sincronização do `labels.json`                        |
 | `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada, como sub-issue da HU                      |
 | `scripts/quadro.mjs`        | Põe a issue no quadro, troca a coluna e preenche prioridade, tamanho, iteração e datas |
+| `scripts/versao.mjs`        | Próxima versão pelos commits desde a última tag e bump de todos os `package.json` (ADR-011) |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
 | `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 
