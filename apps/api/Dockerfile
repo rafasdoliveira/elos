@@ -1,5 +1,5 @@
 # Imagem da api (ADR-010, ADR-032). Construa na raiz do monorepo:
-#   docker build -f apps/api/Dockerfile --build-arg VERSAO=<tag> -t prato-cheio-api .
+#   docker build -f apps/api/Dockerfile --build-arg VERSAO=<tag> -t elos-api .
 
 FROM node:24-slim AS base
 # O Prisma (generate e migrate deploy) precisa do OpenSSL, que a imagem slim não traz
@@ -14,12 +14,12 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY packages/contratos/package.json packages/contratos/
-RUN pnpm install --frozen-lockfile --filter @prato-cheio/api...
+RUN pnpm install --frozen-lockfile --filter @elos/api...
 COPY packages/contratos packages/contratos
 COPY apps/api apps/api
-RUN pnpm --filter @prato-cheio/contratos build && pnpm --filter @prato-cheio/api build
+RUN pnpm --filter @elos/contratos build && pnpm --filter @elos/api build
 # --legacy: o workspace não usa inject-workspace-packages, e o deploy copia os contratos assim mesmo
-RUN pnpm --filter @prato-cheio/api deploy --prod --legacy /saida
+RUN pnpm --filter @elos/api deploy --prod --legacy /saida
 
 FROM base
 WORKDIR /app

@@ -1,4 +1,4 @@
-import { respostaDaSaude, type RespostaDaSaude } from '@prato-cheio/contratos'
+import { respostaDaSaude, type RespostaDaSaude } from '@elos/contratos'
 
 import { buscar } from '@/compartilhado/api'
 
