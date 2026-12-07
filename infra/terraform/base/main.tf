@@ -27,7 +27,6 @@ locals {
   faixa_automatica = "172.30.0.128/25"
   ip_cloudflared   = "172.30.0.2"
   ip_do_nginx      = "172.30.0.3"
-  tem_token        = nonsensitive(var.cloudflare_tunnel_token != "")
 }
 
 resource "docker_network" "borda" {
@@ -80,9 +79,13 @@ resource "docker_container" "nginx" {
   }
 }
 
-# Sem o token, o túnel não sobe: útil para testar o resto antes de ter o túnel
+# O primeiro apply criou o cloudflared com count; o moved evita recriá-lo
+moved {
+  from = docker_container.cloudflared[0]
+  to   = docker_container.cloudflared
+}
+
 resource "docker_container" "cloudflared" {
-  count     = local.tem_token ? 1 : 0
   name      = "elos-borda-cloudflared"
   image     = docker_image.cloudflared.image_id
   restart   = "unless-stopped"
