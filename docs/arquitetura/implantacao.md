@@ -7,7 +7,7 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Fora as imagens da api e do web e o perfil `completo` (#10), tudo aqui ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) já existem; o deploy pelo runner (#13), a observabilidade e o backup ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
 
 ## Fase 1 · Máquina local
 
@@ -118,7 +118,7 @@ flowchart LR
 | Push na `develop`               | `publicar.yml`         | GitHub e runner self-hosted | Imagens `sha-*` e `develop`; `terraform apply` em homologação; espera a versão nova em `elos-homolog.amorlin.dev/api/saude` |
 | Push na `main` (release)        | `release.yml`          | GitHub e runner self-hosted | Tag e Release `vX.Y.Z`; imagens `X.Y.Z`; `terraform apply` em produção; espera a versão nova |
 | Rollback                        | `workflow_dispatch`    | runner self-hosted | `terraform apply` com a tag anterior (ADR-010)                               |
-| Preparar ou mudar o servidor    | playbook do Ansible    | máquina do dono, por SSH | Docker, runner, firewall, usuários e atualizações automáticas           |
+| Preparar ou mudar o servidor    | playbook do Ansible    | máquina de quem cuida do servidor, por SSH | Docker, runner, usuários, SSH só por chave e atualizações automáticas |
 | Toda segunda-feira (`schedule`) | `seguranca.yml`        | runners do GitHub  | Trivy nas imagens em uso; issue `fix` se houver falha nova (ADR-023)         |
 
 ## Elementos
@@ -128,13 +128,13 @@ flowchart LR
 | Docker Compose            | Ambiente local  | Docker Compose                     | O sistema inteiro na máquina de cada pessoa                            | `docker-compose.yml`                        |
 | GitHub Actions            | Serviço externo | runners do GitHub                  | CI e build das imagens                                                 | `.github/workflows/` (planejado)            |
 | GitHub Container Registry | Serviço externo | ghcr.io                            | Guarda as imagens versionadas                                          | —                                           |
-| Ansible                   | Configuração    | playbook                           | Prepara o servidor: Docker, runner, firewall, usuários                 | `infra/ansible/` (planejado)                |
-| Runner self-hosted        | Agente de deploy | GitHub Actions runner             | Roda o `terraform apply`; atende só este repositório                   | `infra/ansible/` (planejado)                |
-| Terraform                 | Infraestrutura como código | provider Docker         | Containers, redes e volumes de cada ambiente e da observabilidade      | `infra/terraform/` (planejado)              |
-| Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-034)                        | `infra/terraform/` (planejado)              |
-| nginx de borda            | Borda           | nginx                              | Rotas por domínio e caminho, trace id e IP real pelo `CF-Connecting-IP` | `infra/terraform/` (planejado)             |
-| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (planejado)              |
-| PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/` (planejado)              |
+| Ansible                   | Configuração    | playbook                           | Prepara o servidor: Docker, runner, usuários, SSH e atualizações                 | `infra/ansible/`                |
+| Runner self-hosted        | Agente de deploy | GitHub Actions runner             | Roda o `terraform apply`; atende só este repositório                   | `infra/ansible/`                |
+| Terraform                 | Infraestrutura como código | provider Docker         | Containers, redes e volumes de cada ambiente e da observabilidade      | `infra/terraform/`              |
+| Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-034)                        | `infra/terraform/`              |
+| nginx de borda            | Borda           | nginx                              | Rotas por domínio e caminho, trace id e IP real pelo `CF-Connecting-IP` | `infra/terraform/`             |
+| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (web e api; entregas e simulador planejados)              |
+| PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/`              |
 | Alloy, Loki, Grafana      | Observabilidade | Grafana Alloy, Loki, Grafana       | Logs com trace id, painéis e alertas (ADR-014)                         | `infra/terraform/` (planejado)              |
 | Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/` (planejado)        |
 | Backup                    | Container       | pg_dump, restic                    | Dump diário cifrado fora do servidor (ADR-017)                         | `infra/terraform/` (planejado)              |

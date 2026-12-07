@@ -112,8 +112,8 @@ jobs:
         run: docker build -f apps/web/Dockerfile -t elos-web:ci .
 
   infra:
-    name: Ansible
-    # O Terraform entra aqui com os estados (#12); o playbook só é verificado, nunca executado
+    name: Ansible e Terraform
+    # Só verificação: o playbook e o terraform apply rodam no servidor (docs/agentes/infra.md)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -135,3 +135,21 @@ jobs:
 
       - name: Lint do playbook
         run: ansible-lint servidor.yml
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Formatação do Terraform
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+
+      - name: Validação dos estados do Terraform
+        working-directory: infra/terraform
+        run: |
+          for estado in base homologacao producao; do
+            terraform -chdir="$estado" init -backend=false -input=false
+            terraform -chdir="$estado" validate
+          done

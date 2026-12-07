@@ -1,0 +1,11 @@
+#!/bin/sh
+# Cria um usuário e um database por serviço na primeira subida do PostgreSQL. As senhas vêm das
+# variáveis SENHA_DE_<DATABASE>, geradas pelo Terraform
+set -eu
+%{ for db in databases ~}
+psql -v ON_ERROR_STOP=1 -U postgres -v senha="$SENHA_DE_${upper(db)}" <<'SQL'
+CREATE USER ${db} WITH PASSWORD :'senha';
+CREATE DATABASE ${db} OWNER ${db};
+REVOKE ALL ON DATABASE ${db} FROM PUBLIC;
+SQL
+%{ endfor ~}
