@@ -12,12 +12,13 @@ log_format json escape=json '{"hora":"$time_iso8601","trace_id":"$request_id","h
   '"metodo":"$request_method","caminho":"$request_uri","status":$status,'
   '"bytes":$body_bytes_sent,"duracao":$request_time,"ip":"$remote_addr",'
   '"user_agent":"$http_user_agent"}';
-access_log /dev/stdout json;
 
 server_tokens off;
 
+# access_log em cada server: no nível http ele somaria ao log padrão da imagem, em dobro
 server {
   listen 8080 default_server;
+  access_log /dev/stdout json;
 
   location = /saude-da-borda {
     access_log off;
@@ -33,6 +34,7 @@ server {
 server {
   listen 8080;
   server_name ${ambiente.dominio};
+  access_log /dev/stdout json;
 
   # A api devolve o mesmo trace id que recebeu: esconde o dela para não sair em dobro
   proxy_hide_header X-Trace-Id;
