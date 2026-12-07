@@ -26,6 +26,7 @@ As três configurações versionadas são equivalentes. O que elas fazem:
 | `git add`, `commit`, `push`, `fetch`, `pull`, `switch`               | liberado (ADR-007)     |
 | `gh issue create`, `develop`, `comment`, `edit`; `gh pr create`, `edit`, `comment`, `ready` | liberado (ADR-007) |
 | Quadro: `gh project view`, `field-list`, `item-list`, `item-add`, `item-edit`; `node scripts/quadro.mjs` | liberado (ADR-007) |
+| `node scripts/versao.mjs` (próxima versão e bump) | liberado (ADR-011) |
 | `gh pr merge`/`close`, `gh issue close`, label, release, repo, workflow | pede confirmação    |
 | Editar `.github/`, `.githooks/` e as configurações das ferramentas   | pede confirmação       |
 | `git status`, `diff`, `log`, `show`; `gh issue`/`pr` `list`, `view`, `diff`, `checks` | liberado |

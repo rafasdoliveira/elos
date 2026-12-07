@@ -104,7 +104,7 @@ priority = 100
 # Commit, push, PR, issues e quadro são do agente (ADR-006, ADR-007)
 [[rule]]
 toolName = "run_shell_command"
-commandRegex = '^(git\s+(add|commit|push|fetch|pull|switch)|gh\s+issue\s+(create|develop|comment|edit)|gh\s+pr\s+(create|edit|comment|ready)|gh\s+project\s+(view|field-list|item-list|item-add|item-edit)|node\s+scripts/quadro\.mjs)\b'
+commandRegex = '^(git\s+(add|commit|push|fetch|pull|switch)|gh\s+issue\s+(create|develop|comment|edit)|gh\s+pr\s+(create|edit|comment|ready)|gh\s+project\s+(view|field-list|item-list|item-add|item-edit)|node\s+scripts/(quadro|versao)\.mjs)\b'
 decision = "allow"
 priority = 100
 

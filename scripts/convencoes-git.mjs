@@ -206,6 +206,16 @@ export function conferirMensagemDeCommit(mensagem) {
   return ok()
 }
 
+// Tipo e quebra de compatibilidade do cabeçalho de um commit, para o cálculo da versão
+// (scripts/versao.mjs). Commits do próprio git e fora do padrão devolvem null
+export function partesDoCommit(mensagem) {
+  const cabecalho = mensagem.split('\n')[0].trim()
+  if (COMMIT_DO_GIT.test(cabecalho)) return null
+  const partes = CABECALHO_DE_COMMIT.exec(cabecalho)?.groups
+  if (!partes || !TIPOS_ACEITOS.has(partes.tipo)) return null
+  return { cabecalho, tipo: partes.tipo, quebra: partes.quebra === '!' }
+}
+
 function branchAtual() {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim()
 }
