@@ -10,10 +10,10 @@ Regras deste arquivo:
 
 ## Projeto
 
-- Primeiro módulo de domínio: `doadores` na api (SPEC-001, #75), com as contas no `schema.prisma`. A tela do cadastro no web entra depois da #16. Os outros módulos nascem das HUs e specs.
+- Primeiro módulo de domínio: `doadores` na api (SPEC-001, #75), com as contas no `schema.prisma`. A tela do cadastro no web é a próxima parte da HU #45. Os outros módulos nascem das HUs e specs.
 - O e-mail vai para o log (`EmailNoLog`) em todos os ambientes até a #20 trazer o Resend; a confirmação do link é da spec da HU #48.
 - Sem autenticação: decidida no ADR-012 (perfis `admin`, `instituicao`, `empresa`; JWT em cookie httpOnly), implementada com a primeira HU de cadastro e login. Até lá, nenhuma rota expõe dado de doador ou instituição.
-- Logs em JSON com trace id prontos na api (#18). Bibliotecas do web (ADR-013), e-mail pelo Resend (ADR-015) e cobertura com SonarQube Cloud (ADR-016) decididos e ainda não instalados; issues #16 (web), #17 (cobertura e SonarQube), #19 (Loki e Grafana) e #20 (e-mail).
+- Logs em JSON com trace id prontos na api (#18). Bibliotecas do web prontas (ADR-013, #16): a renovação da sessão num 401 entra com a autenticação. A página inicial (rota `/`) mora por enquanto no módulo `saude`, com o `SituacaoDaApi`; muda de lugar com a primeira tela de domínio. E-mail pelo Resend (ADR-015) e cobertura com SonarQube Cloud (ADR-016) decididos e ainda não instalados; issues #17 (cobertura e SonarQube), #19 (Loki e Grafana) e #20 (e-mail).
 - O nginx da borda ainda não gera nem repassa o `X-Trace-Id` (ADR-014): por enquanto a api gera o id. A borda do servidor entra na #12; a local (`infra/compose/borda.conf`), na #19.
 - O tipo `Perfil` do `RegistroDeAcoes` é declarado na api; com a autenticação (ADR-012), ele passa para `packages/contratos` e é importado de lá.
 - Métricas com OpenTelemetry nos serviços Node, coletadas pelo Alloy e guardadas no Prometheus (ADR-024), decididas e ainda não instaladas: issues #39 (instrumentar a api) e #40 (Prometheus e painéis, depois da #19).

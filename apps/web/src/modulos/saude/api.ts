@@ -2,6 +2,6 @@ import { respostaDaSaude, type RespostaDaSaude } from '@elos/contratos'
 
 import { buscar } from '@/compartilhado/api'
 
-export function buscarSaude(): Promise<RespostaDaSaude> {
-  return buscar('/saude', respostaDaSaude)
+export function buscarSaude(signal?: AbortSignal): Promise<RespostaDaSaude> {
+  return buscar('/saude', respostaDaSaude, { signal })
 }

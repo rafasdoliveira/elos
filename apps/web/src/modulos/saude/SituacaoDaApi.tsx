@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
-
 import { ErroDaApi } from '@/compartilhado/api'
 
-import { buscarSaude } from './api'
+import { useSaude } from './consultas'
 
 type Situacao = 'verificando' | 'no-ar' | 'banco-fora' | 'fora'
 
@@ -14,22 +12,16 @@ const TEXTOS: Record<Situacao, string> = {
 }
 
 export function SituacaoDaApi() {
-  const [situacao, setSituacao] = useState<Situacao>('verificando')
-  const [codigoParaOSuporte, setCodigoParaOSuporte] = useState<string>()
+  const { data, error, isPending, isError } = useSaude()
 
-  useEffect(() => {
-    let ativo = true
-    buscarSaude()
-      .then((resposta) => ativo && setSituacao(resposta.banco === 'ok' ? 'no-ar' : 'banco-fora'))
-      .catch((erro: unknown) => {
-        if (!ativo) return
-        setSituacao('fora')
-        if (erro instanceof ErroDaApi) setCodigoParaOSuporte(erro.traceId)
-      })
-    return () => {
-      ativo = false
-    }
-  }, [])
+  // O erro vem antes do dado: numa nova consulta que falha, o TanStack Query guarda a resposta
+  // anterior, e a tela diria que o serviço está no ar
+  let situacao: Situacao
+  if (isPending) situacao = 'verificando'
+  else if (isError) situacao = 'fora'
+  else situacao = data.banco === 'ok' ? 'no-ar' : 'banco-fora'
+
+  const codigoParaOSuporte = error instanceof ErroDaApi ? error.traceId : undefined
 
   return (
     <div role="status" className="text-sm text-muted-foreground">
