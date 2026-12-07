@@ -6,6 +6,7 @@
   "type": "module",
   "files": [
     "dist",
+    "iniciar.mjs",
     "prisma",
     "prisma.config.ts"
   ],

@@ -68,6 +68,7 @@ Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `inf
 
 - Um deploy por ambiente de cada vez (`concurrency`); o segundo espera. O `-lock-timeout` do Terraform cobre o `base`, que é dos dois.
 - O deploy recria só os containers cuja imagem mudou (api e web); o banco e o volume ficam.
+- A imagem da api é distroless (#101): não tem shell, então `docker exec ... sh` não funciona. Investigue pelo `docker logs`; as migrations rodam pelo `apps/api/iniciar.mjs` antes de a api subir, e a saída delas aparece no começo do log.
 - **Rollback:** Actions → Implantar → Run workflow, com o ambiente e a tag anterior (`sha-*` ou `X.Y.Z`, nunca `latest`). As tags publicadas ficam na página do pacote, no GHCR.
 - **À mão no servidor**, como o usuário do runner, a partir de um checkout do repositório:
 
