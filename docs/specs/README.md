@@ -6,4 +6,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 
 | Spec | Título | HU | Situação | Issue |
 | ---- | ------ | -- | -------- | ----- |
-| [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | aprovada | — |
+| [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | aprovada | #75 |
