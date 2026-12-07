@@ -1,5 +1,5 @@
-// Schema do banco do Prato Cheio. Cada model nasce de uma spec aprovada (docs/specs/) e muda
-// por migration (pnpm --filter @prato-cheio/api prisma:migrar). A conexão fica no prisma.config.ts.
+// Schema do banco do Elos. Cada model nasce de uma spec aprovada (docs/specs/) e muda
+// por migration (pnpm --filter @elos/api prisma:migrar). A conexão fica no prisma.config.ts.
 
 generator client {
   provider     = "prisma-client"

@@ -5,7 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common'
-import type { RespostaDeErro } from '@prato-cheio/contratos'
+import type { RespostaDeErro } from '@elos/contratos'
 import type { Request, Response } from 'express'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 

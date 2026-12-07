@@ -1,8 +1,8 @@
-# AGENTS.md — Prato Cheio
+# AGENTS.md — Elos
 
 ## Visão geral
 
-O Prato Cheio é uma plataforma de doações que conecta estabelecimentos comerciais doadores (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições que fazem trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**. As instituições cadastram suas necessidades prioritárias; os doadores informam o que têm para doar, com quantidade e condições; e a plataforma conecta as ofertas às necessidades, buscando uma distribuição justa e eficiente. O **anonimato entre doadores e instituições** é um pilar do produto (ADR-008): ele evita favorecimentos e que as doações se concentrem nas organizações mais visíveis.
+O Elos é uma plataforma de doações que conecta estabelecimentos comerciais doadores (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições que fazem trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**. As instituições cadastram suas necessidades prioritárias; os doadores informam o que têm para doar, com quantidade e condições; e a plataforma conecta as ofertas às necessidades, buscando uma distribuição justa e eficiente. O **anonimato entre doadores e instituições** é um pilar do produto (ADR-008): ele evita favorecimentos e que as doações se concentrem nas organizações mais visíveis.
 
 O projeto ainda não tem código nem integrações (ver `docs/agentes/estado-atual.md`). Quando houver API, o contrato dela é a referência: o agente não inventa campos nem endpoints, confere no contrato.
 
@@ -71,7 +71,7 @@ packages/
 - Os módulos seguem o vocabulário do domínio: `doadores`, `instituicoes`, `necessidades`, `ofertas`, `conexoes`, criados quando a primeira spec deles for implementada. O mesmo módulo tem o mesmo nome na api e no web
 - Um módulo não importa o interior de outro: na api, usa o que o outro exporta no `@Module({ exports })`; no web, só o que o outro expõe no `index.ts` dele. Código usado por dois módulos vai para `compartilhado/`
 - Só a api acessa o banco, e só por `PrismaService`; o web fala com a api por HTTP, nunca importa código de `apps/api`
-- Toda forma de dado que cruza a rede (corpo de requisição, resposta) é um schema em `packages/contratos`; a api e o web importam de `@prato-cheio/contratos`, nunca redeclaram o tipo
+- Toda forma de dado que cruza a rede (corpo de requisição, resposta) é um schema em `packages/contratos`; a api e o web importam de `@elos/contratos`, nunca redeclaram o tipo
 - `packages/contratos` não depende de nenhum app
 - `apps/entregas` e `apps/api` não importam código um do outro nem leem o banco um do outro: falam por HTTP na rede interna, com os contratos de `packages/contratos/src/entregas.ts` e token de serviço (ADR-018)
 - `apps/simulador-entregas` é tratado como sistema externo: não importa código de outro app nem é importado, e fala com o `apps/entregas` só pela API do provedor e pelo webhook assinado, com os contratos de `packages/contratos/src/simulador-entregas.ts` (ADR-022)
@@ -90,14 +90,14 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
 | Testes (execução única)    | `pnpm test`                                                             |
 | Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`)                               |
-| Um arquivo de teste        | `pnpm --filter @prato-cheio/<web\|api\|contratos> exec vitest run <arquivo>` |
+| Um arquivo de teste        | `pnpm --filter @elos/<web\|api\|contratos> exec vitest run <arquivo>` |
 | Lint                       | `pnpm lint`                                                             |
 | Checagem de tipos          | `pnpm typecheck`                                                        |
 | Formatação                 | `pnpm format` (corrige) e `pnpm format:check` (confere)                 |
 | Build                      | `pnpm build`                                                            |
-| Gerar o cliente do Prisma  | `pnpm --filter @prato-cheio/api prisma:gerar` (os scripts da api já geram) |
-| Nova migration             | `pnpm --filter @prato-cheio/api prisma:migrar --name <nome>`            |
-| Componente do shadcn/ui    | `pnpm --filter @prato-cheio/web exec shadcn add <componente>`           |
+| Gerar o cliente do Prisma  | `pnpm --filter @elos/api prisma:gerar` (os scripts da api já geram) |
+| Nova migration             | `pnpm --filter @elos/api prisma:migrar --name <nome>`            |
+| Componente do shadcn/ui    | `pnpm --filter @elos/web exec shadcn add <componente>`           |
 | Testes dos scripts do repo | `node --test "scripts/*.test.mjs"`                                      |
 | Configurar o clone         | `node scripts/configurar.mjs`                                           |
 
@@ -112,7 +112,7 @@ Do projeto:
 - **Idioma:** nomes, mensagens, comentários e textos da interface em português, sem acento nos identificadores (`instituicoes`, `buscarSaude`). Os termos do framework ficam como são (`Module`, `Controller`, `Service`, `useEffect`)
 - **Caixa:** `camelCase` para variáveis, funções e schemas zod (`respostaDaSaude`); `PascalCase` para classes, tipos e componentes React. Arquivos da api em `<modulo>.<papel>.ts` (`saude.service.ts`); componentes do web em `PascalCase.tsx` (`SituacaoDaApi.tsx`); demais arquivos em minúsculas (`api.ts`)
 - **ESM:** na api e nos contratos, import relativo termina em `.js` (`./saude.service.js`); no web, use o atalho `@/` para `src/`
-- **Validação:** toda entrada da api é validada com o schema zod de `@prato-cheio/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`src/compartilhado/api.ts`) e todo formulário com ele (react-hook-form com `zodResolver`, ADR-013)
+- **Validação:** toda entrada da api é validada com o schema zod de `@elos/contratos` (`StandardSchemaValidationPipe` do Nest); o web valida toda resposta da api com o mesmo schema (`src/compartilhado/api.ts`) e todo formulário com ele (react-hook-form com `zodResolver`, ADR-013)
 - **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; a mensagem só chega à tela quando a exceção passa por `paraQuemUsa(...)` (`compartilhado/logs/`), e as demais saem com a mensagem do status; o web mostra uma mensagem para quem usa e nunca o erro cru
 - **Componentes:** só o `api.ts` de cada módulo do web chama a api, pela instância de `src/compartilhado/api.ts` (sempre `/api`, nunca endereço absoluto); componente usa os hooks do TanStack Query de `consultas.ts` do módulo, nunca o `api.ts` direto (ADR-013). Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
 - **Banco:** só `PrismaService` fala com o banco; o schema muda só por migration (`prisma:migrar`), nunca por `db push`
@@ -227,7 +227,7 @@ O `gh` recebe textos longos (corpo de issue, PR, comentário e mensagem de commi
 
 ### Quadro
 
-As issues andam no quadro do GitHub Projects definido em `.github/quadro.json` (hoje o "Prato Cheio", projeto 2 de `rafasdoliveira`), pelas colunas `a-fazer`, `em-andamento` e `concluido`, com os campos `--prioridade` (P0, P1, P2), `--tamanho` (XS a XL), `--estimativa` (número), `--iteracao` (`atual`, `proxima` ou o título), `--inicio` e `--entrega` (`AAAA-MM-DD` ou `hoje`):
+As issues andam no quadro do GitHub Projects definido em `.github/quadro.json` (hoje o "Elos", projeto 2 de `rafasdoliveira`), pelas colunas `a-fazer`, `em-andamento` e `concluido`, com os campos `--prioridade` (P0, P1, P2), `--tamanho` (XS a XL), `--estimativa` (número), `--iteracao` (`atual`, `proxima` ou o título), `--inicio` e `--entrega` (`AAAA-MM-DD` ou `hoje`):
 
 - `node scripts/quadro.mjs mover <N> <coluna> [--<campo> <valor>]...` põe a issue no quadro, se ainda não estiver, troca a coluna e preenche os campos; `definir <N> --<campo> <valor>...` só preenche; `campos` lista as colunas, os campos e os valores aceitos; `limpar` apaga um valor. Valor inválido é recusado antes de mexer no quadro. Precisa do escopo `project` no `gh` (`gh auth refresh -s project`)
 - HU criada: `mover <HU> a-fazer --prioridade <P> --tamanho <T>`

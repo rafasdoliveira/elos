@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import type { RespostaDaSaude } from '@prato-cheio/contratos'
+import type { RespostaDaSaude } from '@elos/contratos'
 
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 

@@ -1,6 +1,6 @@
 import { ConflictException, UnprocessableEntityException } from '@nestjs/common'
 import type { ConfigService } from '@nestjs/config'
-import type { CadastroDeDoador } from '@prato-cheio/contratos'
+import type { CadastroDeDoador } from '@elos/contratos'
 import type { PinoLogger } from 'nestjs-pino'
 
 import type {

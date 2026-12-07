@@ -190,18 +190,18 @@ prefix_rule(
 )
 
 prefix_rule(
-    pattern = ["pnpm", "--filter", ["@prato-cheio/web", "@prato-cheio/api", "@prato-cheio/contratos"], ["lint", "typecheck", "test", "test:e2e", "build", "prisma:gerar", "dev"]],
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], ["lint", "typecheck", "test", "test:e2e", "build", "prisma:gerar", "dev"]],
     decision = "allow",
     justification = "Verificação e execução local de um pacote do monorepo.",
-    match = ["pnpm --filter @prato-cheio/api test", "pnpm --filter @prato-cheio/web test -- src/App.test.tsx"],
-    not_match = ["pnpm --filter @prato-cheio/api exec node -e 1", "pnpm --filter qualquer lint"],
+    match = ["pnpm --filter @elos/api test", "pnpm --filter @elos/web test -- src/App.test.tsx"],
+    not_match = ["pnpm --filter @elos/api exec node -e 1", "pnpm --filter qualquer lint"],
 )
 
 prefix_rule(
-    pattern = ["pnpm", "--filter", ["@prato-cheio/web", "@prato-cheio/api", "@prato-cheio/contratos"], "exec", "vitest"],
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], "exec", "vitest"],
     decision = "allow",
     justification = "Rodar um arquivo de teste de um pacote (AGENTS.md, \"Comandos\").",
-    match = ["pnpm --filter @prato-cheio/web exec vitest run src/App.test.tsx"],
+    match = ["pnpm --filter @elos/web exec vitest run src/App.test.tsx"],
 )
 
 prefix_rule(
@@ -212,10 +212,10 @@ prefix_rule(
 )
 
 prefix_rule(
-    pattern = ["pnpm", "--filter", ["@prato-cheio/web", "@prato-cheio/api", "@prato-cheio/contratos"], ["add", "remove", "prisma:migrar"]],
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], ["add", "remove", "prisma:migrar"]],
     decision = "prompt",
     justification = "Instala dependências ou cria migration: confirme com o usuário.",
-    match = ["pnpm --filter @prato-cheio/api add zod"],
+    match = ["pnpm --filter @elos/api add zod"],
 )
 
 prefix_rule(

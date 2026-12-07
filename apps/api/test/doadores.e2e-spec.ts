@@ -8,7 +8,7 @@ import { PrismaService } from '../src/compartilhado/prisma/prisma.service.js'
 
 // Precisa do PostgreSQL no ar (pnpm banco). A BrasilAPI é a fronteira: o fetch é falso.
 // CNPJs e e-mails fictícios, apagados antes e depois
-const DOMINIO = '@e2e.prato-cheio.test'
+const DOMINIO = '@e2e.elos.test'
 
 function respostaDaBrasilApi(situacao: string): Response {
   return new Response(

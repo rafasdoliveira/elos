@@ -1,4 +1,4 @@
-# C2 · Containers do Prato Cheio
+# C2 · Containers do Elos
 
 - **Nível:** 2 containers
 - **Escopo:** o sistema inteiro
@@ -7,7 +7,7 @@
 
 ## Propósito
 
-O que roda separado no Prato Cheio, com qual tecnologia, e como as partes conversam entre si e com os sistemas externos do [C1](c1-contexto.md).
+O que roda separado no Elos, com qual tecnologia, e como as partes conversam entre si e com os sistemas externos do [C1](c1-contexto.md).
 
 ## Diagrama
 
@@ -15,13 +15,13 @@ Os três containers existem e rodam localmente; o domínio (cadastros, ofertas, 
 
 ```mermaid
 C4Container
-  title Containers do Prato Cheio
+  title Containers do Elos
 
   Person(doador, "Doador", "Estabelecimento comercial")
   Person(instituicao, "Instituição", "ONG ou instituição social")
-  Person(admin, "Administrador", "Equipe do Prato Cheio")
+  Person(admin, "Administrador", "Equipe do Elos")
 
-  System_Boundary(pratoCheio, "Prato Cheio") {
+  System_Boundary(elos, "Elos") {
     Container(web, "Aplicação web", "React, React Router, TanStack Query, shadcn/ui", "Telas por perfil; valida respostas e formulários pelos contratos")
     Container(api, "API", "NestJS, Prisma", "Regras de negócio, sessão por cookie JWT, conexões e anonimato (ADR-008, ADR-012)")
     ContainerDb(banco, "Banco de dados", "PostgreSQL 17", "Cadastros, ofertas, necessidades e conexões")

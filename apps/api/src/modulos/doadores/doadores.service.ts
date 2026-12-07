@@ -11,7 +11,7 @@ import type {
   CadastroDeDoador,
   RespostaDaConsultaDoCnpj,
   RespostaDoCadastroDeDoador,
-} from '@prato-cheio/contratos'
+} from '@elos/contratos'
 import { argon2id, hash } from 'argon2'
 import { PinoLogger } from 'nestjs-pino'
 
@@ -212,7 +212,7 @@ export class DoadoresService {
         })
         await this.enviar(doador.contaId, 'email.recusa.falhou', {
           para: doador.conta.email,
-          assunto: 'Cadastro não aprovado no Prato Cheio',
+          assunto: 'Cadastro não aprovado no Elos',
           texto: `O cadastro do seu estabelecimento não foi aprovado. Motivo: ${motivo}.`,
         })
       }
@@ -223,7 +223,7 @@ export class DoadoresService {
     const web = this.config.get<string>('WEB_URL') ?? 'http://localhost:5173'
     return this.enviar(contaId, 'email.confirmacao.falhou', {
       para,
-      assunto: 'Confirme seu e-mail no Prato Cheio',
+      assunto: 'Confirme seu e-mail no Elos',
       texto: `Para confirmar o e-mail de acesso, abra o link (válido por 24 horas e uma vez só): ${web}/confirmar-email?token=${token}`,
     })
   }

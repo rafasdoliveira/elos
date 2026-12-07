@@ -13,7 +13,7 @@ import {
   type CadastroDeDoador,
   type RespostaDaConsultaDoCnpj,
   type RespostaDoCadastroDeDoador,
-} from '@prato-cheio/contratos'
+} from '@elos/contratos'
 import { Throttle } from '@nestjs/throttler'
 
 import { DoadoresService } from './doadores.service.js'
