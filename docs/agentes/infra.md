@@ -1,0 +1,46 @@
+# Infraestrutura do servidor
+
+Como preparar e operar o servidor do deploy (ADR-032, ADR-034). O desenho está em `docs/arquitetura/implantacao.md`.
+
+## Servidor
+
+- Linux Debian 13 com acesso à internet, numa máquina só do projeto (na nuvem privada de um integrante, ADR-034). Funciona também como container LXC sem privilégios, com `nesting` e `keyctl` ligados.
+- Nenhuma porta aberta para a internet: a entrada é pelo Cloudflare Tunnel, que abre a conexão de saída. O SSH só precisa ser acessível de onde o playbook roda.
+- O isolamento da rede interna fica no hipervisor ou no roteador, fora do repositório: nada da nuvem privada além do domínio público é versionado (ADR-034).
+- Recomendado para os dois ambientes e a observabilidade: 4 vCPUs, 6 GB de RAM e 40 GB de disco.
+
+## Domínios
+
+Com hífen, porque o certificado gratuito da Cloudflare só cobre um nível abaixo de `amorlin.dev` (ADR-034). Os registros DNS e as rotas do túnel ficam na conta Cloudflare do dono do domínio.
+
+| Domínio | Destino |
+| --- | --- |
+| `elos.amorlin.dev` | produção |
+| `elos-homolog.amorlin.dev` | homologação |
+| `elos-simulador.amorlin.dev` | painel do simulador de produção |
+| `elos-simulador-homolog.amorlin.dev` | painel do simulador de homologação |
+| `elos-grafana.amorlin.dev` | Grafana |
+
+## Preparar o servidor com o Ansible
+
+O playbook `infra/ansible/servidor.yml` instala o Docker em versão fixa, o runner self-hosted só deste repositório (rótulo `elos`, usuário `elos-runner` sem senha, no grupo `docker`), as pastas de `/srv/elos/`, o SSH só por chave e as atualizações automáticas de segurança. É idempotente.
+
+1. Copie `infra/ansible/inventario.exemplo.yml` para `infra/ansible/inventario.yml` (fora do Git) e ponha o endereço do servidor.
+2. Peça ao dono do repositório o token de registro do runner (Settings → Actions → Runners → New self-hosted runner). Ele vale uma hora.
+3. Rode de dentro de `infra/ansible/`, com o `ansible-core` 2.22 (Python 3.13):
+
+   ```sh
+   ansible-playbook servidor.yml -e runner_token=<token>
+   ```
+
+   Sem Python 3.13 na máquina (no Windows, por exemplo), rode num container: `docker run --rm -it -v "$PWD:/ansible" -v "$HOME/.ssh:/root/.ssh:ro" -w /ansible python:3.13-slim sh -c "pip install ansible-core==2.22.1 && ansible-playbook servidor.yml -e runner_token=<token>"`. No Windows, a pasta montada é vista como gravável por todos e o Ansible ignora o `ansible.cfg`: passe `-i inventario.yml`.
+
+4. Confira em Settings → Actions → Runners: o runner `elos` aparece como Idle.
+
+Nas execuções seguintes o token não é mais pedido. Para trocar a versão do Docker ou do runner, mude as variáveis no topo do playbook (a do runner com o SHA-256 da página de releases do `actions/runner`).
+
+O runner no grupo `docker` equivale a root no servidor (ADR-010): por isso a máquina é só do projeto e o repositório é privado.
+
+## Terraform
+
+Ainda não implementado (segunda parte da #12). O estado de cada ambiente (`base`, `homologacao`, `producao`) fica em `/srv/elos/terraform/` no servidor, nunca no repositório. Os segredos vêm dos secrets `CLOUDFLARE_TUNNEL_TOKEN`, `HOMOLOGACAO_*` e `PRODUCAO_*`, passados como `TF_VAR_*` pelo workflow de deploy (#13).

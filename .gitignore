@@ -38,3 +38,6 @@ apps/api/src/generated/
 .terraform/
 .vault_pass*
 *vault-pass*
+
+# Inventário real do Ansible (#12): fica fora do Git (ADR-034)
+infra/ansible/inventario.yml
