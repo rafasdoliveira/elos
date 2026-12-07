@@ -13,7 +13,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag e GitHub Release no push da `main`) |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push) e implantar (deploy no runner e rollback) |
+| `.github/actionlint.yaml` | Rótulo do runner self-hosted (`elos`), para o actionlint |
 | `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
 | `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
 | `.github/labels.json`       | Todas as labels do repositório (nome, cor, descrição)                            |
@@ -34,7 +35,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho               | O que é                                                                     |
 | --------------------- | --------------------------------------------------------------------------- |
 | `package.json`        | Scripts do monorepo (`dev`, `lint`, `typecheck`, `test`, `build`...) e versão do produto |
-| `pnpm-workspace.yaml` | Pacotes do workspace e os que podem rodar script de instalação (`allowBuilds`) |
+| `pnpm-workspace.yaml` | Pacotes do workspace, os que podem rodar script de instalação (`allowBuilds`) e versões forçadas por vulnerabilidade (`overrides`) |
 | `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`) e o perfil `completo` pelas imagens (`pnpm completo`) |
 | `.dockerignore`       | O que fica fora do contexto do build das imagens (`node_modules`, `dist`, `.env`, `.git`) |
 | `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web |
@@ -42,6 +43,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `infra/ansible/ansible.cfg`, `inventario.exemplo.yml` | Configuração do Ansible e modelo do inventário; o `inventario.yml` real fica fora do Git (ADR-034) |
 | `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
 | `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens |
+| `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
 | `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api e web de um ambiente |
 | `.env.example`        | Variáveis de ambiente da api e do banco                             |
 | `.prettierrc.json`    | Formatação: sem ponto e vírgula, aspas simples, 100 colunas                 |

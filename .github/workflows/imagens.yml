@@ -1,0 +1,92 @@
+# Build, Trivy e push das imagens no GHCR (ADR-010, ADR-023). Reutilizado pelo publicar.yml (tag
+# sha-* e develop) e pelo release.yml (X.Y.Z e latest). Imagem reprovada no Trivy não é publicada.
+name: Imagens
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit do build
+        type: string
+        required: true
+      tag:
+        description: Tag principal, que vira também a VERSAO da api (sha-* ou X.Y.Z)
+        type: string
+        required: true
+      tag_extra:
+        description: Tag que acompanha a principal (develop ou latest)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagem:
+    name: Imagem ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        app: [api, web]
+    env:
+      APP: ${{ matrix.app }}
+      IMAGEM: ghcr.io/${{ github.repository_owner }}/elos-${{ matrix.app }}
+      TAG: ${{ inputs.tag }}
+      TAG_EXTRA: ${{ inputs.tag_extra }}
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Build
+        run: docker build -f "apps/$APP/Dockerfile" --build-arg "VERSAO=$TAG" -t "$IMAGEM:$TAG" .
+
+      - name: Trivy (relatório completo)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEM }}:${{ inputs.tag }}
+          scanners: vuln,secret
+          format: table
+          output: trivy-${{ matrix.app }}.txt
+
+      - name: Trivy no resumo do job
+        run: |
+          {
+            echo "### Trivy: elos-$APP:$TAG"
+            echo '```'
+            cat "trivy-$APP.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Falha com CRITICAL ou HIGH que já tenha correção, ou com segredo na imagem (ADR-023)
+      - name: Trivy (portão)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEM }}:${{ inputs.tag }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: json
+          output: trivy-${{ matrix.app }}.json
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-${{ matrix.app }}-${{ inputs.tag }}
+          path: trivy-${{ matrix.app }}.*
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Push no GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGEM:$TAG" "$IMAGEM:$TAG_EXTRA"
+          docker push "$IMAGEM:$TAG"
+          docker push "$IMAGEM:$TAG_EXTRA"

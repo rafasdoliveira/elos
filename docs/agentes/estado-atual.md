@@ -18,14 +18,13 @@ Regras deste arquivo:
 - O tipo `Perfil` do `RegistroDeAcoes` é declarado na api; com a autenticação (ADR-012), ele passa para `packages/contratos` e é importado de lá.
 - Métricas com OpenTelemetry nos serviços Node, coletadas pelo Alloy e guardadas no Prometheus (ADR-024), decididas e ainda não instaladas: issues #39 (instrumentar a api) e #40 (Prometheus e painéis, depois da #19).
 - Backup do banco decidido (ADR-017: pg_dump diário com restic no Cloudflare R2) e ainda não implementado: #21.
-- Sem deploy nem ambiente compartilhado: só desenvolvimento local (`pnpm dev` + `pnpm banco`), o sistema pelas imagens na máquina (`pnpm completo`, #10) e o CI.
 
 ## Implantação
 
-- Decidida no ADR-032, sem Kubernetes, e ainda não implementada: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, runner self-hosted), com o Cloudflare Tunnel no lugar do certbot (ADR-034), e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
-- Imagens da api e do web e perfil `completo` prontos (#10), por enquanto só com web, api e banco. A imagem da api tem cerca de 843 MB por causa da CLI do Prisma, usada no `migrate deploy` (#82). Com o web e a api no mesmo domínio, o `WEB_URL` e o CORS do `main.ts` ficam sem uso no perfil `completo`, mas foram mantidos por estar fora do escopo da #10. A versão pelos commits e o `release.yml` estão prontos (#11), e o Ansible e o Terraform também (#12); falta o deploy pelo runner self-hosted (#13); depois #19 (logs), #40 (métricas) e #21 (backup).
+- Decidida no ADR-032, sem Kubernetes: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, runner self-hosted), com o Cloudflare Tunnel no lugar do certbot (ADR-034), e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
+- Imagens da api e do web e perfil `completo` prontos (#10), por enquanto só com web, api e banco. A imagem da api tem cerca de 843 MB por causa da CLI do Prisma, usada no `migrate deploy` (#82). Com o web e a api no mesmo domínio, o `WEB_URL` e o CORS do `main.ts` ficam sem uso no perfil `completo`, mas foram mantidos por estar fora do escopo da #10. A versão pelos commits (#11), o Ansible e o Terraform (#12) e o deploy pelo runner self-hosted (#13) estão prontos: homologação a cada push na `develop` e produção no merge do PR de release (AGENTS.md, "8. Implantação"). Faltam #19 (logs), #40 (métricas) e #21 (backup).
 - A imagem `docs/arquitetura/visao-geral.png` ainda mostra o cluster k3s e o Argo CD; precisa ser redesenhada no Figma e exportada de novo.
-- Servidor e domínio decididos no ADR-034 (#88): nuvem privada do @AMorlin, entrada pelo Cloudflare Tunnel sem porta aberta, em `elos.amorlin.dev`, `elos-homolog.amorlin.dev`, `elos-simulador.amorlin.dev`, `elos-simulador-homolog.amorlin.dev` e `elos-grafana.amorlin.dev`. A máquina escolhida na #12 é um container LXC só do projeto, isolado da rede interna. O playbook do Ansible (`infra/ansible/`, #12) já preparou a máquina, menos o runner, que espera o token de registro do dono; como rodar está em `docs/agentes/infra.md`. O Terraform (`infra/terraform/`, #12) descreve a borda e os dois ambientes e foi testado na máquina com imagens locais; falta o workflow de deploy (#13) aplicá-lo de verdade, com as imagens do GHCR e os secrets. Registrar o runner e os secrets do deploy exige papel de admin no repositório.
+- Servidor e domínio decididos no ADR-034 (#88): nuvem privada do @AMorlin, entrada pelo Cloudflare Tunnel sem porta aberta, em `elos.amorlin.dev`, `elos-homolog.amorlin.dev`, `elos-simulador.amorlin.dev`, `elos-simulador-homolog.amorlin.dev` e `elos-grafana.amorlin.dev`. A máquina escolhida na #12 é um container LXC só do projeto, isolado da rede interna. O playbook do Ansible (`infra/ansible/`, #12) preparou a máquina e registrou o runner; como rodar está em `docs/agentes/infra.md`. Registrar o runner e os secrets do deploy exige papel de admin no repositório.
 - Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; rota do túnel para `elos-grafana.amorlin.dev` (ADR-034); bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).
 
 ## Medicamentos
@@ -44,7 +43,7 @@ Regras deste arquivo:
 
 ## Segurança
 
-- Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal (ADR-023). Nenhum job existe ainda; entra com as issues de CI e de publicação (#13).
+- Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal (ADR-023). Só o Trivy das imagens existe (`imagens.yml`, #13); o `trivy fs`, o `trivy config` no CI e a análise semanal (`seguranca.yml`) ainda não. As imagens base de fora (nginx de borda, cloudflared, PostgreSQL) não passam pelo Trivy: entram na análise semanal.
 
 ## Cadastro
 

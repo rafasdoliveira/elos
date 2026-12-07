@@ -7,7 +7,7 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) já existem; o deploy pelo runner (#13), a observabilidade e o backup ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) e o deploy pelo runner (#13) já existem; a observabilidade, o backup e o Trivy do CI e semanal ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
 
 ## Fase 1 · Máquina local
 
@@ -23,7 +23,7 @@ As imagens são as mesmas do servidor, construídas na máquina ou baixadas do G
 
 ```mermaid
 C4Deployment
-  title Implantação do Elos no servidor (planejado)
+  title Implantação do Elos no servidor
 
   Deployment_Node(github, "GitHub", "SaaS") {
     Container(actions, "GitHub Actions", "runners do GitHub", "CI: formatação, lint, tipos, testes, e2e, build, Trivy; build e push das imagens")
@@ -101,7 +101,8 @@ Homologação tem as mesmas relações de produção; só produção tem backup.
 flowchart LR
   pr["PR para a develop"] --> ci["CI<br/>formatação, lint, tipos,<br/>testes, e2e, build<br/>Trivy fs e config"]
   ci -->|merge do dono| dev["push na develop"]
-  dev --> imgH["build, Trivy image e push<br/>imagens sha-* e develop"]
+  dev --> ciDev["CI do push"]
+  ciDev -->|verde| imgH["build, Trivy image e push<br/>imagens sha-* e develop"]
   imgH --> homolog["runner self-hosted<br/>terraform apply em homologacao<br/>espera /api/saude"]
 
   dev -->|agente: bump da versão| rel["PR chore(release): vX.Y.Z<br/>develop → main"]
@@ -115,7 +116,7 @@ flowchart LR
 | Evento                          | Workflow ou ferramenta | Onde roda          | Resultado                                                                    |
 | ------------------------------- | ---------------------- | ------------------ | ---------------------------------------------------------------------------- |
 | PR para `develop` ou `main`     | `ci.yml`               | runners do GitHub  | Verificação, com o Trivy nos Dockerfiles, no compose e no Terraform; nada é publicado |
-| Push na `develop`               | `publicar.yml`         | GitHub e runner self-hosted | Imagens `sha-*` e `develop`; `terraform apply` em homologação; espera a versão nova em `elos-homolog.amorlin.dev/api/saude` |
+| CI verde de um push na `develop` | `publicar.yml`        | GitHub e runner self-hosted | Imagens `sha-*` e `develop`; `terraform apply` em homologação; espera a versão nova em `elos-homolog.amorlin.dev/api/saude` |
 | Push na `main` (release)        | `release.yml`          | GitHub e runner self-hosted | Tag e Release `vX.Y.Z`; imagens `X.Y.Z`; `terraform apply` em produção; espera a versão nova |
 | Rollback                        | `workflow_dispatch`    | runner self-hosted | `terraform apply` com a tag anterior (ADR-010)                               |
 | Preparar ou mudar o servidor    | playbook do Ansible    | máquina de quem cuida do servidor, por SSH | Docker, runner, usuários, SSH só por chave e atualizações automáticas |
@@ -126,7 +127,7 @@ flowchart LR
 | Elemento                  | Tipo            | Tecnologia                         | Responsabilidade                                                       | Onde mora                                   |
 | ------------------------- | --------------- | ---------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------- |
 | Docker Compose            | Ambiente local  | Docker Compose                     | O sistema inteiro na máquina de cada pessoa                            | `docker-compose.yml`                        |
-| GitHub Actions            | Serviço externo | runners do GitHub                  | CI e build das imagens                                                 | `.github/workflows/` (planejado)            |
+| GitHub Actions            | Serviço externo | runners do GitHub                  | CI, build das imagens e chamada do deploy                              | `.github/workflows/`                        |
 | GitHub Container Registry | Serviço externo | ghcr.io                            | Guarda as imagens versionadas                                          | —                                           |
 | Ansible                   | Configuração    | playbook                           | Prepara o servidor: Docker, runner, usuários, SSH e atualizações                 | `infra/ansible/`                |
 | Runner self-hosted        | Agente de deploy | GitHub Actions runner             | Roda o `terraform apply`; atende só este repositório                   | `infra/ansible/`                |
@@ -139,7 +140,7 @@ flowchart LR
 | Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/` (planejado)        |
 | Backup                    | Container       | pg_dump, restic                    | Dump diário cifrado fora do servidor (ADR-017)                         | `infra/terraform/` (planejado)              |
 | SonarQube Cloud           | Serviço externo | SaaS                               | Cobertura e quality gate (ADR-016)                                     | `sonar-project.properties` (planejado)      |
-| Trivy                     | Ferramenta no CI | `aquasecurity/trivy-action`       | Dependências, segredos, Dockerfiles, compose, Terraform e imagens (ADR-023) | jobs do CI, `.trivyignore` (planejado) |
+| Trivy                     | Ferramenta no CI | `aquasecurity/trivy-action`       | Dependências, segredos, Dockerfiles, compose, Terraform e imagens (ADR-023) | `imagens.yml`; no CI e semanal, planejado |
 
 ## Relações que merecem nota
 

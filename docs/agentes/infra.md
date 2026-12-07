@@ -43,16 +43,41 @@ O runner no grupo `docker` equivale a root no servidor (ADR-010): por isso a má
 
 ## Terraform
 
-Três estados em `infra/terraform/`, aplicados pelo runner no servidor (workflow de deploy, #13). O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
+Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `infra/terraform/aplicar.sh <estado>`, chamado pelo workflow `implantar.yml`. O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
 
 | Estado | O que sobe | Variáveis |
 | --- | --- | --- |
 | `base` | rede `elos-borda`, nginx de borda (`elos-borda-nginx`) e `cloudflared` | `cloudflare_tunnel_token` (secret `CLOUDFLARE_TUNNEL_TOKEN`), obrigatório: sem ele o apply para com erro |
 | `homologacao`, `producao` | módulo `modulos/ambiente`: PostgreSQL 17 com volume, api e web | `imagem_da_api`, `imagem_do_web` e `senha_do_postgres` (secrets `HOMOLOGACAO_POSTGRES_PASSWORD` e `PRODUCAO_POSTGRES_PASSWORD`) |
 
-- Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda; os ambientes não usam o token do túnel.
+- Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda: a impressão digital (SHA-256) da pasta aplicada fica em `/srv/elos/terraform/base.aplicado`. Para forçar o apply do `base`, apague esse arquivo. Os ambientes não usam o token do túnel.
 - **Rotas do túnel** (Cloudflare Zero Trust → Tunnels → `elos` → Public Hostnames): cada domínio da tabela acima aponta para `http://elos-borda-nginx:8080`. O nginx escolhe o ambiente pelo domínio; `/api` vai para a api sem o prefixo.
 - **Banco:** um database e um usuário por serviço (`elos`, `entregas`, `simulador_entregas`), com senhas geradas pelo Terraform e guardadas só no estado. O script que os cria só roda com o volume vazio. O volume tem `prevent_destroy`.
 - **IPs da rede de borda:** `.2` é do `cloudflared` e `.3` do nginx; os containers dos ambientes pegam IP só de `.128` para cima. O nginx só aceita o `CF-Connecting-IP` vindo do `.2`.
 - Verificação local, sem tocar no servidor: `terraform -chdir=infra/terraform/<estado> init -backend=false` e `validate`; `terraform fmt -check -recursive infra/terraform`.
 - O painel do simulador (`elos-simulador*`) e o Grafana (`elos-grafana`) entram no nginx quando esses containers existirem (#19 e o simulador).
+
+## Deploy
+
+| Workflow | Quando | O que faz |
+| --- | --- | --- |
+| `publicar.yml` | CI verde de um push na `develop` (`workflow_run`) | `imagens.yml` com as tags `sha-<7 caracteres>` e `develop`; `implantar.yml` em homologação |
+| `release.yml` | push na `main` com versão nova no `package.json` | tag e Release `vX.Y.Z`; `imagens.yml` com `X.Y.Z` e `latest`; `implantar.yml` em produção |
+| `imagens.yml` | chamado pelos dois acima | build da api (com `VERSAO` = tag) e do web, Trivy (relatório no resumo do job e artefato de 30 dias; falha com HIGH ou CRITICAL corrigível ou segredo) e push em `ghcr.io/<dono>/elos-api` e `elos-web` |
+| `implantar.yml` | chamado pelos dois acima, ou à mão para o rollback | no runner (`[self-hosted, elos]`): baixa as imagens do GHCR com o `GITHUB_TOKEN`, aplica o `base` se mudou, aplica o ambiente e espera a tag em `https://<domínio>/api/saude` |
+
+- Um deploy por ambiente de cada vez (`concurrency`); o segundo espera. O `-lock-timeout` do Terraform cobre o `base`, que é dos dois.
+- O deploy recria só os containers cuja imagem mudou (api e web); o banco e o volume ficam.
+- **Rollback:** Actions → Implantar → Run workflow, com o ambiente e a tag anterior (`sha-*` ou `X.Y.Z`, nunca `latest`). As tags publicadas ficam na página do pacote, no GHCR.
+- **À mão no servidor**, como o usuário do runner, a partir de um checkout do repositório:
+
+  ```sh
+  export TF_VAR_imagem_da_api=ghcr.io/<dono>/elos-api:<tag> TF_VAR_imagem_do_web=ghcr.io/<dono>/elos-web:<tag>
+  read -rs TF_VAR_senha_do_postgres && export TF_VAR_senha_do_postgres
+  infra/terraform/aplicar.sh homologacao
+  ```
+
+- **Quando o deploy falha:**
+  - no Trivy: veja o relatório no resumo do job e corrija a imagem (AGENTS.md, "8. Implantação");
+  - no `terraform apply`: o log do passo mostra o recurso; o estado fica em `/srv/elos/terraform/`;
+  - na espera do `/api/saude`: `docker logs elos-<ambiente>-api` no servidor. A api roda o `prisma migrate deploy` antes de subir; se a migration falha, ela não sobe.
