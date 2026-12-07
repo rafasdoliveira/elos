@@ -71,14 +71,20 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                         | O que é                                                        |
 | ------------------------------- | -------------------------------------------------------------- |
 | `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
-| `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api          |
-| `src/main.tsx`, `src/App.tsx`   | Entrada e página inicial                                       |
-| `src/compartilhado/api.ts`      | `buscar`: chamada à api em `/api`, validada pelo schema do contrato; `ErroDaApi` com o trace id |
-| `src/modulos/saude/`            | `SituacaoDaApi`: mostra se a api e o banco estão no ar         |
-| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`), gerados pelo CLI  |
+| `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
+| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
+| `src/rotas.tsx`                 | Junta as rotas dos módulos sob o `Layout`, com o "não encontrado" (`*`) e a página de erro |
+| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar` e `enviar`, validados pelo schema do contrato; `ErroDaApi` com o trace id |
+| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado` e `ErroNaPagina` (com o "Código para o suporte") |
+| `src/modulos/saude/`            | `PaginaInicial` e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
+| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`, `form`, `input`, `label`), gerados pelo CLI |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
 | `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
-| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom e limpeza)                   |
+| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza e api falsa restaurada) |
+| `src/testes/renderizar.tsx`     | `renderizar` e `renderizarRotas`: renderizam com router de memória e `QueryClient` sem nova tentativa |
+| `src/testes/api-falsa.ts`       | `responder` e `falharSemResposta`: trocam o adaptador do Axios nos testes |
+| `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
 | `components.json`               | Configuração do CLI do shadcn/ui                               |
 
 ### `packages/contratos`

@@ -11,6 +11,20 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // As bibliotecas mudam bem menos que o código do app: em arquivos à parte, o navegador as
+        // mantém no cache entre as versões, e nenhum arquivo passa do limite de 500 kB do Vite
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'bibliotecas', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     // A api responde sem o prefixo /api, como atrás do nginx da borda (ADR-010)
     proxy: {

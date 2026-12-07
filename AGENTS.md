@@ -28,6 +28,7 @@ Decisão e alternativas no ADR-009.
 - **Linguagem:** TypeScript 6 (`~6.0.3`) em modo `strict`, ESM em todos os pacotes. O TypeScript 7 fica de fora até o Nest CLI suportá-lo
 - **Runtime e pacotes:** Node.js 24 (`.nvmrc`; mínimo 22), pnpm 11 com workspaces (`packageManager` no `package.json` da raiz). Nunca `npm` nem `yarn`
 - **Web (`apps/web`):** React 19, Vite 8, Tailwind CSS 4 (plugin `@tailwindcss/vite`, sem `tailwind.config`), shadcn/ui (estilo new-york, Radix, ícones `lucide-react`)
+- **Rotas, dados e formulários no web:** React Router 7 no modo data, Axios, TanStack Query 5 e react-hook-form com `@hookform/resolvers/zod` (ADR-013). O React Router 8 fica de fora: o ADR-013 fixa a versão 7
 - **API (`apps/api`):** NestJS 12 sobre Express, `@nestjs/config` para variáveis de ambiente
 - **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
 - **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
@@ -37,7 +38,6 @@ Decisão e alternativas no ADR-009.
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
-- **Web:** React Router 7 (modo data), Axios, TanStack Query, react-hook-form com `@hookform/resolvers/zod` (ADR-013)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
 - **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor (ADR-014)
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
@@ -60,8 +60,10 @@ apps/
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
   simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com painel do operador (ADR-022; planejado)
   web/                    React + Vite
-    src/modulos/<modulo>/ telas, componentes e chamadas à api de um assunto (api.ts)
-    src/compartilhado/    código usado por vários módulos (cliente HTTP)
+    src/rotas.tsx         junta as rotas dos módulos, com as páginas de "não encontrado" e de erro
+    src/modulos/<modulo>/ telas e componentes de um assunto, com rotas.tsx, api.ts (chamadas à api) e consultas.ts (hooks do TanStack Query)
+    src/compartilhado/    código usado por vários módulos (cliente HTTP, QueryClient, layout e páginas de erro)
+    src/testes/           configuração e helpers dos testes (renderizar, api-falsa)
     src/components/ui/    componentes do shadcn/ui, gerados pelo CLI
     src/lib/utils.ts      utilitário cn do shadcn/ui
 packages/
@@ -139,9 +141,9 @@ Valem para qualquer stack:
 
 - **Onde:** ao lado do código, `*.spec.ts` na api, `*.test.ts(x)` no web e nos contratos; e2e da api em `apps/api/test/*.e2e-spec.ts`
 - **Api:** service testado direto, com o `PrismaService` falso (objeto com `vi.fn()` só nos métodos usados); rota testada no e2e, com o banco real do `pnpm banco` (ou o do CI)
-- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), com o `fetch` falso (`vi.stubGlobal`); nada de testar estado interno
+- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), renderizado com o router e o `QueryClient` pelo `renderizar` (ou `renderizarRotas`) de `src/testes/renderizar.tsx`, e com a api falsa de `src/testes/api-falsa.ts` (`responder`, que troca o adaptador do Axios); nada de testar estado interno. O molde de formulário está em `src/testes/formulario.test.tsx`
 - **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
-- **Mock:** só a fronteira (banco, `fetch`, relógio); nunca funções do próprio módulo
+- **Mock:** só a fronteira (banco, rede, relógio): na api, o `fetch` e o `PrismaService`; no web, o adaptador do Axios (`src/testes/api-falsa.ts`); nunca funções do próprio módulo
 - Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web
 - **Cobertura (ADR-016):** mínimo de 80% de linhas e branches no que é principal: contratos, services, guards, pipes e funções de `compartilhado/` na api; `api.ts`, `consultas.ts`, hooks e funções no web. Componentes de interface ficam fora da meta e ganham teste quando tiverem regra. Comece os testes pelo principal; interface por último
 - **Qualidade:** o quality gate do SonarQube Cloud (código novo) precisa passar no PR
