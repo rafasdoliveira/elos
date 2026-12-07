@@ -6,7 +6,7 @@ export default function App() {
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Prato Cheio</CardTitle>
+          <CardTitle className="text-2xl">Elos</CardTitle>
           <CardDescription>
             Doações de estabelecimentos para instituições sociais, nas frentes de alimentação, saúde
             e assistência social.

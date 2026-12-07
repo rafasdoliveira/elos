@@ -7,15 +7,15 @@ services:
   banco:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-prato_cheio}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prato_cheio}
-      POSTGRES_DB: ${POSTGRES_DB:-prato_cheio}
+      POSTGRES_USER: ${POSTGRES_USER:-elos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-elos}
+      POSTGRES_DB: ${POSTGRES_DB:-elos}
     ports:
       - '5432:5432'
     volumes:
       - dados-do-banco:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-prato_cheio}']
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-elos}']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -27,9 +27,9 @@ services:
       dockerfile: apps/api/Dockerfile
       args:
         VERSAO: ${VERSAO:-local}
-    image: prato-cheio-api:local
+    image: elos-api:local
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-prato_cheio}:${POSTGRES_PASSWORD:-prato_cheio}@banco:5432/${POSTGRES_DB:-prato_cheio}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/${POSTGRES_DB:-elos}
       PORT: 3000
       AMBIENTE: local
     depends_on:
@@ -57,7 +57,7 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    image: prato-cheio-web:local
+    image: elos-web:local
     read_only: true
     tmpfs:
       - /tmp

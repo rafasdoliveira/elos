@@ -23,7 +23,7 @@ As imagens são as mesmas do servidor, construídas na máquina ou baixadas do G
 
 ```mermaid
 C4Deployment
-  title Implantação do Prato Cheio no servidor (planejado)
+  title Implantação do Elos no servidor (planejado)
 
   Deployment_Node(github, "GitHub", "SaaS") {
     Container(actions, "GitHub Actions", "runners do GitHub", "CI: formatação, lint, tipos, testes, e2e, build, Trivy; build e push das imagens")

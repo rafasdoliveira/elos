@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config'
-import { respostaDaSaude } from '@prato-cheio/contratos'
+import { respostaDaSaude } from '@elos/contratos'
 
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import { SaudeService } from './saude.service.js'
