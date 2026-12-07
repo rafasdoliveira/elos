@@ -110,3 +110,28 @@ jobs:
 
       - name: Imagem do web
         run: docker build -f apps/web/Dockerfile -t elos-web:ci .
+
+  infra:
+    name: Ansible
+    # O Terraform entra aqui com os estados (#12); o playbook só é verificado, nunca executado
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/ansible
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Instalar o Ansible
+        run: pip install ansible-core==2.22.1 ansible-lint==26.11.1
+
+      - name: Sintaxe do playbook
+        run: ansible-playbook --syntax-check -i inventario.exemplo.yml servidor.yml
+
+      - name: Lint do playbook
+        run: ansible-lint servidor.yml

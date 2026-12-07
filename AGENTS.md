@@ -43,7 +43,7 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
-- **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx e certbot na borda e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`)
+- **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx na borda atrás do Cloudflare Tunnel (ADR-034) e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`, como rodar em `docs/agentes/infra.md`)
 - **Segurança:** Trivy no CI, nas imagens e numa análise semanal; exceções em `.trivyignore` com motivo e data de revisão (ADR-023)
 
 ## Estrutura
@@ -306,6 +306,7 @@ Leia a referência antes de mexer no assunto dela. Elas fazem parte das regras d
 | `docs/agentes/estado-atual.md`                                | Antes de começar qualquer tarefa: o que está em transição, pendente ou diferente do combinado    |
 | `docs/agentes/mapa-do-codigo.md`                              | Para achar onde cada coisa mora; atualize ao criar, mover ou remover arquivos                    |
 | `docs/agentes/ferramentas.md`                                 | Ao configurar uma ferramenta de IA ou mudar uma permissão                                        |
+| `docs/agentes/infra.md`                                       | Ao preparar o servidor, rodar o Ansible ou mexer em domínios e Terraform                         |
 | `.agents/skills/iniciar-projeto/SKILL.md`                     | Skill: preencher os trechos PREENCHER deste arquivo a partir do código                           |
 | `.agents/skills/implementar-mudanca/SKILL.md`                 | Skill: qualquer alteração de código (fluxo do começo ao fim)                                     |
 | `.agents/skills/escrever-historia/SKILL.md`                   | Skill: escrever uma história de usuário (HU) e pô-la no quadro, antes da spec                    |
