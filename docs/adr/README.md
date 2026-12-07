@@ -40,4 +40,5 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [030](ADR-030-aceite-de-adrs-e-specs-pela-equipe.md) | Aceitar ADRs e aprovar specs por um membro da equipe que não seja o autor | aceita; regra do autor substituída pelo ADR-031 |
 | [031](ADR-031-aceite-independente-de-adrs-e-specs.md) | Deixar qualquer membro da equipe aceitar ADRs e aprovar specs, inclusive o autor | aceita |
 | [032](ADR-032-implantacao-com-docker-compose-local-e-deploy-do-adr-010.md) | Implantar sem Kubernetes: Docker Compose na máquina local e, no servidor, o deploy do ADR-010 | aceita |
-| [033](ADR-033-nuvem-privada-com-cloudflare-tunnel.md) | Implantar na nuvem privada de um integrante da equipe, com entrada pelo Cloudflare Tunnel | proposta |
+| [033](ADR-033-renomear-o-projeto-para-elos.md) | Renomear o projeto de Prato Cheio para Elos | proposta |
+| [034](ADR-034-nuvem-privada-com-cloudflare-tunnel.md) | Implantar na nuvem privada de um integrante da equipe, com entrada pelo Cloudflare Tunnel | proposta |

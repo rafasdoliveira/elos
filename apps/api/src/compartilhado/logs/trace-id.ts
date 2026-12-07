@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { traceId as formatoDoTraceId } from '@prato-cheio/contratos'
+import { traceId as formatoDoTraceId } from '@elos/contratos'
 
 export const HEADER_DO_TRACE_ID = 'X-Trace-Id'
 

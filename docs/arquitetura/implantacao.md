@@ -3,11 +3,11 @@
 - **Nível:** diagrama complementar de implantação (C4 deployment)
 - **Escopo:** o sistema inteiro, na máquina local e nos dois ambientes do servidor
 - **Atualizado em:** 2026-12-07
-- **Relacionados:** ADR-010, ADR-011, ADR-014, ADR-016, ADR-017, ADR-022, ADR-023, ADR-024, ADR-032, ADR-033, [C2 · Containers](c2-containers.md), [visão geral](visao-geral.png)
+- **Relacionados:** ADR-010, ADR-011, ADR-014, ADR-016, ADR-017, ADR-022, ADR-023, ADR-024, ADR-032, ADR-034, [C2 · Containers](c2-containers.md), [visão geral](visao-geral.png)
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Fora as imagens da api e do web e o perfil `completo` (#10), tudo aqui ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-033).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. Fora as imagens da api e do web e o perfil `completo` (#10), tudo aqui ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
 
 ## Fase 1 · Máquina local
 
@@ -23,7 +23,7 @@ As imagens são as mesmas do servidor, construídas na máquina ou baixadas do G
 
 ```mermaid
 C4Deployment
-  title Implantação do Prato Cheio no servidor (planejado)
+  title Implantação do Elos no servidor (planejado)
 
   Deployment_Node(github, "GitHub", "SaaS") {
     Container(actions, "GitHub Actions", "runners do GitHub", "CI: formatação, lint, tipos, testes, e2e, build, Trivy; build e push das imagens")
@@ -131,7 +131,7 @@ flowchart LR
 | Ansible                   | Configuração    | playbook                           | Prepara o servidor: Docker, runner, firewall, usuários                 | `infra/ansible/` (planejado)                |
 | Runner self-hosted        | Agente de deploy | GitHub Actions runner             | Roda o `terraform apply`; atende só este repositório                   | `infra/ansible/` (planejado)                |
 | Terraform                 | Infraestrutura como código | provider Docker         | Containers, redes e volumes de cada ambiente e da observabilidade      | `infra/terraform/` (planejado)              |
-| Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-033)                        | `infra/terraform/` (planejado)              |
+| Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-034)                        | `infra/terraform/` (planejado)              |
 | nginx de borda            | Borda           | nginx                              | Rotas por domínio e caminho, trace id e IP real pelo `CF-Connecting-IP` | `infra/terraform/` (planejado)             |
 | Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (planejado)              |
 | PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/` (planejado)              |
@@ -143,7 +143,7 @@ flowchart LR
 
 ## Relações que merecem nota
 
-- Nenhuma porta fica aberta para a internet: o `cloudflared` abre a conexão de saída com a Cloudflare (ADR-033); o SSH aceita só chave, para quem administra o servidor, e só pela rede interna da nuvem privada. O GitHub não acessa o servidor: o runner self-hosted é quem busca os jobs (ADR-010).
+- Nenhuma porta fica aberta para a internet: o `cloudflared` abre a conexão de saída com a Cloudflare (ADR-034); o SSH aceita só chave, para quem administra o servidor, e só pela rede interna da nuvem privada. O GitHub não acessa o servidor: o runner self-hosted é quem busca os jobs (ADR-010).
 - Cada ambiente tem a sua rede Docker; o banco não é exposto fora dela, e cada serviço só tem usuário no seu database.
 - O serviço de entregas não passa pelo nginx: só a api o chama. Ele fala com o simulador pela rede do ambiente, nas duas direções; do simulador, só o painel passa pelo nginx, com login (ADR-022).
 - Imagem reprovada pelo Trivy (CRITICAL ou HIGH com correção) não é publicada, então não há o que implantar (ADR-023).

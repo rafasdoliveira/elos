@@ -27,5 +27,5 @@ dist/
 coverage/
 *.tsbuildinfo
 .vite/
-# Cliente do Prisma, gerado por "pnpm --filter @prato-cheio/api prisma:gerar"
+# Cliente do Prisma, gerado por "pnpm --filter @elos/api prisma:gerar"
 apps/api/src/generated/

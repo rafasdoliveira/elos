@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common'
-import type { RespostaDaSaude } from '@prato-cheio/contratos'
+import type { RespostaDaSaude } from '@elos/contratos'
 
 import { SaudeService } from './saude.service.js'
 
