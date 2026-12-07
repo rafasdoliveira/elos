@@ -186,4 +186,21 @@ describe('Limite de tentativas do cadastro (e2e)', () => {
     expect(resposta.status).toBe(429)
     expect(resposta.body.mensagem).toBe('Muitas tentativas. Tente de novo em alguns minutos.')
   })
+
+  it('CA-19 · responde 429 à 11.ª consulta de CNPJ do mesmo IP no mesmo minuto, sem chamar a BrasilAPI', async () => {
+    // Arrange
+    const fetchFalso = vi.fn().mockResolvedValue(respostaDaBrasilApi('ATIVA'))
+    vi.stubGlobal('fetch', fetchFalso)
+    for (let i = 0; i < 10; i++) {
+      await request(app.getHttpServer()).get('/cnpj/99000001000101')
+    }
+    fetchFalso.mockClear()
+
+    // Act
+    const resposta = await request(app.getHttpServer()).get('/cnpj/99000001000101')
+
+    // Assert
+    expect(resposta.status).toBe(429)
+    expect(fetchFalso).not.toHaveBeenCalled()
+  })
 })
