@@ -53,9 +53,31 @@ decision = "deny"
 priority = 900
 denyMessage = "Arquivos .env, chaves e logs/ não podem ser lidos nem alterados."
 
+# Estado e variáveis do Terraform, senha do Ansible e chaves SSH (#41)
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '(^|\s)(cat|head|tail|less|more|grep|rg|sed|awk|strings|xxd|base64|bat)\s(.*\s)?(\S*\.tfstate(\.\S*)?|\S*\.tfvars(\.json)?|\S*\.vault_pass\S*|\S*vault-pass\S*|\S*\.ssh/id_[a-z0-9]+)(\s|$)'
+decision = "deny"
+priority = 900
+denyMessage = "Estado do Terraform, tfvars, senha do Ansible e chaves SSH não podem ser lidos."
+
+[[rule]]
+toolName = ["read_file", "read_many_files", "grep_search", "write_file", "replace"]
+argsPattern = '"[^"]*(\.tfstate|\.tfvars|\.vault_pass|vault-pass|\.ssh/)[^"]*"'
+decision = "deny"
+priority = 900
+denyMessage = "Estado do Terraform, tfvars, senha do Ansible e ~/.ssh não podem ser lidos nem alterados."
+
 # =====================================================================
 # ASK
 # =====================================================================
+
+# O servidor só muda pelo deploy (#13) (#41)
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^(terraform\s+(-chdir=\S+\s+)?(apply|destroy|import)\b|ansible\s|ansible-playbook\s(?!--syntax-check)|ssh\s|scp\s)'
+decision = "ask_user"
+priority = 500
 
 [[rule]]
 toolName = "run_shell_command"
@@ -93,6 +115,13 @@ toolName = "run_shell_command"
 commandRegex = '^(pnpm\s+(--filter\s+\S+\s+)?(install|add|remove|update|dlx|approve-builds|prisma:migrar)\b|docker\s+compose\s+down\b)'
 decision = "ask_user"
 priority = 500
+
+# Verificação de Terraform e Ansible (#41)
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^(terraform\s+(-chdir=\S+\s+)?(fmt|validate|plan|init\s+-backend=false)\b|ansible-playbook\s+--syntax-check\b|ansible-lint\b|ansible-inventory\s+(-i\s+\S+\s+)?--list\b)'
+decision = "allow"
+priority = 100
 
 [[rule]]
 toolName = "run_shell_command"

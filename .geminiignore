@@ -10,3 +10,9 @@
 *.pem
 *.key
 /logs/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.vault_pass*
+*vault-pass*
