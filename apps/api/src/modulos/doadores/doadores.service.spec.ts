@@ -47,7 +47,7 @@ function montar(consulta: ResultadoDaConsulta = ATIVO) {
   const consultaDeCnpj = { consultar: vi.fn().mockResolvedValue(consulta) }
   const email = { enviar: vi.fn().mockResolvedValue(undefined) }
   const registro = { registrar: vi.fn() }
-  const logger = { error: vi.fn(), info: vi.fn() }
+  const logger = { error: vi.fn(), info: vi.fn(), setContext: vi.fn() }
   const config = { get: vi.fn().mockReturnValue('http://localhost:5173') }
   const service = new DoadoresService(
     prisma as unknown as PrismaService,

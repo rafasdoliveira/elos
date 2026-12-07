@@ -13,7 +13,7 @@ import type {
   RespostaDoCadastroDeDoador,
 } from '@prato-cheio/contratos'
 import { argon2id, hash } from 'argon2'
-import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
+import { PinoLogger } from 'nestjs-pino'
 
 import {
   ConsultaDeCnpj,
@@ -58,8 +58,12 @@ export class DoadoresService {
     private readonly email: EnvioDeEmail,
     private readonly registro: RegistroDeAcoes,
     private readonly config: ConfigService,
-    @InjectPinoLogger(DoadoresService.name) private readonly logger: PinoLogger,
-  ) {}
+    // PinoLogger direto, sem @InjectPinoLogger: o decorator só vale para as classes carregadas antes
+    // do LoggerModule.forRoot, e este módulo carrega depois
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(DoadoresService.name)
+  }
 
   async consultarCnpj(cnpj: string): Promise<RespostaDaConsultaDoCnpj> {
     if (await this.prisma.doador.findUnique({ where: { cnpj } })) {

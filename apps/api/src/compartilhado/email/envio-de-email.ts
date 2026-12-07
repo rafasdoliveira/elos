@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
+import { PinoLogger } from 'nestjs-pino'
 
 export interface MensagemDeEmail {
   para: string
@@ -17,8 +17,10 @@ export abstract class EnvioDeEmail {
 // PENDENTE: envio pelo Resend em homologação e produção (#20)
 @Injectable()
 export class EmailNoLog extends EnvioDeEmail {
-  constructor(@InjectPinoLogger('email') private readonly logger: PinoLogger) {
+  // PinoLogger direto, como no DoadoresService: não depende da ordem de carga dos módulos
+  constructor(private readonly logger: PinoLogger) {
     super()
+    this.logger.setContext('email')
   }
 
   enviar({ assunto, texto }: MensagemDeEmail): Promise<void> {
