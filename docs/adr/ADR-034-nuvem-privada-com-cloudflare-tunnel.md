@@ -1,10 +1,10 @@
 # ADR-034 · Implantar na nuvem privada de um integrante da equipe, com entrada pelo Cloudflare Tunnel
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-07
 - **Decisores:** equipe (ADR-031)
 - **Proposta por:** @AMorlin
-- **Aceita por:** —
+- **Aceita por:** @AMorlin, 2026-12-07
 - **Relacionadas:** #88, ADR-010, ADR-014, ADR-017, ADR-022, ADR-032
 
 ## Contexto
