@@ -206,6 +206,8 @@
         creates: '{{ runner_pasta }}/.runner'
       become: true
       become_user: '{{ runner_usuario }}'
+      # su, não sudo: a imagem mínima do Debian não traz o sudo, e o root troca de usuário sem senha
+      become_method: ansible.builtin.su
       no_log: true
 
     - name: Instalar o serviço do runner
