@@ -3,13 +3,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 
+import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
-import { CampoDeTexto } from './CampoDeTexto'
+import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useReenviarConfirmacao } from './consultas'
-import { Aviso, Recusa } from './Moldura'
-import { mensagemDoErro } from './sessao'
+import { Aviso, Recusa } from '@/compartilhado/paginas/Moldura'
 
 export const MENSAGEM_DO_REENVIO =
   'Se este e-mail tiver um cadastro esperando confirmação, enviamos um novo link. Ele vale por 24 horas.'

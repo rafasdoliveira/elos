@@ -4,13 +4,14 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
+import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
-import { CampoDeTexto } from './CampoDeTexto'
+import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useDefinirNovaSenha } from './consultas'
-import { Moldura, Recusa } from './Moldura'
-import { mensagemDoErro, type EstadoDoEntrar } from './sessao'
+import { Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
+import { type EstadoDoEntrar } from './sessao'
 
 // A confirmação só existe na tela: a api recebe a senha uma vez, com a regra do contrato
 const formularioDeNovaSenha = novaSenha

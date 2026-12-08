@@ -1,8 +1,6 @@
 import type { Perfil } from '@elos/contratos'
 import type { QueryClient } from '@tanstack/react-query'
 
-import { ErroDaApi } from '@/compartilhado/api'
-
 const PAINEIS: Record<Perfil, string> = {
   empresa: '/doador',
   instituicao: '/instituicao',
@@ -33,10 +31,4 @@ export function quandoASessaoTerminar(roteador: Roteador, cliente: QueryClient):
       state: { aviso: AVISO_DE_SESSAO_TERMINADA },
     })
   }
-}
-
-// A mensagem da api já vem escrita para quem usa; o resto vira uma mensagem genérica
-export function mensagemDoErro(erro: unknown): string {
-  if (erro instanceof ErroDaApi) return erro.message
-  return 'Não foi possível concluir agora. Tente de novo em alguns minutos.'
 }

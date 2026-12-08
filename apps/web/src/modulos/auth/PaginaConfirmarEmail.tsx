@@ -4,8 +4,8 @@ import { Link, useSearchParams } from 'react-router'
 
 import { useConfirmarEmail } from './consultas'
 import { FormularioDeReenvio } from './FormularioDeReenvio'
-import { Carregando, Moldura, Recusa } from './Moldura'
-import { mensagemDoErro } from './sessao'
+import { mensagemDoErro } from '@/compartilhado/api'
+import { Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
 
 const LINK_INVALIDO = 'Este link expirou ou já foi usado.'
 
