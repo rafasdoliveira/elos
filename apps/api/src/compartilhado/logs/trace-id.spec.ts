@@ -29,11 +29,12 @@ describe('lerOuGerarTraceId', () => {
 
   it('troca o valor recebido fora do formato, para nada estranho entrar nos logs', () => {
     // Act
-    const traceId = lerOuGerarTraceId('abc\n{"nivel":"error"}')
+    // "xyz" tem letras fora do hexadecimal: um id gerado nunca o contém, e o teste não depende do sorteio
+    const traceId = lerOuGerarTraceId('xyz\n{"nivel":"error"}')
 
     // Assert
     expect(traceId).toMatch(FORMATO_DO_TRACE_ID)
-    expect(traceId).not.toContain('abc')
+    expect(traceId).not.toContain('xyz')
   })
 
   it('troca o trace id só de zeros, que o W3C considera inválido', () => {
