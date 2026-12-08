@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #47
-- **Issue:** —
+- **Issue:** #124
 - **Tipo:** feat
 - **Área:** api e web, módulo `cadastros` (novo), que lê as contas e os doadores do `schema.prisma` (SPEC-001); e-mail pela `EnvioDeEmail` de `compartilhado/`; painel do admin no web (SPEC-002)
 - **Origem:** HU #47 e protótipo (#42), telas 4.1 e 4.4, e o ajuste D16 (tela 1.8)
