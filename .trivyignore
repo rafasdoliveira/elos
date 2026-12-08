@@ -1,0 +1,9 @@
+# Exceções do Trivy (ADR-023), lidas pelo Trivy no CI, nas imagens e na análise semanal.
+#
+# Uma por linha, sempre com o motivo e a data de revisão na mesma linha:
+#   <identificador> # <motivo>; rever em AAAA-MM-DD
+# Exemplo: CVE-2026-0001 # sem caminho de exploração na api; rever em 2027-03-01
+#
+# O formato e a data são conferidos no CI (node scripts/trivy.mjs validar). Exceção vencida faz o
+# CI falhar: reveja (nova data, com o motivo atualizado) ou retire. Antes de criar uma, tente a
+# correção: atualizar a imagem base ou forçar a versão no overrides do pnpm-workspace.yaml.

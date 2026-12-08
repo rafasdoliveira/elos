@@ -61,24 +61,37 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Falha com CRITICAL ou HIGH que já tenha correção, ou com segredo na imagem (ADR-023)
-      - name: Trivy (portão)
+      # Falha com CRITICAL ou HIGH que já tenha correção (ADR-023)
+      - name: Trivy das dependências (portão)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGEM }}:${{ inputs.tag }}
-          scanners: vuln,secret
+          scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
           format: json
-          output: trivy-${{ matrix.app }}.json
+          output: trivy-${{ matrix.app }}-dependencias.json
+          skip-setup-trivy: true
+
+      # Qualquer segredo na imagem falha, de qualquer severidade (várias regras são MEDIUM)
+      - name: Trivy dos segredos (portão)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEM }}:${{ inputs.tag }}
+          scanners: secret
+          exit-code: '1'
+          format: json
+          output: trivy-${{ matrix.app }}-segredos.json
+          skip-setup-trivy: true
 
       - name: Guardar o relatório
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: trivy-${{ matrix.app }}-${{ inputs.tag }}
-          path: trivy-${{ matrix.app }}.*
+          path: trivy-${{ matrix.app }}*
           retention-days: 30
           if-no-files-found: ignore
 

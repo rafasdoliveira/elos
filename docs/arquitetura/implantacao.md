@@ -7,7 +7,7 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) o deploy pelo runner (#13) e os logs no Loki e no Grafana (#19) já existem; as métricas no Prometheus, o backup e o Trivy do CI e semanal ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) e o deploy pelo runner (#13) já existem; o Trivy no CI, nas imagens e na análise semanal (#29) e os logs no Loki e no Grafana (#19) também; as métricas no Prometheus e o backup ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
 
 ## Fase 1 · Máquina local
 
@@ -115,7 +115,7 @@ flowchart LR
 
 | Evento                          | Workflow ou ferramenta | Onde roda          | Resultado                                                                    |
 | ------------------------------- | ---------------------- | ------------------ | ---------------------------------------------------------------------------- |
-| PR para `develop` ou `main`     | `ci.yml`               | runners do GitHub  | Verificação, com o Trivy nos Dockerfiles, no compose e no Terraform; nada é publicado |
+| PR para `develop` ou `main`     | `ci.yml`               | runners do GitHub  | Verificação, com o Trivy nas dependências, nos segredos, nos Dockerfiles e no Terraform; nada é publicado |
 | CI verde de um push na `develop` | `publicar.yml`        | GitHub e runner self-hosted | Imagens `sha-*` e `develop`; `terraform apply` em homologação; espera a versão nova em `elos-homolog.amorlin.dev/api/saude` |
 | Push na `main` (release)        | `release.yml`          | GitHub e runner self-hosted | Tag e Release `vX.Y.Z`; imagens `X.Y.Z`; `terraform apply` em produção; espera a versão nova |
 | Rollback                        | `workflow_dispatch`    | runner self-hosted | `terraform apply` com a tag anterior (ADR-010)                               |
@@ -140,7 +140,7 @@ flowchart LR
 | Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/` (planejado)        |
 | Backup                    | Container       | pg_dump, restic                    | Dump diário cifrado fora do servidor (ADR-017)                         | `infra/terraform/` (planejado)              |
 | SonarQube Cloud           | Serviço externo | SaaS                               | Cobertura e quality gate (ADR-016)                                     | `sonar-project.properties` (planejado)      |
-| Trivy                     | Ferramenta no CI | `aquasecurity/trivy-action`       | Dependências, segredos, Dockerfiles, compose, Terraform e imagens (ADR-023) | `imagens.yml`; no CI e semanal, planejado |
+| Trivy                     | Ferramenta no CI | `aquasecurity/trivy-action`       | Dependências, segredos, Dockerfiles, Terraform e imagens (ADR-023); o compose fica de fora, porque o Trivy não tem suporte ao formato | `ci.yml`, `imagens.yml` e `seguranca.yml` |
 
 ## Relações que merecem nota
 

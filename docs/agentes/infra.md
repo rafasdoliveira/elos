@@ -76,6 +76,7 @@ Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabil
 | `publicar.yml` | CI verde de um push na `develop` (`workflow_run`) | `imagens.yml` com as tags `sha-<7 caracteres>` e `develop`; `implantar.yml` em homologação |
 | `release.yml` | push na `main` com versão nova no `package.json` | tag e Release `vX.Y.Z`; `imagens.yml` com `X.Y.Z` e `latest`; `implantar.yml` em produção |
 | `imagens.yml` | chamado pelos dois acima | build da api (com `VERSAO` = tag) e do web, Trivy (relatório no resumo do job e artefato de 30 dias; falha com HIGH ou CRITICAL corrigível ou segredo) e push em `ghcr.io/<dono>/elos-api` e `elos-web` |
+| `seguranca.yml` | toda segunda-feira, 6h em Fortaleza, ou à mão | Trivy nas imagens `elos-*` de `develop` e `latest` e nas de fora (nginx, cloudflared, PostgreSQL); falha nova abre a issue `fix: vulnerabilidades na imagem <imagem>` com a label `seguranca`, ou comenta na que já estiver aberta |
 | `implantar.yml` | chamado pelos dois acima, ou à mão para o rollback | no runner (`[self-hosted, elos]`): baixa as imagens do GHCR com o `GITHUB_TOKEN`, aplica o `base` se mudou, aplica o ambiente e espera a tag em `https://<domínio>/api/saude` |
 
 - Um deploy por ambiente de cada vez (`concurrency`); o segundo espera. O `-lock-timeout` do Terraform cobre o `base`, que é dos dois.
