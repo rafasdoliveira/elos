@@ -123,6 +123,10 @@ resource "docker_container" "api" {
     "AMBIENTE=${var.nome}",
     "WEB_URL=https://${var.dominio}",
     "JWT_SEGREDO=${random_password.jwt.result}",
+    "RESEND_CHAVE=${var.chave_do_resend}",
+    "EMAIL_REMETENTE=${var.remetente_dos_emails}",
+    # A api só lê a lista em homologação; em produção, o e-mail vai para quem se cadastrou
+    "EMAIL_DESTINOS_PERMITIDOS=${var.nome == "homologacao" ? var.destinos_permitidos : ""}",
   ]
 
   networks_advanced {
