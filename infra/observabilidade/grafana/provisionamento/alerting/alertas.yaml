@@ -1,0 +1,131 @@
+# Alertas pelos logs (ADR-014). O de backup sem sucesso há mais de 26 horas entra com o backup (#21).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Elos
+    folder: Elos
+    interval: 1m
+    rules:
+      # Mais de 5% de 5xx em 5 minutos, com pelo menos 5 erros (poucas requisições não disparam)
+      - uid: elos-5xx
+        title: Taxa de erros 5xx alta
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+        annotations:
+          summary: 'Mais de 5% das requisições de {{ $labels.ambiente }} terminaram em 5xx nos últimos 5 minutos'
+          description: 'Veja o painel "Elos · ambiente" e os erros da api; o traceId de cada linha leva à requisição.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              expr: 'sum by (ambiente) (count_over_time({servico="borda", ambiente=~"producao|homologacao"} | json | __error__="" | status >= 500 [5m]))'
+              queryType: instant
+          - refId: B
+            datasourceUid: loki
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: B
+              expr: 'sum by (ambiente) (count_over_time({servico="borda", ambiente=~"producao|homologacao"} [5m]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: '$A >= 5 && $A / $B > 0.05'
+
+      # O healthcheck do Docker chama /saude a cada 10 s; sem nenhuma linha em 5 minutos, a api caiu.
+      # Uma regra por ambiente: com a api fora, a série some, e só o "sem dados" de cada uma dispara
+      - uid: elos-api-sem-resposta-producao
+        title: Api de producao sem responder ao healthcheck
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: producao
+        annotations:
+          summary: 'A api de producao não respondeu ao /saude nos últimos 5 minutos'
+          description: 'Veja o container no servidor (docker ps, docker logs); as migrations aparecem no começo do log.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="api", ambiente="producao"} | json | __error__="" | rota="/saude" [5m]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      - uid: elos-api-sem-resposta-homologacao
+        title: Api de homologacao sem responder ao healthcheck
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: homologacao
+        annotations:
+          summary: 'A api de homologacao não respondeu ao /saude nos últimos 5 minutos'
+          description: 'Veja o container no servidor (docker ps, docker logs); as migrations aparecem no começo do log.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="api", ambiente="homologacao"} | json | __error__="" | rota="/saude" [5m]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      # A api registra "saude.banco-indisponivel" quando o /saude não consegue falar com o banco
+      - uid: elos-banco-indisponivel
+        title: Banco indisponível para a api
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+        annotations:
+          summary: 'A api de {{ $labels.ambiente }} não consegue falar com o banco'
+          description: 'O /saude responde banco "indisponivel"; veja o container do banco do ambiente.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              expr: 'sum by (ambiente) (count_over_time({servico="api", ambiente=~"producao|homologacao"} |= "saude.banco-indisponivel" [5m]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }

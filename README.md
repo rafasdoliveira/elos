@@ -41,7 +41,7 @@ O que está pendente ou em transição fica em [`docs/agentes/estado-atual.md`](
 | Testes      | Vitest, Testing Library, supertest                                 |
 | Qualidade   | oxlint, Prettier, SonarQube Cloud e Trivy (planejados)             |
 | Implantação | Docker Compose na máquina local; no servidor, Terraform, Ansible e nginx (ADR-032, planejado) |
-| Observabilidade | logs com trace id no Loki e métricas no Prometheus, com o Grafana (ADR-014, ADR-024, planejados) |
+| Observabilidade | logs com trace id no Loki, com o Grafana (ADR-014); métricas no Prometheus (ADR-024, planejadas) |
 
 TypeScript em tudo, num monorepo pnpm. Os motivos de cada escolha estão nos [ADRs](docs/adr/README.md).
 
