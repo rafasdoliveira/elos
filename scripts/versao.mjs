@@ -77,16 +77,22 @@ function git(...argumentos) {
   return execFileSync('git', argumentos, { encoding: 'utf8' }).trim()
 }
 
+// A maior tag vX.Y.Z pela versão, e não pela ordem do texto (v0.10.0 vem depois de v0.9.0)
+export function maiorTag(tags) {
+  const versoes = tags.filter((tag) => SEMVER.test(tag.slice(1)) && tag.startsWith('v'))
+  if (versoes.length === 0) return null
+  return versoes.reduce((maior, tag) => {
+    const [a, b] = [partesDaVersao(maior.slice(1)), partesDaVersao(tag.slice(1))]
+    const diferenca = b.map((parte, i) => parte - a[i]).find((d) => d !== 0) ?? 0
+    return diferenca > 0 ? tag : maior
+  })
+}
+
+// Todas as tags, e não só as da história de HEAD: a tag da release fica no merge da develop na
+// main, que não é ancestral da develop, e o git describe não a acharia (#114). O intervalo
+// tag..HEAD continua certo, porque o que a tag alcança já está na release
 function ultimaTag() {
-  try {
-    // Sem tag, o git avisa no stderr; aqui isso não é erro
-    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-  } catch {
-    return null
-  }
+  return maiorTag(git('tag', '--list', 'v*').split('\n').filter(Boolean))
 }
 
 function mensagensDesde(tag) {
