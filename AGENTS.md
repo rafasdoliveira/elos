@@ -141,7 +141,7 @@ Valem para qualquer stack:
 
 - **Onde:** ao lado do código, `*.spec.ts` na api, `*.test.ts(x)` no web e nos contratos; e2e da api em `apps/api/test/*.e2e-spec.ts`
 - **Api:** service testado direto, com o `PrismaService` falso (objeto com `vi.fn()` só nos métodos usados); rota testada no e2e, com o banco real do `pnpm banco` (ou o do CI)
-- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), renderizado com o router e o `QueryClient` pelo `renderizar` (ou `renderizarRotas`) de `src/testes/renderizar.tsx`, e com a api falsa de `src/testes/api-falsa.ts` (`responder`, que troca o adaptador do Axios); nada de testar estado interno. O molde de formulário está em `src/testes/formulario.test.tsx`
+- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), renderizado com o router e o `QueryClient` pelo `renderizar` (ou `renderizarRotas`) de `src/testes/renderizar.tsx`, e com a api falsa de `src/testes/api-falsa.ts` (`responder`, que troca o adaptador do Axios, ou `rotear`, que responde por método e rota); nada de testar estado interno. O molde de formulário está em `src/testes/formulario.test.tsx`
 - **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
 - **Mock:** só a fronteira (banco, rede, relógio): na api, o `fetch` e o `PrismaService`; no web, o adaptador do Axios (`src/testes/api-falsa.ts`); nunca funções do próprio módulo
 - Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web

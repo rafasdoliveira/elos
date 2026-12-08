@@ -1,0 +1,3 @@
+// O que outros módulos e o main.tsx usam do módulo auth (AGENTS.md, "Estrutura")
+export { rotasDaAuth } from './rotas'
+export { quandoASessaoTerminar } from './sessao'
