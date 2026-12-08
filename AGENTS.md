@@ -32,7 +32,7 @@ Decisão e alternativas no ADR-009.
 - **API (`apps/api`):** NestJS 12 sobre Express, `@nestjs/config` para variáveis de ambiente
 - **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
 - **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
-- **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
+- **Testes:** Vitest 5 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
 - **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `cookie-parser`, `@nestjs/throttler`, com guards globais em `apps/api/src/compartilhado/sessao/` (ADR-012, SPEC-002)
