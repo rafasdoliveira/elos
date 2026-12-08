@@ -18,6 +18,13 @@ COPY apps/api apps/api
 RUN pnpm --filter @elos/contratos build && pnpm --filter @elos/api build
 # --legacy: o workspace não usa inject-workspace-packages, e o deploy copia os contratos assim mesmo
 RUN pnpm --filter @elos/api deploy --prod --legacy /saida
+# O Prisma traz o WebAssembly de todos os bancos que suporta; a api só usa o do PostgreSQL. Tira
+# cerca de 70 MB da imagem (#82). Se o Prisma mudar as pastas, o find falha e o build para
+RUN cd /saida/node_modules/.pnpm \
+  && find @prisma+client@*/node_modules/@prisma/client/runtime prisma@*/node_modules/prisma/build \
+    -maxdepth 1 -type f \
+    \( -name '*sqlserver*' -o -name '*cockroachdb*' -o -name '*mysql*' -o -name '*sqlite*' \) \
+    -delete
 
 # Distroless (#101): sem shell, sem gerenciador de pacotes e com poucos pacotes do sistema, que eram
 # a origem das vulnerabilidades sem correção da node:24-slim. A tag nonroot roda como o usuário 65532
