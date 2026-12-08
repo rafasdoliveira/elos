@@ -43,20 +43,32 @@ O runner no grupo `docker` equivale a root no servidor (ADR-010): por isso a má
 
 ## Terraform
 
-Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `infra/terraform/aplicar.sh <estado>`, chamado pelo workflow `implantar.yml`. O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
+Quatro estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `infra/terraform/aplicar.sh <estado>`, chamado pelo workflow `implantar.yml`. O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
 
 | Estado | O que sobe | Variáveis |
 | --- | --- | --- |
 | `base` | rede `elos-borda`, nginx de borda (`elos-borda-nginx`) e `cloudflared` | `cloudflare_tunnel_token` (secret `CLOUDFLARE_TUNNEL_TOKEN`), obrigatório: sem ele o apply para com erro |
+| `observabilidade` | rede interna `elos-observabilidade`, Loki (`elos-loki`), Alloy (`elos-alloy`) e Grafana (`elos-grafana`, também na rede de borda), dos dois ambientes (ADR-014, #19) | `senha_do_grafana` (secret `OBSERVABILIDADE_GRAFANA_SENHA`, obrigatório, 12 caracteres ou mais); `chave_do_resend` (`OBSERVABILIDADE_RESEND_CHAVE`) e `email_dos_alertas` (`OBSERVABILIDADE_EMAIL_DOS_ALERTAS`), opcionais: sem eles os alertas ficam só na tela |
 | `homologacao`, `producao` | módulo `modulos/ambiente`: PostgreSQL 17 com volume, api e web | `imagem_da_api`, `imagem_do_web` e `senha_do_postgres` (secrets `HOMOLOGACAO_POSTGRES_PASSWORD` e `PRODUCAO_POSTGRES_PASSWORD`) |
 
-- Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda: a impressão digital (SHA-256) da pasta aplicada fica em `/srv/elos/terraform/base.aplicado`. Para forçar o apply do `base`, apague esse arquivo. Os ambientes não usam o token do túnel.
+- Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda: a impressão digital (SHA-256) da pasta aplicada fica em `/srv/elos/terraform/base.aplicado`. Para forçar o apply do `base`, apague esse arquivo. Os ambientes não usam o token do túnel. O `observabilidade` segue a mesma regra, com a impressão digital de `infra/terraform/observabilidade/` e `infra/observabilidade/` em `/srv/elos/terraform/observabilidade.aplicado`: depois de trocar um dos secrets dele, apague esse arquivo e rode o deploy.
 - **Rotas do túnel** (Cloudflare Zero Trust → Tunnels → `elos` → Public Hostnames): cada domínio da tabela acima aponta para `http://elos-borda-nginx:8080`. O nginx escolhe o ambiente pelo domínio; `/api` vai para a api sem o prefixo.
 - **JWT:** o `JWT_SEGREDO` da api é gerado pelo Terraform (`random_password.jwt`) e fica só no estado, como as senhas do banco. Trocá-lo (`terraform apply -replace=random_password.jwt`) encerra a sessão de todo mundo no ambiente.
 - **Banco:** um database e um usuário por serviço (`elos`, `entregas`, `simulador_entregas`), com senhas geradas pelo Terraform e guardadas só no estado. O script que os cria só roda com o volume vazio. O volume tem `prevent_destroy`.
 - **IPs da rede de borda:** `.2` é do `cloudflared` e `.3` do nginx; os containers dos ambientes pegam IP só de `.128` para cima. O nginx só aceita o `CF-Connecting-IP` vindo do `.2`.
 - Verificação local, sem tocar no servidor: `terraform -chdir=infra/terraform/<estado> init -backend=false` e `validate`; `terraform fmt -check -recursive infra/terraform`.
-- O painel do simulador (`elos-simulador*`) e o Grafana (`elos-grafana`) entram no nginx quando esses containers existirem (#19 e o simulador).
+- O painel do simulador (`elos-simulador*`) entra no nginx quando o simulador existir.
+
+## Observabilidade
+
+Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabilidade/` e vale para o perfil `observabilidade` do `docker-compose.yml` (`pnpm observabilidade`, Grafana em `http://localhost:3001`, usuário `admin`, senha `GRAFANA_SENHA` do `.env` ou `elos-local`) e para o estado `observabilidade` do servidor (`https://elos-grafana.amorlin.dev`).
+
+- **Coleta:** o Alloy lê pelo socket do Docker os logs dos containers com a label `elos.servico` e os envia ao Loki com as labels `ambiente`, `servico` e `container`. O nginx de borda atende os dois ambientes: o `ambiente` de cada linha vem do campo `ambiente` do log dele, escolhido pelo domínio. Container novo só entra no Loki com as labels `elos.ambiente` e `elos.servico`.
+- **Loki:** logs por 30 dias, sem porta publicada; só o Alloy escreve e só o Grafana lê, pela rede `elos-observabilidade`, que não sai para a internet.
+- **Grafana:** login só com usuário e senha, sem acesso anônimo nem cadastro. Painéis e alertas são código (`infra/observabilidade/grafana/`): mudança feita pela tela não fica. Para mudar um painel, edite pela tela, exporte o JSON (Share → Export) para `infra/observabilidade/grafana/paineis/` e faça o commit.
+- **Painéis:** "Elos · ambiente" (requisições, 5xx e latência pelo log do nginx de borda; rotas mais lentas e erros da api) e "Elos · busca por trace id" (todas as linhas de uma requisição, do nginx à api).
+- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api. O alerta de backup entra com o backup (#21). Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
+- **Rota do túnel:** `elos-grafana.amorlin.dev` aponta para `http://elos-borda-nginx:8080`, como os outros domínios.
 
 ## Deploy
 
@@ -91,4 +103,4 @@ Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `inf
 - **Quando o deploy falha:**
   - no Trivy: veja o relatório no resumo do job e corrija a imagem (AGENTS.md, "8. Implantação");
   - no `terraform apply`: o log do passo mostra o recurso; o estado fica em `/srv/elos/terraform/`;
-  - na espera do `/api/saude`: `docker logs elos-<ambiente>-api` no servidor. A api roda o `prisma migrate deploy` antes de subir; se a migration falha, ela não sobe.
+  - na espera do `/api/saude`: no Grafana, painel "Elos · ambiente", ou `docker logs elos-<ambiente>-api` no servidor. A api roda o `prisma migrate deploy` antes de subir; se a migration falha, ela não sobe.

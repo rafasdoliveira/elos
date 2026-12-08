@@ -1,0 +1,63 @@
+// Alloy do Elos (ADR-014): lê os logs dos containers pelo socket do Docker e os envia ao Loki.
+// Mesmo arquivo no compose e no servidor.
+
+// Só os containers do Elos: os que têm a label elos.servico (docker-compose.yml e Terraform)
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["elos.servico"]
+  }
+}
+
+// Labels no Loki: ambiente, servico e container. Nada de dado de quem usa vira label
+discovery.relabel "elos" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_elos_ambiente"]
+    target_label  = "ambiente"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_elos_servico"]
+    target_label  = "servico"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.elos.output
+  refresh_interval = "10s"
+  forward_to       = [loki.process.elos.receiver]
+}
+
+loki.process "elos" {
+  // O nginx de borda atende os dois ambientes: o de cada linha vem do campo "ambiente" do JSON
+  stage.match {
+    selector = "{servico=\"borda\"}"
+
+    stage.json {
+      expressions = { ambiente_da_linha = "ambiente" }
+    }
+
+    stage.labels {
+      values = { ambiente = "ambiente_da_linha" }
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

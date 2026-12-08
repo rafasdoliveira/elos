@@ -58,6 +58,9 @@ jobs:
           - nginxinc/nginx-unprivileged:1.29-alpine
           - cloudflare/cloudflared:2026.12.0
           - postgres:17-alpine
+          - grafana/loki:3.7.11
+          - grafana/alloy:v1.22.0
+          - grafana/grafana:13.3.2
     env:
       IMAGEM: ${{ startsWith(matrix.imagem, 'elos-') && format('ghcr.io/{0}/{1}', github.repository_owner, matrix.imagem) || matrix.imagem }}
       GH_TOKEN: ${{ github.token }}

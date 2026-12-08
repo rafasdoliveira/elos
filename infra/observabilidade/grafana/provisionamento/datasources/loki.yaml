@@ -1,0 +1,11 @@
+# Fonte Loki, pela rede Docker (ADR-014). O uid fixo é o que os painéis e os alertas usam.
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: false

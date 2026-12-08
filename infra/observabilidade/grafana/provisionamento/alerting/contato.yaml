@@ -1,0 +1,21 @@
+# Para onde vão os alertas (ADR-014): e-mail pelo SMTP do Resend (ADR-015). O endereço vem do
+# ambiente do Grafana (ALERTAS_EMAIL); sem SMTP configurado, os alertas aparecem só na tela.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: E-mail da equipe
+    receivers:
+      - uid: email-da-equipe
+        type: email
+        settings:
+          addresses: ${ALERTAS_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: E-mail da equipe
+    group_by: [alertname, ambiente]
+    group_wait: 1m
+    group_interval: 5m
+    repeat_interval: 4h

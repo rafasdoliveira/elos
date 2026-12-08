@@ -55,6 +55,17 @@ resource "docker_container" "banco" {
   restart = "unless-stopped"
   wait    = true
 
+  # O Alloy só coleta os containers com elos.servico (#19)
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "banco"
+  }
+
   env = concat(
     ["POSTGRES_USER=postgres", "POSTGRES_PASSWORD=${var.senha_do_postgres}"],
     [for db in local.databases : "SENHA_DE_${upper(db)}=${random_password.database[db].result}"],
@@ -95,7 +106,17 @@ resource "docker_container" "api" {
   read_only = true
   tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
 
-  # A imagem roda o prisma migrate deploy antes de subir (ADR-010) e usa o usuário node
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "api"
+  }
+
+  # A imagem roda o prisma migrate deploy antes de subir (ADR-010), sem root (distroless nonroot)
   env = [
     "DATABASE_URL=postgresql://elos:${random_password.database["elos"].result}@banco:5432/elos",
     "PORT=3000",
@@ -130,6 +151,16 @@ resource "docker_container" "web" {
   restart   = "unless-stopped"
   read_only = true
   tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
+
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "web"
+  }
 
   networks_advanced {
     name    = var.rede_de_borda

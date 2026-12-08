@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "banco": "docker compose up -d banco",
-    "completo": "docker compose --profile completo up -d --build --wait"
+    "completo": "docker compose --profile completo up -d --build --wait",
+    "observabilidade": "docker compose --profile observabilidade up -d --wait"
   },
   "devDependencies": {
     "prettier": "^3.4.2"
