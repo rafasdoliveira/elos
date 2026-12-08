@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common'
+import type { Perfil } from '@elos/contratos'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
-
-export type Perfil = 'admin' | 'instituicao' | 'empresa'
 
 export interface AcaoDeNegocio {
   // No formato <assunto>.<fato>, no passado: "oferta.criada", "cadastro.aprovado"
@@ -18,5 +17,10 @@ export class RegistroDeAcoes {
 
   registrar({ acao, contaId, perfil }: AcaoDeNegocio): void {
     this.logger.info({ acao, contaId, perfil }, acao)
+  }
+
+  // Para a ação sem conta conhecida, como entrar com um e-mail sem cadastro: o e-mail não vai ao log
+  registrarSemConta(acao: string): void {
+    this.logger.info({ acao }, acao)
   }
 }
