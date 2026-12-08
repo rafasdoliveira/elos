@@ -1,7 +1,7 @@
 # Protótipo navegável
 
 - **Arquivo:** [Elos · Protótipo no Figma](https://www.figma.com/design/0PLpXOXi4qGUunm75SFgDA)
-- **Atualizado em:** 2026-12-05
+- **Atualizado em:** 2026-12-07
 - **Relacionados:** #25, #42, #43, #67, ADR-008, ADR-012, ADR-018 a ADR-022
 
 Protótipo com dados fictícios, feito antes das HUs e specs para validar os fluxos dos três perfis. Não é spec: o que vale para o código são os critérios de aceite das specs que nascerem dele.
@@ -26,7 +26,7 @@ A seção **0 · Visão geral** da página Telas tem o mapa do protótipo: o cic
 
 | Fluxo                | Telas                                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------ |
-| Entrada e cadastro   | Entrar; Cadastro com consulta do CNPJ e responsável técnico da frente de saúde; Cadastro em análise; Cadastro com consulta do CNPJ pendente; Confirme seu e-mail; Recuperar senha; Definir nova senha; Cadastro recusado (motivo, corrigir e reenviar) |
+| Entrada e cadastro   | Entrar; Cadastro com consulta do CNPJ e responsável técnico da frente de saúde; Cadastro em análise; Cadastro com consulta do CNPJ pendente; Confirme seu e-mail; Recuperar senha; Definir nova senha; Cadastro recusado com o motivo |
 | Instituição          | Painel; Necessidades (lista com abas: abertas, em andamento, atendidas); Nova necessidade; Proposta com a pontuação explicada e a escolha entre entrega e retirada; Recusar proposta (diálogo); Propostas (lista com abas: aguardando resposta, aceitas, encerradas); Proposta só com retirada (itens refrigerados); Retirada combinada com código e mensagens; Entrega em andamento, sem entregador, cancelada pelo entregador e concluída |
 | Doador               | Painel; Ofertas (lista com abas, destino sempre anônimo, uma linha por parte quando a oferta é dividida); Nova oferta com itens, peso e dimensões; Confirmação da retirada pelo código; Entrega em andamento com o código da entrega |
 | Admin                | Aprovações de cadastro; Aprovação com consulta do CNPJ pendente (frente de saúde com responsável técnico); Recusar cadastro (diálogo com motivo); Pesos da pontuação; Denúncias |
@@ -87,7 +87,7 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 
 ## Ajustes da revisão do protótipo
 
-Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes dos ADR-026 a 029 (aceitos em #66) foram aplicados em #67.
+Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes dos ADR-026 a 029 (aceitos em #66) foram aplicados em #67. Os D16 a D18 vieram da revisão das HUs (#47, #49 e #64) e esperam a aplicação no Figma.
 
 O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5) ficaram em telas próprias, a 1.4 e a 4.5, porque a 1.3 e a 4.1 mostram um cadastro com a consulta já feita. A tela 2.12 (Propostas) atende o D7, e as telas 1.5 a 1.8 e 5.14 a 5.17, o D6.
 
@@ -109,3 +109,6 @@ O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5
 | D14 | 1.1, 2.1, 3.1                | Cartões de impacto: totais da plataforma na entrada; números próprios no painel de cada perfil                                                                     | ADR-028 (aceito)         | aplicado |
 | D15 | 3.1, 3.4, 5.12               | Oferta dividida entre instituições: uma linha por parte, com quantidade e situação, destino sempre anônimo                                                         | ADR-019                  | aplicado |
 | —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (aceito)         | aplicado |
+| D16 | 1.8, 5.17                    | Cadastro recusado mostra só o motivo, que também vai por e-mail: sai o "Corrigir e reenviar" e o texto que pede para corrigir                                      | #47                      | pendente |
+| D17 | 2.1, 3.1, 5.2, 5.6           | Números próprios no mês e no total, por categoria ("no mês" no lugar de "nos últimos 30 dias"); mensagem para quem ainda não tem doação concluída                  | ADR-028 (aceito), #49, #64 | pendente |
+| D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | pendente |
