@@ -82,6 +82,9 @@ export function PaginaEntrar() {
       <Link to="/recuperar-senha" className="block text-sm underline underline-offset-4">
         Esqueci minha senha
       </Link>
+      <Link to="/cadastro" className="block text-sm underline underline-offset-4">
+        Cadastre sua organização
+      </Link>
     </Moldura>
   )
 }
