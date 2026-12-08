@@ -35,7 +35,7 @@ describe('PaginaEntrar', () => {
   it.each([
     ['empresa', 'Painel do doador'],
     ['instituicao', 'Painel da instituição'],
-    ['admin', 'Painel do admin'],
+    ['admin', 'Aprovações de cadastro'],
   ])('CA-1 · leva a conta %s ao próprio painel', async (perfil, titulo) => {
     // Arrange
     semSessao({ 'POST /auth/entrar': [{ corpo: { perfil } }] })

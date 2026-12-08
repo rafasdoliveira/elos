@@ -162,11 +162,16 @@ export class DoadoresService {
       : { razaoSocial, consulta: 'feita' }
   }
 
-  // Chamado pelo agendador (consultas-pendentes.ts): refaz as consultas que não responderam
+  // Chamado pelo agendador (consultas-pendentes.ts): refaz as consultas que não responderam. O
+  // cadastro que o admin já decidiu (SPEC-003) fica de fora: a decisão dele não muda
   async tentarConsultasPendentes(): Promise<void> {
     const agora = new Date()
     const pendentes = await this.prisma.doador.findMany({
-      where: { consulta: 'pendente', proximaTentativa: { lte: agora } },
+      where: {
+        consulta: 'pendente',
+        proximaTentativa: { lte: agora },
+        conta: { situacao: 'pendente' },
+      },
       include: { conta: { select: { email: true } } },
     })
 
@@ -201,10 +206,12 @@ export class DoadoresService {
 
       const motivo = motivoDaRecusa(consulta)
       if (motivo) {
-        await this.prisma.conta.update({
-          where: { id: doador.contaId },
+        // Só se a conta ainda está pendente: o admin pode ter decidido durante a consulta
+        const { count } = await this.prisma.conta.updateMany({
+          where: { id: doador.contaId, situacao: 'pendente' },
           data: { situacao: 'recusada', motivoDaRecusa: motivo },
         })
+        if (count === 0) continue
         this.registro.registrar({
           acao: 'cadastro.recusado',
           contaId: doador.contaId,
