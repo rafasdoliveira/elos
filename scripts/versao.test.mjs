@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
-import { aplicarVersao, aumentoDosCommits, proximaVersao } from './versao.mjs'
+import { aplicarVersao, aumentoDosCommits, maiorTag, proximaVersao } from './versao.mjs'
 
 describe('aumentoDosCommits', () => {
   it('feat sobe o minor e aponta o commit que justifica', () => {
@@ -166,5 +166,34 @@ describe('aplicarVersao', () => {
 
     // Assert
     assert.throws(chamar, /SemVer/)
+  })
+})
+
+describe('maiorTag', () => {
+  it('escolhe a maior versão, e não a última criada nem a da ordem alfabética', () => {
+    // Arrange: a tag da release fica na main, fora da história da develop (#114)
+    const tags = ['v0.9.0', 'v0.10.0', 'v0.2.0']
+
+    // Act
+    const tag = maiorTag(tags)
+
+    // Assert
+    assert.equal(tag, 'v0.10.0')
+  })
+
+  it('ignora tags fora do padrão vX.Y.Z', () => {
+    // Act
+    const tag = maiorTag(['v1.0.0-rc.1', 'vteste', 'v0.3.0'])
+
+    // Assert
+    assert.equal(tag, 'v0.3.0')
+  })
+
+  it('sem nenhuma tag de versão, devolve null', () => {
+    // Act
+    const tag = maiorTag([])
+
+    // Assert
+    assert.equal(tag, null)
   })
 })
