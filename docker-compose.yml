@@ -32,6 +32,9 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/${POSTGRES_DB:-elos}
       PORT: 3000
       AMBIENTE: local
+      # Origem aceita nas ações (ADR-012) e endereço dos links nos e-mails
+      WEB_URL: http://localhost:8080
+      JWT_SEGREDO: ${JWT_SEGREDO:-segredo-so-do-compose-local-nunca-em-servidor}
     depends_on:
       banco:
         condition: service_healthy

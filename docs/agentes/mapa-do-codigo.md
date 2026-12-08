@@ -61,9 +61,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021) |
 | `src/compartilhado/email/`           | `EnvioDeEmail` e `EmailNoLog`, que grava o e-mail no log fora de produção (ADR-015) |
+| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012) |
+| `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
+| `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
 | `test/`                              | Testes e2e com o banco real                                       |
@@ -96,4 +99,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/index.ts`   | O que o pacote exporta                               |
 | `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
+| `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |

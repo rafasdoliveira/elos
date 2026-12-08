@@ -35,11 +35,11 @@ Decisão e alternativas no ADR-009.
 - **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
 - **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
+- **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `cookie-parser`, `@nestjs/throttler`, com guards globais em `apps/api/src/compartilhado/sessao/` (ADR-012, SPEC-002)
 - **Segurança:** Trivy no CI (`trivy fs` nas dependências e segredos, `trivy config` nos Dockerfiles e no Terraform), nas imagens antes do push e numa análise semanal das imagens em uso (`seguranca.yml`), que abre issue com a label `seguranca`; exceções em `.trivyignore` com motivo e data de revisão, conferidas por `node scripts/trivy.mjs validar` (ADR-023)
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
-- **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `@nestjs/throttler` (ADR-012)
 - **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor (ADR-014)
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
@@ -118,7 +118,7 @@ Do projeto:
 - **Erros:** a api responde com as exceções HTTP do Nest (`NotFoundException`...), sem detalhe técnico; a mensagem só chega à tela quando a exceção passa por `paraQuemUsa(...)` (`compartilhado/logs/`), e as demais saem com a mensagem do status; o web mostra uma mensagem para quem usa e nunca o erro cru
 - **Componentes:** só o `api.ts` de cada módulo do web chama a api, pela instância de `src/compartilhado/api.ts` (sempre `/api`, nunca endereço absoluto); componente usa os hooks do TanStack Query de `consultas.ts` do módulo, nunca o `api.ts` direto (ADR-013). Interface com os componentes de `@/components/ui` (adicione com o CLI do shadcn antes de criar um próprio) e classes do Tailwind; sem CSS por componente
 - **Banco:** só `PrismaService` fala com o banco; o schema muda só por migration (`prisma:migrar`), nunca por `db push`
-- **Autorização:** toda rota da api declara o perfil exigido (`admin`, `instituicao`, `empresa`) ou que é pública; sessão só por cookie httpOnly, nunca token em `localStorage`, corpo de resposta ou URL (ADR-012)
+- **Autorização:** toda rota da api declara o perfil exigido (`@Perfis('admin')`) ou que é pública (`@Publica()`), de `compartilhado/sessao/`; sem nenhum dos dois, o guard global exige sessão de qualquer perfil; sessão só por cookie httpOnly, nunca token em `localStorage`, corpo de resposta ou URL (ADR-012)
 - **Logs:** pelo logger do Nest (pino), nunca `console.log`; toda ação de negócio registra um evento pelo `RegistroDeAcoes` (`compartilhado/logs/`), com `acao`, id opaco da conta e perfil, e o `traceId` entra sozinho (ADR-014). Erro da api sai no formato `respostaDeErro` dos contratos, pelo filtro global; o web mostra o `traceId` como "Código para o suporte"
 - **E-mail:** módulo envia pela interface `EnvioDeEmail` de `compartilhado/email/`, nunca pelo SDK do Resend direto (ADR-015)
 - **Configuração:** variável de ambiente nova entra no `.env.example` no mesmo PR; na api, lida pelo `ConfigService`; no web, só as `VITE_*`, que vão para o navegador (nada secreto nelas)

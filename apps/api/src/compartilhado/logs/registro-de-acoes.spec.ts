@@ -51,4 +51,20 @@ describe('RegistroDeAcoes', () => {
       }),
     )
   })
+
+  it('CA-26 · registra a ação sem conta só com a ação e o trace id', async () => {
+    // Arrange
+    const registro = contexto.app.get(RegistroDeAcoes)
+    const logger = await contexto.app.resolve(PinoLogger)
+
+    // Act
+    logger.runInContext(() => registro.registrarSemConta('sessao.recusada'), {
+      bindings: { traceId: TRACE_ID },
+    })
+
+    // Assert
+    const linha = contexto.linhas.find((l) => l.acao === 'sessao.recusada')
+    expect(linha).toMatchObject({ acao: 'sessao.recusada', traceId: TRACE_ID })
+    expect(linha).not.toHaveProperty('contaId')
+  })
 })
