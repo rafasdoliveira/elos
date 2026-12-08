@@ -60,7 +60,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021) |
-| `src/compartilhado/email/`           | `EnvioDeEmail` e `EmailNoLog`, que grava o e-mail no log fora de produção (ADR-015) |
+| `src/compartilhado/email/`           | `EnvioDeEmail`; `EmailPeloResend` (com `RESEND_CHAVE`, e a lista `EMAIL_DESTINOS_PERMITIDOS` em homologação), `EmailNoLog` (sem a chave) e `EmailFalso` (testes), escolhidos no `email.module.ts` (ADR-015) |
 | `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012) |
 | `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |

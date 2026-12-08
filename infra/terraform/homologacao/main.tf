@@ -38,14 +38,30 @@ variable "senha_do_postgres" {
   sensitive   = true
 }
 
+variable "chave_do_resend" {
+  description = "Do secret HOMOLOGACAO_RESEND_CHAVE, como TF_VAR_chave_do_resend. Vazia, a api só registra o e-mail no log"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "destinos_permitidos" {
+  description = "Do secret HOMOLOGACAO_EMAIL_DESTINOS_PERMITIDOS, como TF_VAR_destinos_permitidos"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 module "ambiente" {
   source = "../modulos/ambiente"
 
-  nome              = "homologacao"
-  dominio           = "elos-homolog.amorlin.dev"
-  imagem_da_api     = var.imagem_da_api
-  imagem_do_web     = var.imagem_do_web
-  senha_do_postgres = var.senha_do_postgres
+  nome                = "homologacao"
+  dominio             = "elos-homolog.amorlin.dev"
+  imagem_da_api       = var.imagem_da_api
+  imagem_do_web       = var.imagem_do_web
+  senha_do_postgres   = var.senha_do_postgres
+  chave_do_resend     = var.chave_do_resend
+  destinos_permitidos = var.destinos_permitidos
 }
 
 output "containers" {

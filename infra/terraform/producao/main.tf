@@ -38,6 +38,13 @@ variable "senha_do_postgres" {
   sensitive   = true
 }
 
+variable "chave_do_resend" {
+  description = "Do secret PRODUCAO_RESEND_CHAVE, como TF_VAR_chave_do_resend. Vazia, a api só registra o e-mail no log"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 module "ambiente" {
   source = "../modulos/ambiente"
 
@@ -46,6 +53,7 @@ module "ambiente" {
   imagem_da_api     = var.imagem_da_api
   imagem_do_web     = var.imagem_do_web
   senha_do_postgres = var.senha_do_postgres
+  chave_do_resend   = var.chave_do_resend
 }
 
 output "containers" {
