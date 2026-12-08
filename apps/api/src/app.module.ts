@@ -8,6 +8,8 @@ import { CnpjModule } from './compartilhado/cnpj/cnpj.module.js'
 import { EmailModule } from './compartilhado/email/email.module.js'
 import { LogsModule } from './compartilhado/logs/logs.module.js'
 import { PrismaModule } from './compartilhado/prisma/prisma.module.js'
+import { SessaoModule } from './compartilhado/sessao/sessao.module.js'
+import { AuthModule } from './modulos/auth/auth.module.js'
 import { DoadoresModule } from './modulos/doadores/doadores.module.js'
 import { SaudeModule } from './modulos/saude/saude.module.js'
 
@@ -18,11 +20,13 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     LogsModule,
     PrismaModule,
     EmailModule,
+    SessaoModule,
     CnpjModule,
     ScheduleModule.forRoot(),
-    // Limite geral por IP; as rotas de cadastro e de consulta do CNPJ têm o próprio (ADR-012)
+    // Limite geral por IP; as rotas de cadastro, consulta do CNPJ, login e links têm o próprio (ADR-012)
     ThrottlerModule.forRoot([{ ttl: 60 * 1000, limit: 120 }]),
     SaudeModule,
+    AuthModule,
     DoadoresModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -52,6 +52,7 @@ Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `inf
 
 - Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda: a impressão digital (SHA-256) da pasta aplicada fica em `/srv/elos/terraform/base.aplicado`. Para forçar o apply do `base`, apague esse arquivo. Os ambientes não usam o token do túnel.
 - **Rotas do túnel** (Cloudflare Zero Trust → Tunnels → `elos` → Public Hostnames): cada domínio da tabela acima aponta para `http://elos-borda-nginx:8080`. O nginx escolhe o ambiente pelo domínio; `/api` vai para a api sem o prefixo.
+- **JWT:** o `JWT_SEGREDO` da api é gerado pelo Terraform (`random_password.jwt`) e fica só no estado, como as senhas do banco. Trocá-lo (`terraform apply -replace=random_password.jwt`) encerra a sessão de todo mundo no ambiente.
 - **Banco:** um database e um usuário por serviço (`elos`, `entregas`, `simulador_entregas`), com senhas geradas pelo Terraform e guardadas só no estado. O script que os cria só roda com o volume vazio. O volume tem `prevent_destroy`.
 - **IPs da rede de borda:** `.2` é do `cloudflared` e `.3` do nginx; os containers dos ambientes pegam IP só de `.128` para cima. O nginx só aceita o `CF-Connecting-IP` vindo do `.2`.
 - Verificação local, sem tocar no servidor: `terraform -chdir=infra/terraform/<estado> init -backend=false` e `validate`; `terraform fmt -check -recursive infra/terraform`.
@@ -70,6 +71,14 @@ Três estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `inf
 - Um deploy por ambiente de cada vez (`concurrency`); o segundo espera. O `-lock-timeout` do Terraform cobre o `base`, que é dos dois.
 - O deploy recria só os containers cuja imagem mudou (api e web); o banco e o volume ficam.
 - A imagem da api é distroless (#101): não tem shell, então `docker exec ... sh` não funciona. Investigue pelo `docker logs`; as migrations rodam pelo `apps/api/iniciar.mjs` antes de a api subir, e a saída delas aparece no começo do log.
+- **Primeiro admin** (SPEC-002, CA-25), uma vez por ambiente, no servidor:
+
+  ```sh
+  read -r ADMIN_EMAIL && read -rs ADMIN_SENHA && export ADMIN_EMAIL ADMIN_SENHA
+  docker exec -e ADMIN_EMAIL -e ADMIN_SENHA elos-<homologacao|producao>-api /nodejs/bin/node dist/criar-admin.js
+  ```
+
+  Com um admin já existente, o comando termina com erro e não cria nada; os próximos entram por convite (HU #62).
 - **Rollback:** Actions → Implantar → Run workflow, com o ambiente e a tag anterior (`sha-*` ou `X.Y.Z`, nunca `latest`). As tags publicadas ficam na página do pacote, no GHCR.
 - **À mão no servidor**, como o usuário do runner, a partir de um checkout do repositório:
 

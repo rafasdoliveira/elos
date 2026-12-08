@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #48
-- **Issue:** —
+- **Issue:** #109
 - **Tipo:** feat
 - **Área:** api e web, módulo `auth` (novo); contas do `schema.prisma` (SPEC-001); e-mail pela `EnvioDeEmail` de `compartilhado/`; cliente HTTP do web (`compartilhado/api.ts`)
 - **Origem:** HU #48 e protótipo (#42, #43), telas 1.1, 1.5, 1.6, 1.7, 5.1, 5.14, 5.15 e 5.16

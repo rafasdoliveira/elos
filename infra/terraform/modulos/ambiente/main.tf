@@ -15,6 +15,12 @@ resource "random_password" "database" {
   special  = false
 }
 
+# Assina o JWT do cookie de acesso (ADR-012). Trocá-lo encerra todas as sessões do ambiente
+resource "random_password" "jwt" {
+  length  = 64
+  special = false
+}
+
 resource "docker_network" "interna" {
   name     = "${local.prefixo}-interna"
   internal = true
@@ -95,6 +101,7 @@ resource "docker_container" "api" {
     "PORT=3000",
     "AMBIENTE=${var.nome}",
     "WEB_URL=https://${var.dominio}",
+    "JWT_SEGREDO=${random_password.jwt.result}",
   ]
 
   networks_advanced {
