@@ -59,3 +59,119 @@ module "ambiente" {
 output "containers" {
   value = module.ambiente.containers
 }
+
+# Backup do banco (ADR-017, #21): pg_dump diário, cifrado pelo restic e enviado ao Cloudflare R2,
+# com teste de restauração semanal. Só sobe com os secrets PRODUCAO_BACKUP_*; sem eles, o alerta
+# "sem backup" do Grafana continua disparando
+variable "repositorio_do_backup" {
+  description = "Do secret PRODUCAO_BACKUP_REPOSITORIO: s3:https://<conta>.r2.cloudflarestorage.com/<bucket>"
+  type        = string
+  default     = ""
+}
+
+variable "chave_id_do_backup" {
+  description = "Do secret PRODUCAO_BACKUP_CHAVE_ID: id da chave de acesso do R2, só com permissão no bucket"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "chave_secreta_do_backup" {
+  description = "Do secret PRODUCAO_BACKUP_CHAVE_SECRETA"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "senha_do_restic" {
+  description = "Do secret PRODUCAO_BACKUP_SENHA_RESTIC; o dono guarda uma cópia fora do GitHub (sem ela, o backup não abre)"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+locals {
+  backup_ativo       = var.repositorio_do_backup != ""
+  pasta_do_backup    = "${path.module}/../../backup"
+  arquivos_do_backup = fileset(local.pasta_do_backup, "*")
+}
+
+# Rede só do backup, com saída para a internet: a rede interna do banco não tem
+resource "docker_network" "backup" {
+  count = local.backup_ativo ? 1 : 0
+  name  = "elos-producao-backup"
+}
+
+resource "docker_volume" "backup" {
+  count = local.backup_ativo ? 1 : 0
+  name  = "elos-producao-backups"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "docker_image" "backup" {
+  count = local.backup_ativo ? 1 : 0
+  name  = "elos-backup:local"
+
+  build {
+    context = local.pasta_do_backup
+  }
+
+  # Constrói de novo quando o Dockerfile ou o script mudam
+  triggers = {
+    arquivos = sha1(join("", [for arquivo in local.arquivos_do_backup : filesha1("${local.pasta_do_backup}/${arquivo}")]))
+  }
+}
+
+resource "docker_container" "backup" {
+  count     = local.backup_ativo ? 1 : 0
+  name      = "elos-producao-backup"
+  image     = docker_image.backup[0].image_id
+  restart   = "unless-stopped"
+  read_only = true
+  # O teste de restauração sobe um PostgreSQL descartável aqui
+  tmpfs = { "/tmp" = "rw,noexec,nosuid,size=1g" }
+
+  labels {
+    label = "elos.ambiente"
+    value = "producao"
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "backup"
+  }
+
+  env = [
+    "PGHOST=banco",
+    "PGUSER=postgres",
+    "PGPASSWORD=${var.senha_do_postgres}",
+    "DATABASES=elos entregas simulador_entregas",
+    "RESTIC_REPOSITORY=${var.repositorio_do_backup}",
+    "RESTIC_PASSWORD=${var.senha_do_restic}",
+    "AWS_ACCESS_KEY_ID=${var.chave_id_do_backup}",
+    "AWS_SECRET_ACCESS_KEY=${var.chave_secreta_do_backup}",
+  ]
+
+  volumes {
+    volume_name    = docker_volume.backup[0].name
+    container_path = "/backups"
+  }
+
+  # Os estados do Terraform, só leitura (docs/agentes/infra.md)
+  volumes {
+    host_path      = "/srv/elos/terraform"
+    container_path = "/estado"
+    read_only      = true
+  }
+
+  networks_advanced {
+    name = module.ambiente.rede_interna
+  }
+
+  networks_advanced {
+    name = docker_network.backup[0].name
+  }
+}

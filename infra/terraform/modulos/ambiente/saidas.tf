@@ -1,3 +1,8 @@
+output "rede_interna" {
+  description = "Rede interna do ambiente, onde o banco atende por \"banco\" (o backup de produção entra nela)"
+  value       = docker_network.interna.name
+}
+
 output "containers" {
   description = "Nomes dos containers do ambiente"
   value = {
