@@ -3,9 +3,15 @@
 # - Sem perfil: só o PostgreSQL, para o desenvolvimento e os testes e2e ("pnpm banco").
 # - Perfil "completo": web, api e banco a partir das imagens, em http://localhost:8080
 #   ("pnpm completo"). As imagens são as mesmas do servidor.
+# - Perfil "observabilidade": Loki, Alloy e Grafana (ADR-014), com os arquivos de
+#   infra/observabilidade, os mesmos do servidor. Grafana em http://localhost:3001
+#   ("pnpm observabilidade"); junto do "completo", mostra os logs dele.
 services:
   banco:
     image: postgres:17-alpine
+    labels:
+      elos.ambiente: local
+      elos.servico: banco
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-elos}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-elos}
@@ -28,10 +34,16 @@ services:
       args:
         VERSAO: ${VERSAO:-local}
     image: elos-api:local
+    labels:
+      elos.ambiente: local
+      elos.servico: api
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/${POSTGRES_DB:-elos}
       PORT: 3000
       AMBIENTE: local
+      # Origem aceita nas ações (ADR-012) e endereço dos links nos e-mails
+      WEB_URL: http://localhost:8080
+      JWT_SEGREDO: ${JWT_SEGREDO:-segredo-so-do-compose-local-nunca-em-servidor}
     depends_on:
       banco:
         condition: service_healthy
@@ -58,6 +70,9 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     image: elos-web:local
+    labels:
+      elos.ambiente: local
+      elos.servico: web
     read_only: true
     tmpfs:
       - /tmp
@@ -67,6 +82,9 @@ services:
   borda:
     profiles: [completo]
     image: nginxinc/nginx-unprivileged:1.29-alpine
+    labels:
+      elos.ambiente: local
+      elos.servico: borda
     volumes:
       - ./infra/compose/borda.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
@@ -81,5 +99,54 @@ services:
       - /tmp
     restart: unless-stopped
 
+  # Observabilidade (ADR-014, #19): mesma configuração do estado observabilidade do Terraform
+  loki:
+    profiles: [observabilidade]
+    image: grafana/loki:3.7.11
+    command: ['-config.file=/etc/loki/elos.yaml']
+    volumes:
+      - ./infra/observabilidade/loki.yaml:/etc/loki/elos.yaml:ro
+      - dados-do-loki:/loki
+    restart: unless-stopped
+
+  # Quem tem o socket do Docker manda nele; aqui é a máquina local
+  alloy:
+    profiles: [observabilidade]
+    image: grafana/alloy:v1.22.0
+    command: ['run', '--storage.path=/var/lib/alloy/data', '/etc/alloy/elos.alloy']
+    volumes:
+      - ./infra/observabilidade/config.alloy:/etc/alloy/elos.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - dados-do-alloy:/var/lib/alloy/data
+    depends_on: [loki]
+    restart: unless-stopped
+
+  grafana:
+    profiles: [observabilidade]
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SENHA:-elos-local}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      # Sem SMTP na máquina local: os alertas aparecem só na tela
+      GF_SMTP_ENABLED: 'false'
+      ALERTAS_EMAIL: alertas@exemplo.org
+    volumes:
+      - ./infra/observabilidade/grafana/provisionamento:/etc/grafana/provisioning:ro
+      - ./infra/observabilidade/grafana/paineis:/etc/grafana/paineis:ro
+      - dados-do-grafana:/var/lib/grafana
+    # Só em localhost (ADR-014)
+    ports:
+      - '127.0.0.1:3001:3000'
+    depends_on: [loki]
+    restart: unless-stopped
+
 volumes:
   dados-do-banco:
+  dados-do-loki:
+  dados-do-alloy:
+  dados-do-grafana:

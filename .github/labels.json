@@ -24,5 +24,6 @@
   { "name": "área: web", "color": "61dafb", "description": "Aplicação web em apps/web" },
   { "name": "área: api", "color": "e0234e", "description": "API em apps/api" },
   { "name": "área: contratos", "color": "3068b7", "description": "Tipos e schemas compartilhados em packages/contratos" },
+  { "name": "seguranca", "color": "ee0701", "description": "Vulnerabilidade ou segredo apontado pelo Trivy (ADR-023)" },
   { "name": "dependencies", "color": "0366d6", "description": "Atualização de dependências (Dependabot)" }
 ]

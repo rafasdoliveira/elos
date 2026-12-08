@@ -44,6 +44,8 @@ model Conta {
   criadaEm            DateTime             @default(now())
   doador              Doador?
   tokensDeConfirmacao TokenDeConfirmacao[]
+  tokensDeRenovacao   TokenDeRenovacao[]
+  tokensDeNovaSenha   TokenDeNovaSenha[]
 }
 
 model Doador {
@@ -71,4 +73,35 @@ model TokenDeConfirmacao {
   expiraEm DateTime
   usadoEm  DateTime?
   criadoEm DateTime  @default(now())
+}
+
+// Sessão e recuperação do acesso (SPEC-002, ADR-012)
+
+// Um por login ou renovação; a renovação marca o anterior como trocado (rotação). Usar um
+// trocado de novo é sinal de roubo e revoga todos os da conta
+model TokenDeRenovacao {
+  id         String    @id @default(uuid()) @db.Uuid
+  contaId    String    @db.Uuid
+  conta      Conta     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  // Só o hash fica no banco; o token vai no cookie renovacao
+  hash       String    @unique
+  expiraEm   DateTime
+  trocadoEm  DateTime?
+  revogadoEm DateTime?
+  criadoEm   DateTime  @default(now())
+
+  @@index([contaId])
+}
+
+model TokenDeNovaSenha {
+  id       String    @id @default(uuid()) @db.Uuid
+  contaId  String    @db.Uuid
+  conta    Conta     @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  // Só o hash fica no banco; o token vai no link do e-mail
+  hash     String    @unique
+  expiraEm DateTime
+  usadoEm  DateTime?
+  criadoEm DateTime  @default(now())
+
+  @@index([contaId])
 }

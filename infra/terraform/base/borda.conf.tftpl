@@ -7,8 +7,18 @@ resolver 127.0.0.11 valid=10s ipv6=off;
 set_real_ip_from ${ip_cloudflared};
 real_ip_header CF-Connecting-IP;
 
-# Acesso em JSON com o trace id (ADR-014): o $request_id tem 32 hex, o formato do W3C
-log_format json escape=json '{"hora":"$time_iso8601","trace_id":"$request_id","host":"$host",'
+# Ambiente de cada requisição, pelo domínio: o Alloy usa o campo como label no Loki (#19)
+map $host $ambiente {
+  default "borda";
+%{ for ambiente in ambientes ~}
+  ${ambiente.dominio} ${ambiente.nome};
+%{ endfor ~}
+  ${dominio_do_grafana} observabilidade;
+}
+
+# Acesso em JSON com o trace id (ADR-014): o $request_id tem 32 hex, o formato do W3C. O campo tem
+# o mesmo nome do log da api (traceId), para a busca no Grafana achar os dois
+log_format json escape=json '{"hora":"$time_iso8601","traceId":"$request_id","ambiente":"$ambiente","host":"$host",'
   '"metodo":"$request_method","caminho":"$request_uri","status":$status,'
   '"bytes":$body_bytes_sent,"duracao":$request_time,"ip":"$remote_addr",'
   '"user_agent":"$http_user_agent"}';
@@ -57,3 +67,33 @@ server {
   }
 }
 %{ endfor ~}
+
+# Grafana (ADR-014, #19), com login próprio e sem acesso anônimo. O container é do estado
+# observabilidade; enquanto ele não existe, só este domínio responde 502
+server {
+  listen 8080;
+  server_name ${dominio_do_grafana};
+  access_log /dev/stdout json;
+
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+
+  location / {
+    set $grafana http://elos-grafana:3000;
+    proxy_pass $grafana;
+  }
+
+  # O Grafana Live (atualização dos painéis) usa WebSocket. O proxy_set_header aqui anula os do
+  # server, por isso os três primeiros se repetem
+  location /api/live/ {
+    set $grafana http://elos-grafana:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_pass $grafana;
+  }
+}

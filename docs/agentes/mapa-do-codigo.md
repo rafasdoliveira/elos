@@ -13,7 +13,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push) e implantar (deploy no runner e rollback) |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push), implantar (deploy no runner e rollback) e segurança (Trivy semanal nas imagens em uso) |
+| `.trivyignore`              | Exceções do Trivy, com motivo e data de revisão na mesma linha                   |
 | `.github/actionlint.yaml` | Rótulo do runner self-hosted (`elos`), para o actionlint |
 | `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
 | `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
@@ -25,6 +26,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada, como sub-issue da HU                      |
 | `scripts/quadro.mjs`        | Põe a issue no quadro, troca a coluna e preenche prioridade, tamanho, iteração e datas |
 | `scripts/versao.mjs`        | Próxima versão pelos commits desde a última tag e bump de todos os `package.json` (ADR-011) |
+| `scripts/trivy.mjs`         | Confere o `.trivyignore` e monta o relatório e a issue da análise semanal do Trivy (ADR-023) |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
 | `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 
@@ -59,9 +61,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021) |
 | `src/compartilhado/email/`           | `EnvioDeEmail` e `EmailNoLog`, que grava o e-mail no log fora de produção (ADR-015) |
+| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012) |
+| `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
+| `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
 | `test/`                              | Testes e2e com o banco real                                       |
@@ -94,4 +99,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/index.ts`   | O que o pacote exporta                               |
 | `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
+| `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |

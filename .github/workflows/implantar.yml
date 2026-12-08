@@ -86,6 +86,23 @@ jobs:
           infra/terraform/aplicar.sh base
           echo "$impressao" > "$aplicada"
 
+      # Loki, Alloy e Grafana (#19), dos dois ambientes: como a borda, só quando o código muda. A
+      # impressão digital inclui infra/observabilidade, de onde vêm as configurações e os painéis
+      - name: Observabilidade (estado observabilidade)
+        env:
+          TF_VAR_senha_do_grafana: ${{ secrets.OBSERVABILIDADE_GRAFANA_SENHA }}
+          TF_VAR_chave_do_resend: ${{ secrets.OBSERVABILIDADE_RESEND_CHAVE }}
+          TF_VAR_email_dos_alertas: ${{ secrets.OBSERVABILIDADE_EMAIL_DOS_ALERTAS }}
+        run: |
+          impressao="$(find infra/terraform/observabilidade infra/observabilidade -type f ! -path '*/.terraform/*' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)"
+          aplicada=/srv/elos/terraform/observabilidade.aplicado
+          if [ "$(cat "$aplicada" 2>/dev/null)" = "$impressao" ]; then
+            echo "A observabilidade não mudou desde o último apply."
+            exit 0
+          fi
+          infra/terraform/aplicar.sh observabilidade
+          echo "$impressao" > "$aplicada"
+
       - name: Terraform apply em ${{ inputs.ambiente }}
         env:
           TF_VAR_senha_do_postgres: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_POSTGRES_PASSWORD || secrets.HOMOLOGACAO_POSTGRES_PASSWORD }}

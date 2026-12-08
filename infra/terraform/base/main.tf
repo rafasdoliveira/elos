@@ -58,11 +58,23 @@ resource "docker_container" "nginx" {
   image   = docker_image.nginx.image_id
   restart = "unless-stopped"
 
+  # O Alloy só coleta os containers com elos.servico (#19); o ambiente de cada linha vem do log
+  labels {
+    label = "elos.ambiente"
+    value = "borda"
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "borda"
+  }
+
   upload {
     file = "/etc/nginx/conf.d/default.conf"
     content = templatefile("${path.module}/borda.conf.tftpl", {
-      ambientes      = var.ambientes
-      ip_cloudflared = local.ip_cloudflared
+      ambientes          = var.ambientes
+      dominio_do_grafana = var.dominio_do_grafana
+      ip_cloudflared     = local.ip_cloudflared
     })
   }
 
@@ -92,6 +104,16 @@ resource "docker_container" "cloudflared" {
   read_only = true
   command   = ["tunnel", "--no-autoupdate", "run"]
   env       = ["TUNNEL_TOKEN=${var.cloudflare_tunnel_token}"]
+
+  labels {
+    label = "elos.ambiente"
+    value = "borda"
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "cloudflared"
+  }
 
   networks_advanced {
     name         = docker_network.borda.name

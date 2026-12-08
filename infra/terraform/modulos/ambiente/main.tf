@@ -15,6 +15,12 @@ resource "random_password" "database" {
   special  = false
 }
 
+# Assina o JWT do cookie de acesso (ADR-012). Trocá-lo encerra todas as sessões do ambiente
+resource "random_password" "jwt" {
+  length  = 64
+  special = false
+}
+
 resource "docker_network" "interna" {
   name     = "${local.prefixo}-interna"
   internal = true
@@ -48,6 +54,17 @@ resource "docker_container" "banco" {
   image   = docker_image.postgres.image_id
   restart = "unless-stopped"
   wait    = true
+
+  # O Alloy só coleta os containers com elos.servico (#19)
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "banco"
+  }
 
   env = concat(
     ["POSTGRES_USER=postgres", "POSTGRES_PASSWORD=${var.senha_do_postgres}"],
@@ -89,12 +106,23 @@ resource "docker_container" "api" {
   read_only = true
   tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
 
-  # A imagem roda o prisma migrate deploy antes de subir (ADR-010) e usa o usuário node
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "api"
+  }
+
+  # A imagem roda o prisma migrate deploy antes de subir (ADR-010), sem root (distroless nonroot)
   env = [
     "DATABASE_URL=postgresql://elos:${random_password.database["elos"].result}@banco:5432/elos",
     "PORT=3000",
     "AMBIENTE=${var.nome}",
     "WEB_URL=https://${var.dominio}",
+    "JWT_SEGREDO=${random_password.jwt.result}",
   ]
 
   networks_advanced {
@@ -123,6 +151,16 @@ resource "docker_container" "web" {
   restart   = "unless-stopped"
   read_only = true
   tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
+
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "web"
+  }
 
   networks_advanced {
     name    = var.rede_de_borda
