@@ -1,9 +1,9 @@
 # SPEC-008 · Acompanhar e cancelar minhas ofertas
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
-- **Aprovada por:** —
+- **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #51
 - **Issue:** —
