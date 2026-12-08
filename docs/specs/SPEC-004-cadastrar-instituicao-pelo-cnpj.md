@@ -1,9 +1,9 @@
 # SPEC-004 · Cadastrar instituição pelo CNPJ
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #46
 - **Issue:** —
