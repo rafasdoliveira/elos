@@ -1,9 +1,9 @@
 # SPEC-002 · Entrar e recuperar o acesso
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
-- **Aprovada por:** —
+- **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #48
 - **Issue:** —
