@@ -21,3 +21,9 @@ variable "ambientes" {
     { nome = "homologacao", dominio = "elos-homolog.amorlin.dev" },
   ]
 }
+
+variable "dominio_do_grafana" {
+  description = "Domínio do Grafana, atrás do mesmo nginx de borda (ADR-014, #19)"
+  type        = string
+  default     = "elos-grafana.amorlin.dev"
+}

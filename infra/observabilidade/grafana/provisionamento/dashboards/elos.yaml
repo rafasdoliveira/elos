@@ -1,0 +1,11 @@
+# Painéis como código: os JSON de infra/observabilidade/grafana/paineis. Mudança pela tela não fica;
+# exporte o JSON e faça o commit.
+apiVersion: 1
+
+providers:
+  - name: elos
+    folder: Elos
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/paineis

@@ -251,7 +251,7 @@ jobs:
       - name: Validação dos estados do Terraform
         working-directory: infra/terraform
         run: |
-          for estado in base homologacao producao; do
+          for estado in base observabilidade homologacao producao; do
             terraform -chdir="$estado" init -backend=false -input=false
             terraform -chdir="$estado" validate
           done
