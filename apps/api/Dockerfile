@@ -1,15 +1,11 @@
 # Imagem da api (ADR-010, ADR-032). Construa na raiz do monorepo:
 #   docker build -f apps/api/Dockerfile --build-arg VERSAO=<tag> -t elos-api .
 
-FROM node:24-slim AS base
-# O Prisma (generate e migrate deploy) precisa do OpenSSL, que a imagem slim não traz. O upgrade
-# traz as correções de segurança publicadas depois da imagem base (Trivy, ADR-023)
+FROM node:24-slim AS build
+# O prisma generate precisa do OpenSSL, que a imagem slim não traz
 RUN apt-get update \
-  && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
-
-FROM base AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /repo
@@ -23,17 +19,16 @@ RUN pnpm --filter @elos/contratos build && pnpm --filter @elos/api build
 # --legacy: o workspace não usa inject-workspace-packages, e o deploy copia os contratos assim mesmo
 RUN pnpm --filter @elos/api deploy --prod --legacy /saida
 
-FROM base
-# A api não usa npm nem corepack em execução; saem para não levar as vulnerabilidades deles
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# Distroless (#101): sem shell, sem gerenciador de pacotes e com poucos pacotes do sistema, que eram
+# a origem das vulnerabilidades sem correção da node:24-slim. A tag nonroot roda como o usuário 65532
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
+# /nodejs/bin no PATH: o healthcheck do Terraform chama "node", como nas imagens anteriores
 # CHECKPOINT_DISABLE: a CLI do Prisma não consulta o checkpoint.prisma.io a cada migrate deploy
-ENV NODE_ENV=production CHECKPOINT_DISABLE=1
+ENV PATH=/nodejs/bin:/usr/local/bin:/usr/bin:/bin NODE_ENV=production CHECKPOINT_DISABLE=1
 COPY --from=build /saida .
 ARG VERSAO=desenvolvimento
 ENV VERSAO=$VERSAO
-USER node
 EXPOSE 3000
-# As migrations rodam antes de a api subir (ADR-010); se falharem, a api não sobe
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
+# O ENTRYPOINT da imagem é o node; o iniciar.mjs aplica as migrations antes de a api subir (ADR-010)
+CMD ["iniciar.mjs"]
