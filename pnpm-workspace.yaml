@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Pacotes que podem rodar script de instalação; o pnpm bloqueia os demais
+allowBuilds:
+  '@prisma/engines': true
+  argon2: true
+  prisma: true
+
+# Versões forçadas em dependências indiretas, por vulnerabilidade apontada pelo Trivy (ADR-023).
+# Saem quando o pacote que as traz passar a usar uma versão corrigida
+overrides:
+  # O @prisma/config 7.10 fixa o effect em 3.20.0 (CVE-2026-121707, corrigido na 3.22.1)
+  effect: ^3.22.1

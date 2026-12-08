@@ -12,6 +12,7 @@
   { "name": "revert", "color": "b60205", "description": "Desfaz uma mudança anterior" },
   { "name": "breaking", "color": "d93f0b", "description": "Quebra compatibilidade (título com !)" },
   { "name": "spec", "color": "0e8a16", "description": "Spec aprovada ou issue criada a partir dela" },
+  { "name": "historia", "color": "fef2c0", "description": "História de usuário, origem de uma ou mais specs" },
   { "name": "hotfix", "color": "e11d21", "description": "Correção urgente saída da main" },
   { "name": "release", "color": "ededed", "description": "PR da develop para a main com a versão" },
   { "name": "agent", "color": "c5def5", "description": "Aberta por agente de IA" },
@@ -20,5 +21,8 @@
   { "name": "prioridade: média", "color": "fbca04", "description": "Prioridade média" },
   { "name": "prioridade: baixa", "color": "c2e0c6", "description": "Prioridade baixa" },
   { "name": "área: docs", "color": "bfd4f2", "description": "Documentação em docs/" },
+  { "name": "área: web", "color": "61dafb", "description": "Aplicação web em apps/web" },
+  { "name": "área: api", "color": "e0234e", "description": "API em apps/api" },
+  { "name": "área: contratos", "color": "3068b7", "description": "Tipos e schemas compartilhados em packages/contratos" },
   { "name": "dependencies", "color": "0366d6", "description": "Atualização de dependências (Dependabot)" }
 ]

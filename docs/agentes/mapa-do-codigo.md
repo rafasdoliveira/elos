@@ -13,17 +13,85 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs    |
-| `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `feature`, `bug` e `tarefa`                                    |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push) e implantar (deploy no runner e rollback) |
+| `.github/actionlint.yaml` | Rótulo do runner self-hosted (`elos`), para o actionlint |
+| `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
+| `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
 | `.github/labels.json`       | Todas as labels do repositório (nome, cor, descrição)                            |
 | `scripts/configurar.mjs`    | Configura o clone: hooks e link das skills                                       |
-| `scripts/convencoes-git.mjs`| Regras de commit, branch, título e destino do PR                                 |
+| `scripts/convencoes-git.mjs`| Regras de commit, branch, push, título e destino do PR                           |
 | `scripts/bloquear-segredos.mjs` | Bloqueia `.env`, chaves e tokens no commit                                   |
 | `scripts/labels.mjs`        | Labels automáticas do PR e sincronização do `labels.json`                        |
-| `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada                                            |
+| `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada, como sub-issue da HU                      |
+| `scripts/quadro.mjs`        | Põe a issue no quadro, troca a coluna e preenche prioridade, tamanho, iteração e datas |
+| `scripts/versao.mjs`        | Próxima versão pelos commits desde a última tag e bump de todos os `package.json` (ADR-011) |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
-| `docs/`                     | Specs, ADRs, postmortems, modelos e estes documentos de apoio                    |
+| `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 
 ## Código do projeto
 
-<!-- PREENCHER: uma tabela por área (feature, módulo, app ou pacote). -->
+### Raiz
+
+| Caminho               | O que é                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `package.json`        | Scripts do monorepo (`dev`, `lint`, `typecheck`, `test`, `build`...) e versão do produto |
+| `pnpm-workspace.yaml` | Pacotes do workspace, os que podem rodar script de instalação (`allowBuilds`) e versões forçadas por vulnerabilidade (`overrides`) |
+| `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`) e o perfil `completo` pelas imagens (`pnpm completo`) |
+| `.dockerignore`       | O que fica fora do contexto do build das imagens (`node_modules`, `dist`, `.env`, `.git`) |
+| `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web |
+| `infra/ansible/servidor.yml` | Playbook que prepara o servidor: Docker em versão fixa, runner self-hosted, `/srv/elos/`, SSH só por chave, atualizações de segurança (como rodar em `docs/agentes/infra.md`) |
+| `infra/ansible/ansible.cfg`, `inventario.exemplo.yml` | Configuração do Ansible e modelo do inventário; o `inventario.yml` real fica fora do Git (ADR-034) |
+| `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
+| `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens |
+| `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
+| `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api e web de um ambiente |
+| `.env.example`        | Variáveis de ambiente da api e do banco                             |
+| `.prettierrc.json`    | Formatação: sem ponto e vírgula, aspas simples, 100 colunas                 |
+
+### `apps/api` (NestJS)
+
+| Caminho                              | O que é                                                           |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| `Dockerfile`                         | Imagem da api: roda as migrations e sobe a api, sem root          |
+| `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
+| `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
+| `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
+| `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
+| `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021) |
+| `src/compartilhado/email/`           | `EnvioDeEmail` e `EmailNoLog`, que grava o e-mail no log fora de produção (ADR-015) |
+| `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
+| `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001) |
+| `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
+| `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
+| `test/`                              | Testes e2e com o banco real                                       |
+
+### `apps/web` (React + Vite)
+
+| Caminho                         | O que é                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
+| `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
+| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
+| `src/rotas.tsx`                 | Junta as rotas dos módulos sob o `Layout`, com o "não encontrado" (`*`) e a página de erro |
+| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar` e `enviar`, validados pelo schema do contrato; `ErroDaApi` com o trace id |
+| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado` e `ErroNaPagina` (com o "Código para o suporte") |
+| `src/modulos/saude/`            | `PaginaInicial` e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
+| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`, `form`, `input`, `label`), gerados pelo CLI |
+| `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
+| `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
+| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza e api falsa restaurada) |
+| `src/testes/renderizar.tsx`     | `renderizar` e `renderizarRotas`: renderizam com router de memória e `QueryClient` sem nova tentativa |
+| `src/testes/api-falsa.ts`       | `responder` e `falharSemResposta`: trocam o adaptador do Axios nos testes |
+| `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
+| `components.json`               | Configuração do CLI do shadcn/ui                               |
+
+### `packages/contratos`
+
+| Caminho          | O que é                                              |
+| ---------------- | ---------------------------------------------------- |
+| `src/index.ts`   | O que o pacote exporta                               |
+| `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
+| `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
+| `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |

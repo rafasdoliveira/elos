@@ -1,0 +1,109 @@
+# Deploy de um ambiente pelo runner self-hosted, que roda o terraform apply no servidor (ADR-010,
+# ADR-032, ADR-034). Chamado pelo publicar.yml (homologação) e pelo release.yml (produção).
+# Rollback: rode à mão (Run workflow) com o ambiente e a tag anterior (sha-* ou X.Y.Z).
+name: Implantar
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+      ref:
+        description: Commit do código do Terraform; o padrão é o do evento
+        type: string
+        required: false
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [homologacao, producao]
+        required: true
+      tag:
+        description: Tag das imagens (sha-<7 caracteres> ou X.Y.Z; nunca latest)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  implantar:
+    name: Implantar em ${{ inputs.ambiente }}
+    runs-on: [self-hosted, elos]
+    timeout-minutes: 30
+    # Dois deploys do mesmo ambiente nunca rodam juntos; o segundo espera o primeiro terminar
+    concurrency:
+      group: implantar-${{ inputs.ambiente }}
+      cancel-in-progress: false
+    env:
+      AMBIENTE: ${{ inputs.ambiente }}
+      TAG: ${{ inputs.tag }}
+      DOMINIO: ${{ inputs.ambiente == 'producao' && 'elos.amorlin.dev' || 'elos-homolog.amorlin.dev' }}
+      TF_VAR_imagem_da_api: ghcr.io/${{ github.repository_owner }}/elos-api:${{ inputs.tag }}
+      TF_VAR_imagem_do_web: ghcr.io/${{ github.repository_owner }}/elos-web:${{ inputs.tag }}
+    steps:
+      - name: Conferir o ambiente e a tag
+        run: |
+          case "$AMBIENTE" in homologacao|producao) ;; *) echo "::error::Ambiente inválido: $AMBIENTE"; exit 1 ;; esac
+          # Ambiente é implantado só por sha-* ou X.Y.Z, nunca por latest (ADR-010)
+          if ! echo "$TAG" | grep -Eq '^(sha-[0-9a-f]{7}|[0-9]+\.[0-9]+\.[0-9]+)$'; then
+            echo "::error::Tag inválida: $TAG. Use sha-<7 caracteres> ou X.Y.Z."
+            exit 1
+          fi
+
+      - name: Checkout do código
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Baixar as imagens
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull "$TF_VAR_imagem_da_api"
+          docker pull "$TF_VAR_imagem_do_web"
+          docker logout ghcr.io
+
+      # A borda (rede, nginx e cloudflared) só é aplicada quando o código dela muda: a impressão
+      # digital da pasta fica no servidor, junto do estado
+      - name: Borda (estado base)
+        env:
+          TF_VAR_cloudflare_tunnel_token: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
+        run: |
+          impressao="$(cd infra/terraform/base && find . -type f ! -path './.terraform/*' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)"
+          aplicada=/srv/elos/terraform/base.aplicado
+          if [ "$(cat "$aplicada" 2>/dev/null)" = "$impressao" ]; then
+            echo "A borda não mudou desde o último apply."
+            exit 0
+          fi
+          infra/terraform/aplicar.sh base
+          echo "$impressao" > "$aplicada"
+
+      - name: Terraform apply em ${{ inputs.ambiente }}
+        env:
+          TF_VAR_senha_do_postgres: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_POSTGRES_PASSWORD || secrets.HOMOLOGACAO_POSTGRES_PASSWORD }}
+        run: infra/terraform/aplicar.sh "$AMBIENTE"
+
+      # A api devolve a VERSAO da imagem em /saude; o deploy só vale quando a versão nova responde
+      # pelo domínio, passando pelo túnel e pelo nginx de borda
+      - name: Esperar a versão nova em /api/saude
+        run: |
+          limite=$(( $(date +%s) + 600 ))
+          while [ "$(date +%s)" -lt "$limite" ]; do
+            versao="$(curl -fsS --max-time 10 "https://$DOMINIO/api/saude" 2>/dev/null | grep -o '"versao":"[^"]*"' | cut -d'"' -f4 || true)"
+            if [ "$versao" = "$TAG" ]; then
+              echo "https://$DOMINIO responde com a versão $TAG."
+              exit 0
+            fi
+            echo "Ainda em ${versao:-sem resposta}; nova tentativa em 10 s."
+            sleep 10
+          done
+          echo "::error::A versão $TAG não apareceu em https://$DOMINIO/api/saude em 10 minutos."
+          exit 1

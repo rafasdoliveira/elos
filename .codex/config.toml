@@ -36,3 +36,13 @@ extends = ":workspace"
 "*.key" = "deny"
 "**/*.key" = "deny"
 "logs" = "deny"
+# Estado e variáveis do Terraform e senha do Ansible (#41). As chaves em ~/.ssh ficam fora do
+# workspace: o bloqueio delas está nas regras de shell do .codex/rules/default.rules
+"*.tfstate" = "deny"
+"**/*.tfstate" = "deny"
+"**/*.tfstate.*" = "deny"
+"*.tfvars" = "deny"
+"**/*.tfvars" = "deny"
+"**/*.tfvars.json" = "deny"
+"**/.vault_pass*" = "deny"
+"**/*vault-pass*" = "deny"

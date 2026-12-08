@@ -1,0 +1,225 @@
+# Prepara o servidor do deploy (#12, ADR-032, ADR-034): Docker em versão fixa, runner
+# self-hosted só deste repositório, pastas do Terraform e atualizações de segurança.
+# Idempotente: a segunda execução não muda nada.
+#
+#   ansible-playbook servidor.yml -e runner_token=<token de registro>
+#
+# O token de registro (Settings → Actions → Runners → New self-hosted runner) vale uma hora e
+# só é usado na primeira execução; nunca vai para o repositório.
+- name: Preparar o servidor do Elos
+  hosts: servidores
+  become: true
+  vars:
+    docker_versao: 5:29.10.1-1~debian.13~trixie
+    runner_versao: 2.338.2
+    runner_sha256: baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40
+    runner_repositorio: https://github.com/rafasdoliveira/elos
+    runner_rotulo: elos
+    runner_usuario: elos-runner
+    runner_pasta: /opt/actions-runner
+    pasta_do_projeto: /srv/elos
+    runner_token: ''
+
+  handlers:
+    - name: Reiniciar o Docker
+      ansible.builtin.systemd_service:
+        name: docker
+        state: restarted
+
+    # restarted, não reloaded: no Debian 13 o ssh.service sobe pelo ssh.socket e o reload falha
+    # quando ele não está ativo. As sessões abertas continuam
+    - name: Reiniciar o SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: restarted
+
+  tasks:
+    - name: Instalar pacotes de base
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, unattended-upgrades, apt-listchanges]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    # Só as atualizações de segurança do Debian; o Docker fica na versão fixa
+    - name: Ligar as atualizações automáticas de segurança
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: SSH só por chave
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-elos.conf
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin prohibit-password
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reiniciar o SSH
+
+    - name: Chave do repositório do Docker
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: '0644'
+
+    - name: Repositório do Docker
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: [deb]
+        uris: https://download.docker.com/linux/debian
+        suites: ['{{ ansible_facts["distribution_release"] }}']
+        components: [stable]
+        architectures: [amd64]
+        signed_by: /etc/apt/keyrings/docker.asc
+
+    - name: Instalar o Docker Engine na versão fixa
+      ansible.builtin.apt:
+        name:
+          - docker-ce={{ docker_versao }}
+          - docker-ce-cli={{ docker_versao }}
+          - containerd.io
+        state: present
+        update_cache: true
+        allow_downgrade: true
+
+    - name: Segurar a versão do Docker
+      ansible.builtin.dpkg_selections:
+        name: '{{ item }}'
+        selection: hold
+      loop: [docker-ce, docker-ce-cli]
+
+    # Logs dos containers com rotação; o Alloy lê pelo socket (ADR-014)
+    - name: Configurar o daemon do Docker
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": { "max-size": "10m", "max-file": "5" }
+          }
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reiniciar o Docker
+
+    - name: Docker ligado no boot
+      ansible.builtin.systemd_service:
+        name: docker
+        enabled: true
+        state: started
+
+    # Aplica o daemon.json e o SSH já aqui: se o registro do runner falhar mais abaixo, os
+    # handlers do fim não rodariam e a próxima execução não os chamaria de novo
+    - name: Aplicar as mudanças do Docker e do SSH
+      ansible.builtin.meta: flush_handlers
+
+    # Sem senha; o grupo docker equivale a root no servidor (ADR-010)
+    - name: Usuário do runner
+      ansible.builtin.user:
+        name: '{{ runner_usuario }}'
+        groups: [docker]
+        append: true
+        shell: /bin/bash
+        password: '!'
+        create_home: true
+
+    - name: Pastas do projeto
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: directory
+        owner: '{{ runner_usuario }}'
+        group: '{{ runner_usuario }}'
+        mode: '0750'
+      loop:
+        - '{{ pasta_do_projeto }}'
+        - '{{ pasta_do_projeto }}/terraform'
+
+    # 0755 como no pacote do runner, senão a extração e esta tarefa brigam pela permissão
+    - name: Pasta do runner
+      ansible.builtin.file:
+        path: '{{ runner_pasta }}'
+        state: directory
+        owner: '{{ runner_usuario }}'
+        group: '{{ runner_usuario }}'
+        mode: '0755'
+
+    - name: Baixar o runner
+      ansible.builtin.get_url:
+        url: https://github.com/actions/runner/releases/download/v{{ runner_versao }}/actions-runner-linux-x64-{{ runner_versao }}.tar.gz
+        dest: /tmp/actions-runner-{{ runner_versao }}.tar.gz
+        checksum: sha256:{{ runner_sha256 }}
+        mode: '0644'
+
+    - name: Extrair o runner
+      ansible.builtin.unarchive:
+        src: /tmp/actions-runner-{{ runner_versao }}.tar.gz
+        dest: '{{ runner_pasta }}'
+        remote_src: true
+        owner: '{{ runner_usuario }}'
+        group: '{{ runner_usuario }}'
+        creates: '{{ runner_pasta }}/config.sh'
+
+    - name: Dependências do runner
+      ansible.builtin.command:
+        cmd: ./bin/installdependencies.sh
+        chdir: '{{ runner_pasta }}'
+        creates: '{{ runner_pasta }}/.dependencias-instaladas'
+      register: dependencias
+
+    - name: Marcar as dependências como instaladas
+      ansible.builtin.file:
+        path: '{{ runner_pasta }}/.dependencias-instaladas'
+        state: touch
+        mode: '0644'
+        access_time: preserve
+        modification_time: preserve
+
+    - name: Conferir se o runner já está registrado
+      ansible.builtin.stat:
+        path: '{{ runner_pasta }}/.runner'
+      register: runner_registrado
+
+    - name: Exigir o token na primeira execução
+      ansible.builtin.assert:
+        that: runner_registrado.stat.exists or runner_token | length > 0
+        fail_msg: Runner ainda não registrado. Rode com -e runner_token=<token de registro>.
+
+    - name: Registrar o runner só neste repositório
+      ansible.builtin.command:
+        cmd: >-
+          ./config.sh --unattended --replace
+          --url {{ runner_repositorio }}
+          --token {{ runner_token }}
+          --name {{ inventory_hostname }}
+          --labels {{ runner_rotulo }}
+          --work _work
+        chdir: '{{ runner_pasta }}'
+        creates: '{{ runner_pasta }}/.runner'
+      become: true
+      become_user: '{{ runner_usuario }}'
+      # su, não sudo: a imagem mínima do Debian não traz o sudo, e o root troca de usuário sem senha
+      become_method: ansible.builtin.su
+      no_log: true
+
+    - name: Instalar o serviço do runner
+      ansible.builtin.command:
+        cmd: ./svc.sh install {{ runner_usuario }}
+        chdir: '{{ runner_pasta }}'
+        creates: '{{ runner_pasta }}/.service'
+
+    - name: Runner ligado no boot
+      ansible.builtin.shell:
+        cmd: set -o pipefail && systemctl enable --now "$(cat .service)" && systemctl is-active "$(cat .service)"
+        chdir: '{{ runner_pasta }}'
+        executable: /bin/bash
+      register: servico_do_runner
+      changed_when: false

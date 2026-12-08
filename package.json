@@ -1,0 +1,26 @@
+{
+  "name": "elos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de doações que conecta estabelecimentos doadores a instituições sociais",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @elos/contratos build && pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm --filter @elos/contratos build && pnpm -r typecheck",
+    "test": "pnpm --filter @elos/contratos build && pnpm -r test",
+    "test:e2e": "pnpm --filter @elos/contratos build && pnpm -r test:e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "banco": "docker compose up -d banco",
+    "completo": "docker compose --profile completo up -d --build --wait"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  }
+}

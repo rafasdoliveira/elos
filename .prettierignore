@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+dist/
+coverage/
+apps/api/src/generated/
+apps/web/src/components/ui/
+*.md
+.github/
+.claude/
+.codex/
+.gemini/
+scripts/

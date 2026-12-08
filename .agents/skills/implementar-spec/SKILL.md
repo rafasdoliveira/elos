@@ -23,9 +23,10 @@ Siga os passos 1 e 2 do "Fluxo de trabalho" do `AGENTS.md`, com estes detalhes:
 
 - Se o campo **Issue** já tem número, confira com `gh issue view <N>` e use-o.
 - Senão, procure a issue que o workflow `issues-das-specs.yml` criou quando a spec aprovada chegou à `develop` (ADR-004): `gh issue list --state all --search "SPEC-NNN in:body"`. Se a spec ainda não está na `develop`, o caminho normal é o PR da spec antes do código (branch `spec/NNN-<slug>`, título `docs(spec-NNN): <descrição>`, só `docs/`): proponha esse PR ao usuário e pare.
-- Só sem issue nenhuma e com a spec já na `develop` (o workflow recusou a spec, e o motivo está no log dele), crie à mão (o comando pede confirmação): título `<tipo>: <título da spec em minúsculas>`, labels `<tipo>,spec,agent`, corpo com `## Contexto` começando por `- **Spec:** SPEC-NNN, em <caminho do arquivo>`, `## O que fazer` resumindo o problema, `## Critérios de aceite` com cada `CA-N` como checklist e `## Fora do escopo` copiado da spec.
+- Só sem issue nenhuma e com a spec já na `develop` (o workflow recusou a spec, e o motivo está no log dele), crie à mão: título `<tipo>: <título da spec em minúsculas>`, labels `<tipo>,spec,agent`, corpo com `## Contexto` começando por `- **Spec:** SPEC-NNN, em <caminho do arquivo>` e `- **HU:** #<HU>`, `## O que fazer` resumindo o problema, `## Critérios de aceite` com cada `CA-N` como checklist e `## Fora do escopo` copiado da spec. Ligue-a como sub-issue da HU: `gh api repos/{owner}/{repo}/issues/<HU>/sub_issues -X POST -F sub_issue_id=<id>`, com o `<id>` de `gh api repos/{owner}/{repo}/issues/<N> --jq .id`.
 - Crie a branch com `gh issue develop <N> --base develop --name <N>-<slug> --checkout`. Se houver alterações não commitadas de outra tarefa, avise antes.
-- Preencha o campo **Issue** da spec com `#<N>` e a linha em `docs/specs/README.md`, e sugira ao usuário o commit `docs(#<N>): liga a SPEC-NNN à issue` antes do código.
+- Mova a issue para "em andamento" no quadro, com a prioridade da HU e o tamanho pela quantidade de `CA-N` (régua em "Quadro" no `AGENTS.md`): `node scripts/quadro.mjs mover <N> em-andamento --prioridade <a da HU> --tamanho <T> --iteracao atual --inicio hoje`. A HU já está lá desde a spec.
+- Preencha o campo **Issue** da spec com `#<N>` e a linha em `docs/specs/README.md`, e faça o commit `docs(#<N>): liga a SPEC-NNN à issue` antes do código.
 
 ## 3. Ler o contexto
 
@@ -70,7 +71,7 @@ Durante a implementação:
    - **Situação:** "implementada" (ou mantenha "aprovada" se ficou critério pendente), também em `docs/specs/README.md`;
    - acrescente ao final a seção `## Implementação`, com a branch e a tabela `Critério | Teste | Situação` (✅ passou, ⏸ bloqueado por pergunta, 👁 verificação manual), mais notas da verificação manual.
 4. Atualize `docs/agentes/estado-atual.md` e `docs/agentes/mapa-do-codigo.md` no que a entrega mudou, de forma curta, apontando para a spec em vez de repetir os critérios.
-5. Não faça commit sem pedido nem push.
+5. Faça o commit (ou os commits, um por passo que faça sentido sozinho) no padrão `<tipo>(#<N>): <descrição>`.
 
 ## Relatório final
 
@@ -87,4 +88,4 @@ Durante a implementação:
 **Issue e branch:** #<N>, <N>-<slug>
 ```
 
-Depois, entregue os comandos do passo 6 do "Fluxo de trabalho" do `AGENTS.md` (push e `gh pr create`), com o título `<tipo>(#<N>): <título da spec>` e o corpo no modelo do PR, contendo "Implementa SPEC-NNN: CA-1, CA-2, ..." e `Closes #<N>`.
+Depois, siga o passo 6 do "Fluxo de trabalho" do `AGENTS.md`: push da branch e `gh pr create`, com o título `<tipo>(#<N>): <título da spec>` e o corpo no modelo do PR, contendo "Implementa SPEC-NNN: CA-1, CA-2, ...", `Closes #<N>` e, se esta é a última spec da HU (nenhuma outra sub-issue dela aberta e nenhuma spec dela por implementar), `Closes #<HU>`. Termine com o link do PR; o merge é do dono.

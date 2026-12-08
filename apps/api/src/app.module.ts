@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common'
+import { ConfigModule } from '@nestjs/config'
+import { APP_GUARD } from '@nestjs/core'
+import { ScheduleModule } from '@nestjs/schedule'
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+
+import { CnpjModule } from './compartilhado/cnpj/cnpj.module.js'
+import { EmailModule } from './compartilhado/email/email.module.js'
+import { LogsModule } from './compartilhado/logs/logs.module.js'
+import { PrismaModule } from './compartilhado/prisma/prisma.module.js'
+import { DoadoresModule } from './modulos/doadores/doadores.module.js'
+import { SaudeModule } from './modulos/saude/saude.module.js'
+
+@Module({
+  imports: [
+    // O .env fica na raiz do monorepo; no CI e em produção as variáveis vêm do ambiente
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['../../.env'] }),
+    LogsModule,
+    PrismaModule,
+    EmailModule,
+    CnpjModule,
+    ScheduleModule.forRoot(),
+    // Limite geral por IP; as rotas de cadastro e de consulta do CNPJ têm o próprio (ADR-012)
+    ThrottlerModule.forRoot([{ ttl: 60 * 1000, limit: 120 }]),
+    SaudeModule,
+    DoadoresModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

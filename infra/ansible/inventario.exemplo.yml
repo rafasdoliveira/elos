@@ -1,0 +1,7 @@
+# Copie para inventario.yml (fora do Git) e troque o endereço. O ADR-034 não deixa versionar
+# nada da nuvem privada além do domínio público.
+servidores:
+  hosts:
+    elos:
+      ansible_host: 203.0.113.10
+      ansible_user: root

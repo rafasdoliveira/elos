@@ -8,10 +8,47 @@ Regras deste arquivo:
 - Só o que o código não mostra sozinho: mock no lugar de endpoint que ainda não existe, regra que difere da especificação, migração pela metade
 - Item resolvido sai daqui no mesmo PR que o resolve
 
-<!-- PREENCHER: um título por assunto. Exemplo:
+## Projeto
 
-## Pagamentos
+- Primeiro módulo de domínio: `doadores` na api (SPEC-001, #75), com as contas no `schema.prisma`. A tela do cadastro no web é a próxima parte da HU #45. Os outros módulos nascem das HUs e specs.
+- O e-mail vai para o log (`EmailNoLog`) em todos os ambientes até a #20 trazer o Resend; a confirmação do link é da spec da HU #48.
+- Sem autenticação: decidida no ADR-012 (perfis `admin`, `instituicao`, `empresa`; JWT em cookie httpOnly), implementada com a primeira HU de cadastro e login. Até lá, nenhuma rota expõe dado de doador ou instituição.
+- Logs em JSON com trace id prontos na api (#18). Bibliotecas do web prontas (ADR-013, #16): a renovação da sessão num 401 entra com a autenticação. A página inicial (rota `/`) mora por enquanto no módulo `saude`, com o `SituacaoDaApi`; muda de lugar com a primeira tela de domínio. E-mail pelo Resend (ADR-015) e cobertura com SonarQube Cloud (ADR-016) decididos e ainda não instalados; issues #17 (cobertura e SonarQube), #19 (Loki e Grafana) e #20 (e-mail).
+- O nginx da borda ainda não gera nem repassa o `X-Trace-Id` (ADR-014): por enquanto a api gera o id. A borda do servidor entra na #12; a local (`infra/compose/borda.conf`), na #19.
+- O tipo `Perfil` do `RegistroDeAcoes` é declarado na api; com a autenticação (ADR-012), ele passa para `packages/contratos` e é importado de lá.
+- Métricas com OpenTelemetry nos serviços Node, coletadas pelo Alloy e guardadas no Prometheus (ADR-024), decididas e ainda não instaladas: issues #39 (instrumentar a api) e #40 (Prometheus e painéis, depois da #19).
+- Backup do banco decidido (ADR-017: pg_dump diário com restic no Cloudflare R2) e ainda não implementado: #21.
 
-- O checkout usa o mock `services/pagamentos.mock.ts` até a API entregar o `POST /pagamentos` (backend#42).
-- O estorno parcial difere da especificação (regra 12): ver ADR-007.
--->
+## Implantação
+
+- Decidida no ADR-032, sem Kubernetes: primeiro na máquina local com Docker Compose, depois no servidor com o deploy do ADR-010 (Terraform com o provider Docker, nginx, runner self-hosted), com o Cloudflare Tunnel no lugar do certbot (ADR-034), e o Ansible preparando a máquina; versão pelos commits com tag na `main` (ADR-011). Desenho em `docs/arquitetura/implantacao.md`.
+- Imagens da api e do web e perfil `completo` prontos (#10), por enquanto só com web, api e banco. A imagem da api é distroless desde a #101 (sem shell; as migrations rodam pelo `apps/api/iniciar.mjs`) e tem cerca de 730 MB por causa da CLI do Prisma, usada no `migrate deploy` (#82). Com o web e a api no mesmo domínio, o `WEB_URL` e o CORS do `main.ts` ficam sem uso no perfil `completo`, mas foram mantidos por estar fora do escopo da #10. A versão pelos commits (#11), o Ansible e o Terraform (#12) e o deploy pelo runner self-hosted (#13) estão prontos: homologação a cada push na `develop` e produção no merge do PR de release (AGENTS.md, "8. Implantação"). Faltam #19 (logs), #40 (métricas) e #21 (backup).
+- A imagem `docs/arquitetura/visao-geral.png` ainda mostra o cluster k3s e o Argo CD; precisa ser redesenhada no Figma e exportada de novo.
+- Servidor e domínio decididos no ADR-034 (#88): nuvem privada do @AMorlin, entrada pelo Cloudflare Tunnel sem porta aberta, em `elos.amorlin.dev`, `elos-homolog.amorlin.dev`, `elos-simulador.amorlin.dev`, `elos-simulador-homolog.amorlin.dev` e `elos-grafana.amorlin.dev`. A máquina escolhida na #12 é um container LXC só do projeto, isolado da rede interna. O playbook do Ansible (`infra/ansible/`, #12) preparou a máquina e registrou o runner; como rodar está em `docs/agentes/infra.md`. Registrar o runner e os secrets do deploy exige papel de admin no repositório.
+- Também do dono: conta no Resend com o subdomínio `mail.<dominio>` verificado (SPF, DKIM, DMARC); organização no SonarQube Cloud ligada ao repositório e o secret `SONAR_TOKEN`; rota do túnel para `elos-grafana.amorlin.dev` (ADR-034); bucket no Cloudflare R2 com chave de acesso para o backup e a senha do restic guardada fora do GitHub (ADR-017).
+
+## Medicamentos
+
+- Só isentos de prescrição, para instituições de saúde com responsável técnico (ADR-020). A categoria segue bloqueada no código até a spec citar a norma sanitária, ser revista por um farmacêutico e ser aprovada; a spec define a validade mínima e as exclusões.
+
+## Conexão entre ofertas e necessidades
+
+- Critério decidido: pontuação com equidade e aceite da instituição no prazo (ADR-019). A fórmula, os pesos iniciais e os prazos ficam na spec da conexão; a geocodificação dos endereços, na spec do cadastro.
+
+## Entrega e anonimato
+
+- Entrega só simulada, num microsserviço `apps/entregas`, paga pela instituição (pagamento também simulado), com retirada combinada por mensagens anônimas e espera limitada pela validade (ADR-018). Integração real com Uber Direct ou 99Entrega e meio de pagamento real ficam fora do projeto até novo ADR.
+- Relatórios de impacto com dados agregados por doador ou instituição continuam em aberto no ADR-008.
+- O provedor simulado é a aplicação externa `apps/simulador-entregas`, com API, webhook assinado e painel do operador (ADR-022, que substitui essa parte do ADR-018). Ainda não implementado; telas do painel na seção 6 do protótipo (`docs/prototipo.md`).
+
+## Segurança
+
+- Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal (ADR-023). Só o Trivy das imagens existe (`imagens.yml`, #13); o `trivy fs`, o `trivy config` no CI e a análise semanal (`seguranca.yml`) ainda não. As imagens base de fora (nginx de borda, cloudflared, PostgreSQL) não passam pelo Trivy: entram na análise semanal.
+
+## Cadastro
+
+- CNPJ ativo na BrasilAPI e aprovação do admin (ADR-021); a lista de naturezas jurídicas aceitas para instituições fica na spec do cadastro.
+
+## Revisão do protótipo (#42)
+
+- O Figma tem todos os ajustes da revisão do protótipo (#43 e #67).

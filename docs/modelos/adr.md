@@ -5,6 +5,8 @@
 - **Situação:** proposta | aceita | substituída por ADR-NNN | descartada
 - **Data:** AAAA-MM-DD
 - **Decisores:** <quem decidiu>
+- **Proposta por:** <@login de quem propôs; se um agente escreveu, quem pediu>
+- **Aceita por:** — <!-- @login e data de quem aceitou: membro da equipe, inclusive o autor (ADR-031) -->
 - **Relacionadas:** <SPEC-NNN, ADR-NNN, issues (#N, outro-repositorio#N)>
 
 ## Contexto

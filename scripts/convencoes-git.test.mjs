@@ -6,6 +6,7 @@ import {
   conferirDestino,
   conferirMensagemDeCommit,
   conferirPrDaSpec,
+  conferirPush,
   conferirTitulo,
   partesDoTitulo,
 } from './convencoes-git.mjs'
@@ -185,6 +186,42 @@ describe('conferirPrDaSpec', () => {
     // Assert
     assert.equal(resultado.ok, false)
   })
+})
+
+describe('conferirPush', () => {
+  const SHA = 'a'.repeat(40)
+  const VAZIO = '0'.repeat(40)
+  const linha = (local, sha, remota) => `${local} ${sha} ${remota} ${SHA}\n`
+
+  for (const [descricao, entrada] of [
+    ['branch da issue', linha('refs/heads/21-busca', SHA, 'refs/heads/21-busca')],
+    ['develop', linha('refs/heads/develop', SHA, 'refs/heads/develop')],
+    ['branch da spec', linha('refs/heads/spec/003-busca', SHA, 'refs/heads/spec/003-busca')],
+    ['entrada vazia', ''],
+  ]) {
+    it(`aceita push de ${descricao}`, () => {
+      // Act
+      const resultado = conferirPush(entrada)
+
+      // Assert
+      assert.equal(resultado.ok, true)
+    })
+  }
+
+  for (const [descricao, entrada] of [
+    ['direto na main', linha('refs/heads/main', SHA, 'refs/heads/main')],
+    ['de outra branch para a main', linha('refs/heads/21-busca', SHA, 'refs/heads/main')],
+    ['com fim de linha do Windows', linha('refs/heads/main', SHA, 'refs/heads/main').replace('\n', '\r\n')],
+    ['que apaga a develop', linha('(delete)', VAZIO, 'refs/heads/develop')],
+  ]) {
+    it(`recusa push ${descricao}`, () => {
+      // Act
+      const resultado = conferirPush(entrada)
+
+      // Assert
+      assert.equal(resultado.ok, false)
+    })
+  }
 })
 
 describe('conferirMensagemDeCommit', () => {

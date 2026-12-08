@@ -9,7 +9,8 @@ id_rsa
 id_ed25519
 
 # Locais
-logs/
+# Só a pasta de logs da raiz: apps/api/src/compartilhado/logs/ é código (ADR-014)
+/logs/
 *.log
 *.db
 *.sqlite3
@@ -20,4 +21,23 @@ Thumbs.db
 .claude/settings.local.json
 .claude/*.local.*
 
-# PREENCHER: dependências e artefatos de build da stack (node_modules/, dist/, venv/, target/, bin/, obj/...)
+# Dependências, builds e artefatos do monorepo pnpm
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+# Cliente do Prisma, gerado por "pnpm --filter @elos/api prisma:gerar"
+apps/api/src/generated/
+
+# Terraform e Ansible (#41): estado, variáveis com segredo e senha do vault nunca vão para o repo
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform/
+.vault_pass*
+*vault-pass*
+
+# Inventário real do Ansible (#12): fica fora do Git (ADR-034)
+infra/ansible/inventario.yml

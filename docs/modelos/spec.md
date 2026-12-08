@@ -4,7 +4,10 @@
 
 - **Situação:** rascunho | em revisão | aprovada | implementada
 - **Dono:** <quem decide sobre esta funcionalidade>
+- **Autor:** <@login de quem escreveu; se um agente escreveu, quem pediu>
+- **Aprovada por:** — <!-- @login e data de quem aprovou: membro da equipe, inclusive o autor (ADR-031) -->
 - **Data:** AAAA-MM-DD
+- **HU:** #<N> <!-- a issue da história de usuário (label historia) de que esta spec nasce; sem HU, crie antes com a skill escrever-historia -->
 - **Issue:** — <!-- criada pelo workflow issues-das-specs.yml quando a spec aprovada chega à develop; a skill implementar-spec preenche aqui: #número -->
 - **Tipo:** feat | fix <!-- escolha um -->
 - **Área:** <parte do sistema afetada: módulo, feature, app ou pacote>
@@ -49,6 +52,7 @@ Um critério por comportamento, no formato Dado / Quando / Então, com o resulta
 
 Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 
+- [ ] O campo **HU** aponta para a issue da história, e todo critério de aceite da HU está coberto por um `CA-N` (ou em "Fora de escopo", com o motivo)
 - [ ] Todo critério vira um teste automático sem interpretação
 - [ ] Há pelo menos um caso de erro (recusa, sem permissão, dado inválido) e um de borda (lista vazia, limite, fuso, tela estreita)
 - [ ] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"

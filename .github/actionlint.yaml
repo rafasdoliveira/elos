@@ -1,0 +1,4 @@
+# Rótulos dos runners self-hosted usados nos workflows (actionlint)
+self-hosted-runner:
+  labels:
+    - elos

@@ -1,0 +1,44 @@
+name: História de usuário
+description: Necessidade de quem usa, antes da spec (HU)
+title: 'historia: '
+labels: [historia]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Título no padrão `historia: <resumo>`, em minúsculas e sem ponto final. A HU diz **quem**
+        precisa de **o quê** e **para quê**, em linguagem de negócio; as regras detalhadas vão na
+        spec que nasce dela (`docs/specs/`, campo **HU**). Fluxo em `docs/README.md` (ADR-006).
+        Orientação de cada seção e a conferência antes de criar (INVEST): `docs/modelos/historia.md`.
+  - type: textarea
+    id: historia
+    attributes:
+      label: História
+      description: Uma frase no formato "Como <perfil>, quero <ação>, para <benefício>".
+      value: |
+        Como <perfil>, quero <ação>, para <benefício>.
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Como se sabe que a necessidade existe (pedido, conversa, dado) e o que já existe hoje.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceite
+      description: O que quem usa precisa conseguir fazer, em checklist. A spec detalha cada um em CA-N.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: fora-do-escopo
+    attributes:
+      label: Fora do escopo
+      description: O que parece fazer parte e não entra nesta história.
+    validations:
+      required: false

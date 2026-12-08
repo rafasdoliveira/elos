@@ -8,11 +8,30 @@
 # FORBIDDEN (deny)
 # =====================================================================
 
+# O push é liberado (ADR-007), menos o que reescreve ou apaga histórico e o que vai direto
+# para a main. As regras são por prefixo: o hook pre-push recusa a main em qualquer posição.
 prefix_rule(
-    pattern = ["git", "push"],
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--delete", "-d", "--mirror"]],
     decision = "forbidden",
-    justification = "Push é proibido. Informe ao usuário o comando para ele executar manualmente.",
-    match = ["git push", "git push origin main", "git push --force"],
+    justification = "Force push e remoção de branch remota são proibidos. Peça ao usuário.",
+    match = ["git push --force", "git push -f origin 21-busca", "git push --delete origin 21-busca"],
+    not_match = ["git push -u origin 21-busca"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "origin", ["main", "HEAD:main", "+main"]],
+    decision = "forbidden",
+    justification = "A main só recebe o PR da develop ou de hotfix/*: nada de push direto nela.",
+    match = ["git push origin main", "git push origin HEAD:main"],
+    not_match = ["git push origin develop", "git push -u origin 21-busca"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-u", "origin", ["main", "HEAD:main", "+main"]],
+    decision = "forbidden",
+    justification = "A main só recebe o PR da develop ou de hotfix/*: nada de push direto nela.",
+    match = ["git push -u origin main"],
+    not_match = ["git push -u origin 21-busca"],
 )
 
 prefix_rule(
@@ -60,31 +79,52 @@ prefix_rule(
     not_match = ["cat .env.example", "cat README.md"],
 )
 
+# Chaves SSH (#41). Tokens exatos: cobre os nomes de chave padrão
+prefix_rule(
+    pattern = [
+        ["cat", "head", "tail", "less", "more", "bat", "strings", "xxd", "base64"],
+        ["~/.ssh/id_ed25519", "~/.ssh/id_rsa", "~/.ssh/id_ecdsa"],
+    ],
+    decision = "forbidden",
+    justification = "Chaves SSH não podem ser lidas.",
+    match = ["cat ~/.ssh/id_ed25519"],
+    not_match = ["cat ~/.ssh/id_ed25519.pub"],
+)
+
 # =====================================================================
 # PROMPT (ask)
 # =====================================================================
 
 prefix_rule(
-    pattern = ["git", "commit"],
+    pattern = ["gh", "issue", "close"],
     decision = "prompt",
-    justification = "Commit só quando o usuário pedir.",
-    match = ["git commit -F msg.txt"],
+    justification = "A issue fecha pelo PR (Closes #N): fechar à mão, só com o usuário.",
+    match = ["gh issue close 1"],
 )
 
 prefix_rule(
-    pattern = ["gh", "issue", ["create", "develop", "comment", "edit", "close"]],
+    pattern = ["gh", "pr", ["merge", "close"]],
     decision = "prompt",
-    justification = "Cria ou altera algo no GitHub: confirme com o usuário.",
-    match = ["gh issue create --title x", "gh issue comment 1 --body-file x"],
-    not_match = ["gh issue list", "gh issue view 1"],
+    justification = "Merge e fechamento de PR são do usuário: confirme antes.",
+    match = ["gh pr merge 3", "gh pr close 3"],
+    not_match = ["gh pr create --base develop"],
+)
+
+# O servidor só muda pelo deploy (#13): o que muda o estado ou a máquina pede confirmação (#41)
+prefix_rule(
+    pattern = ["terraform", ["apply", "destroy", "import"]],
+    decision = "prompt",
+    justification = "Muda o servidor, que muda pelo deploy (#13): confirme com o usuário.",
+    match = ["terraform apply", "terraform destroy -auto-approve"],
+    not_match = ["terraform plan"],
 )
 
 prefix_rule(
-    pattern = ["gh", "pr", ["create", "edit", "comment", "merge", "close"]],
+    pattern = [["ansible", "ansible-playbook", "ssh", "scp"]],
     decision = "prompt",
-    justification = "Cria ou altera algo no GitHub: confirme com o usuário.",
-    match = ["gh pr create --base develop"],
-    not_match = ["gh pr view 1", "gh pr diff 1"],
+    justification = "Executa no servidor: confirme com o usuário.",
+    match = ["ansible-playbook -i infra/ansible/inventario.yml infra/ansible/servidor.yml", "ansible all -m ping", "ssh root@servidor"],
+    not_match = ["ansible-lint"],
 )
 
 prefix_rule(
@@ -119,6 +159,49 @@ prefix_rule(
     match = ["gh pr diff 3", "gh pr checks 3"],
 )
 
+# Commit, push, PR e issue são do agente (ADR-007); as convenções ficam nos hooks e no CI
+prefix_rule(
+    pattern = ["git", ["add", "commit", "push", "fetch", "pull", "switch"]],
+    decision = "allow",
+    justification = "Fluxo de trabalho do agente: commit, push da branch e atualização.",
+    match = ["git commit -F msg.txt", "git push -u origin 21-busca", "git switch develop"],
+)
+
+prefix_rule(
+    pattern = ["gh", "issue", ["create", "develop", "comment", "edit"]],
+    decision = "allow",
+    justification = "O agente cria e atualiza as issues e as HUs (ADR-006, ADR-007).",
+    match = ["gh issue create --title x", "gh issue comment 1 --body-file x"],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "edit", "comment", "ready"]],
+    decision = "allow",
+    justification = "O agente abre e atualiza o PR (ADR-007).",
+    match = ["gh pr create --base develop"],
+)
+
+prefix_rule(
+    pattern = ["gh", "project", ["view", "field-list", "item-list", "item-add", "item-edit"]],
+    decision = "allow",
+    justification = "O agente move as issues no quadro (ADR-007).",
+    match = ["gh project item-add 2 --owner x --url y"],
+)
+
+prefix_rule(
+    pattern = ["node", "scripts/quadro.mjs"],
+    decision = "allow",
+    justification = "O agente move as issues no quadro (ADR-007).",
+    match = ["node scripts/quadro.mjs mover 12 em-andamento"],
+)
+
+prefix_rule(
+    pattern = ["node", "scripts/versao.mjs"],
+    decision = "allow",
+    justification = "Calcula e grava a versão do monorepo (ADR-011).",
+    match = ["node scripts/versao.mjs proxima", "node scripts/versao.mjs aplicar 0.2.0"],
+)
+
 prefix_rule(
     pattern = ["node", "--test"],
     decision = "allow",
@@ -126,5 +209,99 @@ prefix_rule(
     match = ["node --test scripts/*.test.mjs"],
 )
 
-# PREENCHER: libere aqui os comandos de verificação do projeto (lint, testes, build) e peça
-# confirmação (decision = "prompt") para os que instalam pacotes, igual ao .claude/settings.json.
+# Comandos do monorepo pnpm (AGENTS.md, "Comandos"): verificação liberada, instalação e
+# migration pedem confirmação.
+prefix_rule(
+    pattern = ["pnpm", ["lint", "typecheck", "test", "test:e2e", "build", "format", "format:check", "prisma:gerar", "dev", "banco"]],
+    decision = "allow",
+    justification = "Verificação e execução local do monorepo.",
+    match = ["pnpm lint", "pnpm test"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "exec", ["vitest", "prettier", "oxlint"]],
+    decision = "allow",
+    justification = "Ferramentas de verificação do monorepo.",
+    match = ["pnpm exec vitest run apps/web/src/App.test.tsx"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], ["lint", "typecheck", "test", "test:e2e", "build", "prisma:gerar", "dev"]],
+    decision = "allow",
+    justification = "Verificação e execução local de um pacote do monorepo.",
+    match = ["pnpm --filter @elos/api test", "pnpm --filter @elos/web test -- src/App.test.tsx"],
+    not_match = ["pnpm --filter @elos/api exec node -e 1", "pnpm --filter qualquer lint"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], "exec", "vitest"],
+    decision = "allow",
+    justification = "Rodar um arquivo de teste de um pacote (AGENTS.md, \"Comandos\").",
+    match = ["pnpm --filter @elos/web exec vitest run src/App.test.tsx"],
+)
+
+# Verificação de Terraform e Ansible (#41). Com -chdir=<pasta> a regra não casa (o Codex não
+# aceita curinga no token) e vale o modo de aprovação de cada pessoa: rode de dentro da pasta.
+prefix_rule(
+    pattern = ["terraform", ["fmt", "validate", "plan"]],
+    decision = "allow",
+    justification = "Verificação do Terraform, sem mudar o servidor.",
+    match = ["terraform fmt -check -recursive", "terraform validate", "terraform plan"],
+    not_match = ["terraform apply"],
+)
+
+prefix_rule(
+    pattern = ["terraform", "init", "-backend=false"],
+    decision = "allow",
+    justification = "Baixa os providers para o validate, sem tocar no estado.",
+    match = ["terraform init -backend=false"],
+)
+
+prefix_rule(
+    pattern = ["ansible-playbook", "--syntax-check"],
+    decision = "allow",
+    justification = "Verificação do playbook, sem executar.",
+    match = ["ansible-playbook --syntax-check infra/ansible/servidor.yml"],
+)
+
+prefix_rule(
+    pattern = [["ansible-lint"]],
+    decision = "allow",
+    justification = "Verificação do Ansible.",
+    match = ["ansible-lint infra/ansible"],
+)
+
+prefix_rule(
+    pattern = ["ansible-inventory", ["--list", "-i"]],
+    decision = "allow",
+    justification = "Lê o inventário, sem executar.",
+    match = ["ansible-inventory --list", "ansible-inventory -i infra/ansible/inventario.yml --list"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", ["install", "add", "remove", "update", "dlx", "approve-builds"]],
+    decision = "prompt",
+    justification = "Instala ou muda dependências: confirme com o usuário.",
+    match = ["pnpm add zod", "pnpm install"],
+)
+
+prefix_rule(
+    pattern = ["pnpm", "--filter", ["@elos/web", "@elos/api", "@elos/contratos"], ["add", "remove", "prisma:migrar"]],
+    decision = "prompt",
+    justification = "Instala dependências ou cria migration: confirme com o usuário.",
+    match = ["pnpm --filter @elos/api add zod"],
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", ["up", "ps", "logs"]],
+    decision = "allow",
+    justification = "PostgreSQL de desenvolvimento.",
+    match = ["docker compose up -d banco"],
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", "down"],
+    decision = "prompt",
+    justification = "Para o banco (com -v, apaga os dados): confirme com o usuário.",
+    match = ["docker compose down -v"],
+)
