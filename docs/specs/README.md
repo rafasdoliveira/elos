@@ -8,3 +8,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | ---- | ------ | -- | -------- | ----- |
 | [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | aprovada | #75 |
 | [SPEC-002](SPEC-002-entrar-e-recuperar-o-acesso.md) | Entrar e recuperar o acesso | #48 | implementada | #109 |
+| [SPEC-003](SPEC-003-aprovar-ou-recusar-cadastros-de-doador.md) | Aprovar ou recusar cadastros de doador | #47 | rascunho | — |
