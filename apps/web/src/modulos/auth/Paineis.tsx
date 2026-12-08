@@ -1,11 +1,12 @@
 import type { Perfil } from '@elos/contratos'
 import { Navigate, useNavigate } from 'react-router'
 
+import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 
 import { useSair, useSessao } from './consultas'
-import { Carregando, Moldura, Recusa } from './Moldura'
-import { mensagemDoErro, painelDoPerfil } from './sessao'
+import { Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
+import { painelDoPerfil } from './sessao'
 
 // "/": quem tem sessão vai ao painel do perfil; quem não tem, ao /entrar (CA-10)
 export function Inicio() {

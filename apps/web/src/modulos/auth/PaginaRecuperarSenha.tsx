@@ -4,13 +4,13 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { z } from 'zod'
 
+import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
-import { CampoDeTexto } from './CampoDeTexto'
+import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useRecuperarSenha } from './consultas'
-import { Aviso, Moldura, Recusa } from './Moldura'
-import { mensagemDoErro } from './sessao'
+import { Aviso, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
 
 // Tela 1.6 (SPEC-002, CA-19 e CA-24): a mensagem não diz se o e-mail tem conta (ADR-012)
 export function PaginaRecuperarSenha() {

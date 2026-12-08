@@ -1,6 +1,13 @@
 import type { Control, FieldPath, FieldValues } from 'react-hook-form'
 
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 
 // Um campo do formulário no molde de src/testes/formulario.test.tsx, com a mensagem do schema abaixo
@@ -10,12 +17,14 @@ export function CampoDeTexto<T extends FieldValues>({
   rotulo,
   tipo = 'text',
   autoComplete,
+  descricao,
 }: {
   control: Control<T>
   nome: FieldPath<T>
   rotulo: string
   tipo?: 'text' | 'email' | 'password'
   autoComplete?: string
+  descricao?: string
 }) {
   return (
     <FormField
@@ -27,6 +36,7 @@ export function CampoDeTexto<T extends FieldValues>({
           <FormControl>
             <Input type={tipo} autoComplete={autoComplete} {...field} />
           </FormControl>
+          {descricao && <FormDescription>{descricao}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}

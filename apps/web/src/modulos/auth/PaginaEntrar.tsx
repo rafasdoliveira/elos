@@ -4,14 +4,15 @@ import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import type { z } from 'zod'
 
+import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
-import { CampoDeTexto } from './CampoDeTexto'
+import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useEntrar, useReenviarConfirmacao, useSessao } from './consultas'
 import { MENSAGEM_DO_REENVIO } from './FormularioDeReenvio'
-import { Aviso, Carregando, Moldura, Recusa } from './Moldura'
-import { mensagemDoErro, painelDoPerfil, type EstadoDoEntrar } from './sessao'
+import { Aviso, Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
+import { painelDoPerfil, type EstadoDoEntrar } from './sessao'
 
 // Tela 1.1 (SPEC-002, CA-1 a CA-9)
 export function PaginaEntrar() {
@@ -80,6 +81,9 @@ export function PaginaEntrar() {
       </Form>
       <Link to="/recuperar-senha" className="block text-sm underline underline-offset-4">
         Esqueci minha senha
+      </Link>
+      <Link to="/cadastro" className="block text-sm underline underline-offset-4">
+        Cadastre sua organização
       </Link>
     </Moldura>
   )

@@ -45,6 +45,12 @@ function paraErroDaApi(erro: unknown): unknown {
   )
 }
 
+// A mensagem da api já vem escrita para quem usa; o resto vira uma mensagem genérica
+export function mensagemDoErro(erro: unknown): string {
+  if (erro instanceof ErroDaApi) return erro.message
+  return 'Não foi possível concluir agora. Tente de novo em alguns minutos.'
+}
+
 declare module 'axios' {
   interface AxiosRequestConfig {
     // Marca a repetição depois da renovação, para um segundo 401 não renovar de novo
