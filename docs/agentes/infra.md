@@ -66,7 +66,7 @@ Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabil
 - **Loki:** logs por 30 dias, sem porta publicada; só o Alloy escreve e só o Grafana lê, pela rede `elos-observabilidade`, que não sai para a internet.
 - **Grafana:** login só com usuário e senha, sem acesso anônimo nem cadastro. Painéis e alertas são código (`infra/observabilidade/grafana/`): mudança feita pela tela não fica. Para mudar um painel, edite pela tela, exporte o JSON (Share → Export) para `infra/observabilidade/grafana/paineis/` e faça o commit.
 - **Painéis:** "Elos · ambiente" (requisições, 5xx e latência pelo log do nginx de borda; rotas mais lentas e erros da api) e "Elos · busca por trace id" (todas as linhas de uma requisição, do nginx à api).
-- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api. O alerta de backup entra com o backup (#21). Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@mail.amorlin.dev`; sem a chave, os alertas aparecem só em Alerting, no Grafana.
+- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api. O alerta de backup entra com o backup (#21). Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
 - **Rota do túnel:** `elos-grafana.amorlin.dev` aponta para `http://elos-borda-nginx:8080`, como os outros domínios.
 
 ## Deploy

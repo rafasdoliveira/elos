@@ -24,9 +24,9 @@ variable "email_dos_alertas" {
 }
 
 variable "remetente_dos_alertas" {
-  description = "Remetente, num domínio verificado no Resend (ADR-015)"
+  description = "Remetente, num domínio verificado no Resend (ADR-015): o amorlin.dev, já verificado na conta do dono"
   type        = string
-  default     = "nao-responda@mail.amorlin.dev"
+  default     = "nao-responda@amorlin.dev"
 }
 
 variable "dominio_do_grafana" {
