@@ -13,7 +13,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push) e implantar (deploy no runner e rollback) |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push), implantar (deploy no runner e rollback) e segurança (Trivy semanal nas imagens em uso) |
+| `.trivyignore`              | Exceções do Trivy, com motivo e data de revisão na mesma linha                   |
 | `.github/actionlint.yaml` | Rótulo do runner self-hosted (`elos`), para o actionlint |
 | `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
 | `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
@@ -25,6 +26,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `scripts/issues-das-specs.mjs` | Cria a issue de cada spec aprovada, como sub-issue da HU                      |
 | `scripts/quadro.mjs`        | Põe a issue no quadro, troca a coluna e preenche prioridade, tamanho, iteração e datas |
 | `scripts/versao.mjs`        | Próxima versão pelos commits desde a última tag e bump de todos os `package.json` (ADR-011) |
+| `scripts/trivy.mjs`         | Confere o `.trivyignore` e monta o relatório e a issue da análise semanal do Trivy (ADR-023) |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
 | `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 

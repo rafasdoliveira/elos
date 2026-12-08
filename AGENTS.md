@@ -35,6 +35,7 @@ Decisão e alternativas no ADR-009.
 - **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
 - **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
+- **Segurança:** Trivy no CI (`trivy fs` nas dependências e segredos, `trivy config` nos Dockerfiles e no Terraform), nas imagens antes do push e numa análise semanal das imagens em uso (`seguranca.yml`), que abre issue com a label `seguranca`; exceções em `.trivyignore` com motivo e data de revisão, conferidas por `node scripts/trivy.mjs validar` (ADR-023)
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
@@ -44,7 +45,6 @@ Decididas e ainda não instaladas (entram com as issues de implementação; ver 
 - **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx na borda atrás do Cloudflare Tunnel (ADR-034) e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`, como rodar em `docs/agentes/infra.md`)
-- **Segurança:** Trivy no CI, nas imagens e numa análise semanal; exceções em `.trivyignore` com motivo e data de revisão (ADR-023)
 
 ## Estrutura
 
