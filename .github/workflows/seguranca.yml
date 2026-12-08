@@ -1,0 +1,185 @@
+# Análise semanal das imagens em uso (ADR-023): uma vulnerabilidade publicada depois do build não
+# aparece no imagens.yml. Toda segunda-feira, o Trivy analisa as imagens de homologação (develop) e
+# produção (latest) e as imagens de fora que o servidor usa (infra/terraform). Falha nova (CRITICAL
+# ou HIGH com correção, ou segredo de qualquer severidade) abre uma issue "fix" com a label
+# seguranca, uma por imagem; se a issue da imagem já estiver aberta, só as falhas que ainda não
+# estão nela entram num comentário.
+name: Segurança
+
+on:
+  schedule:
+    # Segunda-feira, 6h em Fortaleza (9h UTC)
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: seguranca
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Com pipefail: a falha do gh antes de um pipe não passa despercebida
+    shell: bash
+
+jobs:
+  excecoes:
+    name: Exceções do .trivyignore
+    # Uma exceção vencida continua escondendo a falha na análise e no imagens.yml até alguém
+    # abrir um PR: aqui ela deixa o run vermelho toda semana
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Validar o .trivyignore
+        run: node scripts/trivy.mjs validar
+
+  imagem:
+    name: ${{ matrix.imagem }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # As elos-* vêm do GHCR do dono do repositório. As demais são as de infra/terraform, nas
+        # mesmas versões (conferido por scripts/trivy.test.mjs)
+        imagem:
+          - elos-api:latest
+          - elos-api:develop
+          - elos-web:latest
+          - elos-web:develop
+          - nginxinc/nginx-unprivileged:1.29-alpine
+          - cloudflare/cloudflared:2026.12.0
+          - postgres:17-alpine
+    env:
+      IMAGEM: ${{ startsWith(matrix.imagem, 'elos-') && format('ghcr.io/{0}/{1}', github.repository_owner, matrix.imagem) || matrix.imagem }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Login no GHCR
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # A elos-*:latest só existe depois da primeira release: sem ela, não há o que analisar.
+      # Qualquer outra falha (rede, permissão, limite do Docker Hub) reprova o job
+      - name: Imagem publicada?
+        id: existe
+        run: |
+          if saida=$(docker manifest inspect "$IMAGEM" 2>&1 >/dev/null); then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$IMAGEM" == ghcr.io/*:latest ]] && grep -qi 'manifest unknown' <<< "$saida"; then
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+            echo "### \`$IMAGEM\`: ainda não publicada (sem release), sem análise" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Não foi possível ler $IMAGEM: $saida" >&2
+            exit 1
+          fi
+          echo "ARTEFATO=trivy-$(tr '/:' '--' <<< "$IMAGEM")" >> "$GITHUB_ENV"
+
+      - name: Trivy das dependências
+        if: steps.existe.outputs.existe == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEM }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          format: json
+          output: dependencias.json
+
+      # Sem severity: qualquer segredo conta (várias regras do Trivy são MEDIUM)
+      - name: Trivy dos segredos
+        if: steps.existe.outputs.existe == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEM }}
+          scanners: secret
+          exit-code: '0'
+          format: json
+          output: segredos.json
+          skip-setup-trivy: true
+
+      - name: Falhas no resumo do job
+        id: falhas
+        if: steps.existe.outputs.existe == 'true'
+        run: |
+          node scripts/trivy.mjs relatorio dependencias.json segredos.json --imagem "$IMAGEM" > falhas.md
+          if [ -s falhas.md ]; then
+            cat falhas.md >> "$GITHUB_STEP_SUMMARY"
+            echo "tem=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "### \`$IMAGEM\`: sem falhas" >> "$GITHUB_STEP_SUMMARY"
+            echo "tem=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Issue da imagem
+        if: steps.falhas.outputs.tem == 'true'
+        env:
+          TITULO: 'fix: vulnerabilidades na imagem ${{ env.IMAGEM }}'
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          numero=$(gh issue list --state open --label seguranca --limit 200 --json number,title \
+            --jq 'first(.[] | select(.title == env.TITULO) | .number) // empty')
+
+          if [ -n "$numero" ]; then
+            gh issue view "$numero" --json body,comments --jq '.body, .comments[].body' > existente.md
+            node scripts/trivy.mjs relatorio dependencias.json segredos.json --imagem "$IMAGEM" \
+              --existente existente.md > novas.md
+            if [ ! -s novas.md ]; then
+              echo "Falhas já registradas na issue #$numero." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            {
+              echo "Falhas novas na análise semanal ($EXECUCAO):"
+              echo
+              cat novas.md
+            } > comentario.md
+            gh issue comment "$numero" --body-file comentario.md
+            exit 0
+          fi
+
+          {
+            echo "## Comportamento atual"
+            echo
+            echo "A análise semanal do Trivy ($EXECUCAO) encontrou falhas CRITICAL ou HIGH com correção, ou segredos, na imagem \`$IMAGEM\`, em uso no servidor."
+            echo
+            cat falhas.md
+            echo
+            echo "## Comportamento esperado"
+            echo
+            echo "A imagem sem falhas CRITICAL ou HIGH com correção e sem segredos (ADR-023)."
+            echo
+            echo "## Como reproduzir"
+            echo
+            echo "Rode o workflow \`seguranca.yml\` à mão (Actions > Segurança > Run workflow) e veja o resumo do job desta imagem."
+            echo
+            echo "## Critérios de aceite"
+            echo
+            echo "- [ ] Imagem corrigida (imagem base atualizada ou versão forçada no \`overrides\` do \`pnpm-workspace.yaml\`) e publicada de novo"
+            echo "- [ ] Ou exceção no \`.trivyignore\`, com motivo e data de revisão na mesma linha"
+          } > corpo.md
+          gh issue create --title "$TITULO" --label fix,seguranca --body-file corpo.md
+
+      - name: Guardar o relatório
+        if: steps.existe.outputs.existe == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARTEFATO }}
+          path: '*.json'
+          retention-days: 30
+
+      # O run fica vermelho enquanto a imagem tiver falhas, além da issue
+      - name: Resultado
+        if: steps.falhas.outputs.tem == 'true'
+        run: |
+          echo "A imagem $IMAGEM tem falhas CRITICAL ou HIGH com correção, ou segredos." >&2
+          exit 1

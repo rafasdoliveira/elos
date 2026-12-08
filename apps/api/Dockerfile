@@ -29,6 +29,9 @@ ENV PATH=/nodejs/bin:/usr/local/bin:/usr/bin:/bin NODE_ENV=production CHECKPOINT
 COPY --from=build /saida .
 ARG VERSAO=desenvolvimento
 ENV VERSAO=$VERSAO
+# Explícito, embora a tag nonroot já rode assim: o Trivy só confere o usuário pelo Dockerfile
+# (DS-0002, ADR-023)
+USER nonroot
 EXPOSE 3000
 # O ENTRYPOINT da imagem é o node; o iniciar.mjs aplica as migrations antes de a api subir (ADR-010)
 CMD ["iniciar.mjs"]

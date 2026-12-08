@@ -36,6 +36,10 @@ jobs:
       - name: Validar o labels.json
         run: node scripts/labels.mjs validar
 
+      - name: Validar o .trivyignore
+        # Toda exceção com motivo e data de revisão, nenhuma vencida (ADR-023)
+        run: node scripts/trivy.mjs validar
+
       - name: Tamanho do AGENTS.md
         # Acima de 48 KB o Codex corre o risco de cortar o fim do arquivo (ADR-002)
         run: |
@@ -95,6 +99,104 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  trivy:
+    name: Trivy
+    # Dependências e segredos (trivy fs) e configuração dos Dockerfiles e do Terraform (trivy
+    # config), ADR-023. As imagens passam pelo Trivy no imagens.yml, antes do push. O Trivy não
+    # analisa o docker-compose.yml, porque não tem suporte ao formato. O .cache guarda o banco do
+    # Trivy, baixado pela action dentro do workspace, e fica fora da análise
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Dependências e segredos (relatório completo)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          skip-dirs: .cache
+          format: table
+          output: trivy-fs.txt
+
+      - name: Configuração (relatório completo)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          skip-dirs: .cache
+          format: table
+          output: trivy-config.txt
+          skip-setup-trivy: true
+
+      - name: Trivy no resumo do job
+        run: |
+          {
+            echo "### Trivy: dependências e segredos"
+            echo '```'
+            cat trivy-fs.txt
+            echo '```'
+            echo "### Trivy: Dockerfiles e Terraform"
+            echo '```'
+            cat trivy-config.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Falha com CRITICAL ou HIGH que já tenha correção (ADR-023)
+      - name: Dependências (portão)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: .cache
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: json
+          output: trivy-dependencias.json
+          skip-setup-trivy: true
+
+      # Qualquer segredo falha, de qualquer severidade: o severity valeria também para os segredos,
+      # e várias regras do Trivy (JWT, webhook do Slack) são MEDIUM. Os portões rodam mesmo com o
+      # anterior reprovado, para o PR ver todas as falhas de uma vez
+      - name: Segredos (portão)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          skip-dirs: .cache
+          exit-code: '1'
+          format: json
+          output: trivy-segredos.json
+          skip-setup-trivy: true
+
+      - name: Configuração (portão)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          skip-dirs: .cache
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: trivy-config.json
+          skip-setup-trivy: true
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-repositorio
+          path: trivy-*.*
+          retention-days: 30
+          if-no-files-found: ignore
 
   imagens:
     name: Imagens Docker

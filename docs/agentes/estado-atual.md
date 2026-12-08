@@ -43,7 +43,7 @@ Regras deste arquivo:
 
 ## Segurança
 
-- Trivy no CI (dependências, segredos, Dockerfiles e Terraform), antes do push de cada imagem e numa análise semanal (ADR-023). Só o Trivy das imagens existe (`imagens.yml`, #13); o `trivy fs`, o `trivy config` no CI e a análise semanal (`seguranca.yml`) ainda não. As imagens base de fora (nginx de borda, cloudflared, PostgreSQL) não passam pelo Trivy: entram na análise semanal.
+- Trivy pronto (ADR-023, #13 e #29): no CI (`trivy fs` e `trivy config`), nas imagens antes do push e na análise semanal (`seguranca.yml`), que inclui as imagens de fora (nginx da borda, cloudflared, PostgreSQL). O Trivy não analisa o `docker-compose.yml` (formato sem suporte). As `elos-*:latest` só entram na análise semanal depois da primeira release; até lá, o job delas fica sem análise.
 
 ## Cadastro
 
