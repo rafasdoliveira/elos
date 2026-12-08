@@ -37,12 +37,12 @@ Decisão e alternativas no ADR-009.
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `cookie-parser`, `@nestjs/throttler`, com guards globais em `apps/api/src/compartilhado/sessao/` (ADR-012, SPEC-002)
 - **Segurança:** Trivy no CI (`trivy fs` nas dependências e segredos, `trivy config` nos Dockerfiles e no Terraform), nas imagens antes do push e numa análise semanal das imagens em uso (`seguranca.yml`), que abre issue com a label `seguranca`; exceções em `.trivyignore` com motivo e data de revisão, conferidas por `node scripts/trivy.mjs validar` (ADR-023)
+- **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor, com painéis e alertas como código em `infra/observabilidade/` (ADR-014)
+- **E-mail:** SDK do Resend, atrás da interface `EnvioDeEmail` de `apps/api/src/compartilhado/email/`; sem `RESEND_CHAVE`, o e-mail só vai para o log (ADR-015)
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
-- **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor (ADR-014)
 - **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
-- **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx na borda atrás do Cloudflare Tunnel (ADR-034) e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`, como rodar em `docs/agentes/infra.md`)
 
