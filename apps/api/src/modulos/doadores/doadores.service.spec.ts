@@ -42,6 +42,7 @@ function montar(consulta: ResultadoDaConsulta = ATIVO) {
       findUnique: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'conta-1' }),
       update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   }
   const consultaDeCnpj = { consultar: vi.fn().mockResolvedValue(consulta) }
@@ -364,8 +365,8 @@ describe('DoadoresService.tentarConsultasPendentes', () => {
     await service.tentarConsultasPendentes()
 
     // Assert
-    expect(prisma.conta.update).toHaveBeenCalledWith({
-      where: { id: 'conta-1' },
+    expect(prisma.conta.updateMany).toHaveBeenCalledWith({
+      where: { id: 'conta-1', situacao: 'pendente' },
       data: { situacao: 'recusada', motivoDaRecusa: 'CNPJ baixada na Receita Federal' },
     })
     expect(email.enviar.mock.calls[0]?.[0].texto).toContain('CNPJ baixada na Receita Federal')
@@ -380,10 +381,39 @@ describe('DoadoresService.tentarConsultasPendentes', () => {
     await service.tentarConsultasPendentes()
 
     // Assert
-    expect(prisma.conta.update).toHaveBeenCalledWith({
-      where: { id: 'conta-1' },
+    expect(prisma.conta.updateMany).toHaveBeenCalledWith({
+      where: { id: 'conta-1', situacao: 'pendente' },
       data: { situacao: 'recusada', motivoDaRecusa: 'CNPJ inexistente na Receita Federal' },
     })
+  })
+
+  it('não refaz a consulta de cadastro que o admin já decidiu (SPEC-003)', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.tentarConsultasPendentes()
+
+    // Assert
+    expect(prisma.doador.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ conta: { situacao: 'pendente' } }),
+      }),
+    )
+  })
+
+  it('com o admin decidindo durante a consulta, não troca a decisão nem envia e-mail (SPEC-003)', async () => {
+    // Arrange
+    const { service, prisma, email, registro } = montar({ ...ATIVO, situacao: 'BAIXADA' })
+    prisma.doador.findMany.mockResolvedValue([PENDENTE])
+    prisma.conta.updateMany.mockResolvedValue({ count: 0 })
+
+    // Act
+    await service.tentarConsultasPendentes()
+
+    // Assert
+    expect(email.enviar).not.toHaveBeenCalled()
+    expect(registro.registrar).not.toHaveBeenCalled()
   })
 
   it('CA-14 · com a consulta ainda indisponível, marca nova tentativa em 30 minutos', async () => {

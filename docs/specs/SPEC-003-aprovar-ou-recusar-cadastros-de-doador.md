@@ -1,6 +1,6 @@
 # SPEC-003 · Aprovar ou recusar cadastros de doador
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
@@ -89,6 +89,38 @@ A decisão (quem, quando e o motivo) fica gravada na conta, em campos novos do `
 - **Textos das telas.** Os textos foram escritos a partir da HU, do ADR-021 e da lista de telas do protótipo; falta conferir com as telas 4.1 e 4.4 do Figma antes da aprovação. Bloqueia só os textos dos CA-1, CA-4, CA-6, CA-9 a CA-11, não o comportamento.
 - **Tamanho da fila.** Sem paginação, a fila mostra todos os pendentes. Basta para o volume esperado agora (ADR-021, "Rever quando"); se passar de algumas dezenas, a paginação vira outra spec. Não bloqueia nenhum `CA-N`.
 - **Motivo com dados pessoais.** O motivo é texto livre e pode citar o nome de alguém; por isso ele vai só para o banco e para o e-mail da própria organização, nunca para o log (CA-14). Não bloqueia nenhum `CA-N`.
+
+## Implementação
+
+Branch `124-aprovar-ou-recusar-cadastros-de-doador`, issue #124. Testes da api em `apps/api/src/modulos/cadastros/cadastros.service.spec.ts` e `apps/api/test/cadastros.e2e-spec.ts`; do web em `apps/web/src/modulos/cadastros/cadastros.test.tsx`; do contrato em `packages/contratos/src/cadastros.test.ts`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx`, `compartilhado/horario.test.ts` (data e hora em Fortaleza) | ✅ |
+| CA-2 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts` | ✅ |
+| CA-3 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts` | ✅ |
+| CA-4 | `cadastros.test.tsx` | ✅ |
+| CA-5 | `cadastros.service.spec.ts`, `cadastros.test.tsx` | ✅ |
+| CA-6 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx` | ✅ |
+| CA-7 | `cadastros.service.spec.ts` | ✅ |
+| CA-8 | `cadastros.e2e-spec.ts`; a ida ao `/doador` é o CA-1 da SPEC-002 (`PaginaEntrar.test.tsx`) | ✅ |
+| CA-9 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx`, `cadastros.test.ts` | ✅ |
+| CA-10 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx`, `cadastros.test.ts` | ✅ |
+| CA-11 | `cadastros.test.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx` | ✅ |
+| CA-12 | `cadastros.service.spec.ts` | ✅ |
+| CA-13 | `cadastros.e2e-spec.ts`; a mensagem na tela é o CA-6 da SPEC-002 (`PaginaEntrar.test.tsx`) | ✅ |
+| CA-14 | `cadastros.service.spec.ts` | ✅ |
+| CA-15 | `cadastros.e2e-spec.ts` (as quatro rotas, doador e instituição, e sem sessão) | ✅ |
+| CA-16 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx` | ✅ |
+| CA-17 | `cadastros.service.spec.ts`, `cadastros.e2e-spec.ts`, `cadastros.test.tsx` | ✅ |
+| CA-18 | `cadastros.service.spec.ts` | ✅ |
+
+### Diferenças em relação ao texto da spec
+
+- **E-mail não confirmado fora também pelo id.** O cadastro que não entra na fila (CA-2) também responde 404 "Cadastro não encontrado." quando alguém usa o id direto na conferência ou na decisão, pelo mesmo motivo do CA-2.
+- **Nova tentativa da consulta (SPEC-001, CA-14 a CA-16).** A nova tentativa automática deixa de fora os cadastros que o admin já decidiu e só recusa a conta que ainda está pendente. Sem isso, uma recusa do admin com a consulta pendente (CA-10) podia ter o motivo trocado pelo automático, e uma aprovação feita durante a consulta podia virar recusa.
+- **Aviso da decisão.** "Cadastro aprovado.", "Cadastro recusado." e "Este cadastro já foi analisado." aparecem na fila e saem do histórico do navegador, para não voltar ao recarregar a página.
+- **Textos das telas.** Seguem a spec; a conferência com as telas 4.1 e 4.4 do Figma continua pendente, como diz "Riscos e perguntas".
 
 ---
 

@@ -65,6 +65,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
+| `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
 | `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
@@ -82,11 +83,13 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar` e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id e `mensagemDoErro` para a tela; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
 | `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
 | `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório) e `Moldura` (cartão de uma coluna, com `Aviso`, `Recusa` e `Alerta`) |
+| `src/compartilhado/horario.ts`  | Hora e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
 | `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
-| `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha, o `/` e os painéis provisórios; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
+| `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha, o `/` e os painéis provisórios do doador e da instituição; `ComPerfil` e `BotaoSair`, usados pelo painel do admin; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
+| `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003) |
 | `src/modulos/doadores/`         | Cadastro do doador (`/cadastro`, telas 1.2 a 1.4): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
-| `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `form`, `input`, `label`), gerados pelo CLI |
+| `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `dialog`, `form`, `input`, `label`, `textarea`), gerados pelo CLI |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
 | `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
 | `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza, api falsa restaurada e `ResizeObserver` vazio para o Radix) |
@@ -103,4 +106,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
 | `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
+| `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |

@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Alerta, Moldura } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 
-import { horaEmFortaleza } from './horario'
+import { horaEmFortaleza } from '@/compartilhado/horario'
 
 // A resposta do cadastro e o e-mail digitado vêm no state da navegação, e não na URL
 const estadoDoCadastro = respostaDoCadastroDeDoador.extend({ email: z.string() })

@@ -1,4 +1,5 @@
 import type { Perfil } from '@elos/contratos'
+import type { ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
@@ -16,27 +17,28 @@ export function Inicio() {
   return <Navigate to={painelDoPerfil(sessao.data.perfil)} replace />
 }
 
-const TITULOS: Record<Perfil, string> = {
+const TITULOS: Record<Exclude<Perfil, 'admin'>, string> = {
   empresa: 'Painel do doador',
   instituicao: 'Painel da instituição',
-  admin: 'Painel do admin',
 }
 
-// PENDENTE: provisório; o conteúdo de cada painel vem das HUs do perfil (SPEC-002, "Fora de escopo")
-export function Painel({ perfil }: { perfil: Perfil }) {
+// Só mostra a tela para quem tem sessão do perfil; sem sessão, leva ao /entrar, e de outro perfil,
+// ao painel dele. A api é quem autoriza; aqui só se evita mostrar a tela de outro perfil
+export function ComPerfil({ perfil, children }: { perfil: Perfil; children: ReactNode }) {
   const sessao = useSessao()
-  const sair = useSair()
-  const navegar = useNavigate()
-
   if (sessao.isPending) return <Carregando />
   if (sessao.isError) return <Navigate to="/entrar" replace />
-  // A api é quem autoriza; aqui só se evita mostrar o painel de outro perfil
   if (sessao.data.perfil !== perfil) {
     return <Navigate to={painelDoPerfil(sessao.data.perfil)} replace />
   }
+  return children
+}
 
+export function BotaoSair() {
+  const sair = useSair()
+  const navegar = useNavigate()
   return (
-    <Moldura titulo={TITULOS[perfil]}>
+    <>
       {sair.isError && <Recusa>{mensagemDoErro(sair.error)}</Recusa>}
       <Button
         variant="outline"
@@ -47,6 +49,17 @@ export function Painel({ perfil }: { perfil: Perfil }) {
       >
         Sair
       </Button>
-    </Moldura>
+    </>
+  )
+}
+
+// PENDENTE: provisório; o conteúdo de cada painel vem das HUs do perfil (SPEC-002, "Fora de escopo")
+export function Painel({ perfil }: { perfil: Exclude<Perfil, 'admin'> }) {
+  return (
+    <ComPerfil perfil={perfil}>
+      <Moldura titulo={TITULOS[perfil]}>
+        <BotaoSair />
+      </Moldura>
+    </ComPerfil>
   )
 }

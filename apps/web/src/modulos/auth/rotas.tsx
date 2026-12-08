@@ -14,5 +14,4 @@ export const rotasDaAuth: RouteObject[] = [
   { path: 'nova-senha', element: <PaginaNovaSenha /> },
   { path: 'doador', element: <Painel perfil="empresa" /> },
   { path: 'instituicao', element: <Painel perfil="instituicao" /> },
-  { path: 'admin', element: <Painel perfil="admin" /> },
 ]

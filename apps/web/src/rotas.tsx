@@ -5,6 +5,7 @@ import { Layout } from '@/compartilhado/paginas/Layout'
 import { NaoEncontrado } from '@/compartilhado/paginas/NaoEncontrado'
 import { Termos } from '@/compartilhado/paginas/Termos'
 import { rotasDaAuth } from '@/modulos/auth'
+import { rotasDosCadastros } from '@/modulos/cadastros'
 import { rotasDosDoadores } from '@/modulos/doadores'
 import { rotasDaSaude } from '@/modulos/saude/rotas'
 
@@ -16,6 +17,7 @@ export const rotas: RouteObject[] = [
     errorElement: <ErroNaPagina />,
     children: [
       ...rotasDaAuth,
+      ...rotasDosCadastros,
       ...rotasDosDoadores,
       ...rotasDaSaude,
       { path: 'termos', element: <Termos /> },
