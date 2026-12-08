@@ -79,15 +79,17 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
 | `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
 | `src/rotas.tsx`                 | Junta as rotas dos módulos sob o `Layout`, com o "não encontrado" (`*`) e a página de erro |
-| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar` e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
+| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar` e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id e `mensagemDoErro` para a tela; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
 | `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
-| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado` e `ErroNaPagina` (com o "Código para o suporte") |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório) e `Moldura` (cartão de uma coluna, com `Aviso`, `Recusa` e `Alerta`) |
+| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
 | `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha, o `/` e os painéis provisórios; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
+| `src/modulos/doadores/`         | Cadastro do doador (`/cadastro`, telas 1.2 a 1.4): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
-| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`, `form`, `input`, `label`), gerados pelo CLI |
+| `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `form`, `input`, `label`), gerados pelo CLI |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
 | `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
-| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza e api falsa restaurada) |
+| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza, api falsa restaurada e `ResizeObserver` vazio para o Radix) |
 | `src/testes/renderizar.tsx`     | `renderizar` e `renderizarRotas`: renderizam com router de memória e `QueryClient` sem nova tentativa |
 | `src/testes/api-falsa.ts`       | `responder` e `falharSemResposta`: trocam o adaptador do Axios nos testes |
 | `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
