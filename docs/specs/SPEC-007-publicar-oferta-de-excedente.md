@@ -1,6 +1,6 @@
 # SPEC-007 · Publicar oferta de excedente
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
@@ -106,3 +106,35 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `139-publicar-oferta-de-excedente`, issue #139.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-2 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-3 | `packages/contratos/src/ofertas.test.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-4 | `packages/contratos/src/ofertas.test.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-5 | `packages/contratos/src/ofertas.test.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-6 | `packages/contratos/src/ofertas.test.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-7 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-8 | `packages/contratos/src/ofertas.test.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-9 | `packages/contratos/src/ofertas.test.ts` | ✅ |
+| CA-10 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-11 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-12 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-13 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-14 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-15 | `packages/contratos/src/ofertas.test.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-16 | `packages/contratos/src/ofertas.test.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-17 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-18 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` | ✅ |
+| CA-19 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-20 | — | 👁 |
+
+- **CA-20 (verificação manual):** o jsdom não mede layout. Os campos do item ficam em uma coluna abaixo de 640 px (`grid-cols-1 sm:grid-cols-2`), e o cartão ocupa a largura da tela (`w-full`). Falta conferir em 360 px, no DevTools, que a página não tem rolagem horizontal com dois itens.
+- **Fora da spec, aceito por @daniazevedo7:** quantidade até 100000 por item, para não estourar o inteiro do banco.
+- **Validade no formulário:** a regra fica no próprio campo, e a mensagem do CA-10 aparece junto com a dos outros campos.
+- **Painel do doador:** o `/doador` saiu do módulo `auth` e foi para o `ofertas`, com o "Nova oferta". O painel provisório que ficou no `auth` é só o da instituição.
