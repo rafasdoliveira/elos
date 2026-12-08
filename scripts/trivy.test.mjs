@@ -361,8 +361,9 @@ describe('imagens da análise semanal', () => {
     const doTerraform = arquivosTf(join(raiz, 'infra/terraform')).flatMap((texto) =>
       [...texto.matchAll(/resource\s+"docker_image"\s+"[^"]+"\s*\{[^}]*?\bname\s*=\s*"([^"]+)"/g)]
         .map(([, imagem]) => imagem)
-        // As elos-* vêm de variável, com a tag escolhida no deploy
-        .filter((imagem) => !imagem.includes('${')),
+        // As elos-* são nossas: a api e o web vêm de variável, com a tag do deploy, e o backup é
+        // construído no servidor a partir da postgres:17-alpine, que já está na matriz
+        .filter((imagem) => !imagem.includes('${') && !imagem.startsWith('elos-')),
     )
     const workflow = readFileSync(join(raiz, '.github/workflows/seguranca.yml'), 'utf8')
     const daMatriz = [...workflow.matchAll(/^ {10}- (\S+)$/gm)]

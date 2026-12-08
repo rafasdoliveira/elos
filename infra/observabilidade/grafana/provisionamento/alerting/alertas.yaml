@@ -1,4 +1,4 @@
-# Alertas pelos logs (ADR-014). O de backup sem sucesso há mais de 26 horas entra com o backup (#21).
+# Alertas pelos logs (ADR-014), inclusive os do backup do banco de produção (ADR-017, #21).
 apiVersion: 1
 
 groups:
@@ -120,6 +120,67 @@ groups:
             model:
               refId: A
               expr: 'sum by (ambiente) (count_over_time({servico="api", ambiente=~"producao|homologacao"} |= "saude.banco-indisponivel" [5m]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      # O backup roda às 3h de Fortaleza; 26 horas dão 2 horas de folga. Sem o container (secrets
+      # PRODUCAO_BACKUP_* ausentes), também não há linha, e o alerta dispara
+      - uid: elos-backup-atrasado
+        title: Backup do banco de producao atrasado
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: producao
+        annotations:
+          summary: 'Nenhum backup do banco de produção terminou nas últimas 26 horas'
+          description: 'Veja o log do container elos-producao-backup; um backup na hora: docker exec elos-producao-backup backup.sh agora (docs/agentes/infra.md, "Backup").'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 93600, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="backup", ambiente="producao"} |= "backup.concluido" [26h]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      # Backup ou teste de restauração com falha: as linhas com "nivel":"erro" do backup.sh
+      - uid: elos-backup-falhou
+        title: Backup ou teste de restauracao com falha
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: producao
+        annotations:
+          summary: 'O backup ou o teste de restauração do banco de produção falhou na última hora'
+          description: 'O motivo está nas linhas anteriores do log do container elos-producao-backup.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 3600, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="backup", ambiente="producao"} |= "\"nivel\":\"erro\"" [1h]))'
               queryType: instant
           - refId: C
             datasourceUid: __expr__

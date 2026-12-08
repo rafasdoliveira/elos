@@ -21,6 +21,8 @@ terraform() {
     -e TF_VAR_senha_do_postgres \
     -e TF_VAR_senha_do_grafana -e TF_VAR_chave_do_resend -e TF_VAR_email_dos_alertas \
     -e TF_VAR_destinos_permitidos \
+    -e TF_VAR_repositorio_do_backup -e TF_VAR_chave_id_do_backup -e TF_VAR_chave_secreta_do_backup \
+    -e TF_VAR_senha_do_restic \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -v "$pasta_do_projeto:$pasta_do_projeto" \
     -v "$infra:$infra" -w "$raiz/$estado" \

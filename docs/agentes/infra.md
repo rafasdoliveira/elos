@@ -67,8 +67,43 @@ Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabil
 - **Loki:** logs por 30 dias, sem porta publicada; só o Alloy escreve e só o Grafana lê, pela rede `elos-observabilidade`, que não sai para a internet.
 - **Grafana:** login só com usuário e senha, sem acesso anônimo nem cadastro. Painéis e alertas são código (`infra/observabilidade/grafana/`): mudança feita pela tela não fica. Para mudar um painel, edite pela tela, exporte o JSON (Share → Export) para `infra/observabilidade/grafana/paineis/` e faça o commit.
 - **Painéis:** "Elos · ambiente" (requisições, 5xx e latência pelo log do nginx de borda; rotas mais lentas e erros da api) e "Elos · busca por trace id" (todas as linhas de uma requisição, do nginx à api).
-- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api. O alerta de backup entra com o backup (#21). Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
+- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api; os do backup estão em "Backup". Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
 - **Rota do túnel:** `elos-grafana.amorlin.dev` aponta para `http://elos-borda-nginx:8080`, como os outros domínios.
+
+## Backup
+
+Backup diário do banco de produção (ADR-017, #21), pelo container `elos-producao-backup` do estado `producao`. A imagem (`infra/backup/`) é a `postgres:17-alpine` com o restic, construída no servidor pelo Terraform; o container entra na rede interna de produção, onde o banco atende por `banco`, e numa rede própria com saída para o R2. Homologação não tem backup, e dado de produção nunca é restaurado lá.
+
+- **Quando:** todo dia às 3h de Fortaleza; container novo ou parado por mais de um dia faz um backup na hora. Aos domingos, depois do backup, o teste de restauração.
+- **O quê:** `pg_dump --format=custom` de cada database (`elos`, `entregas`, `simulador_entregas`) e os estados do Terraform (`/srv/elos/terraform/*.tfstate`), que guardam as senhas geradas.
+- **Onde:** repositório restic no Cloudflare R2, cifrado antes de sair, com retenção de 7 diários, 4 semanais e 6 mensais; os 3 últimos backups ficam também no volume `elos-producao-backups`.
+- **Teste de restauração:** restaura o último backup num PostgreSQL descartável dentro do próprio container e confere se há tabelas e migrations aplicadas; o PostgreSQL e os arquivos são apagados no fim.
+- **Alertas:** "Backup do banco de producao atrasado" (nenhum `backup.concluido` em 26 horas) e "Backup ou teste de restauracao com falha" (linha com `"nivel":"erro"`).
+- **Secrets (produção):** `PRODUCAO_BACKUP_REPOSITORIO` (`s3:https://<conta>.r2.cloudflarestorage.com/<bucket>`), `PRODUCAO_BACKUP_CHAVE_ID` e `PRODUCAO_BACKUP_CHAVE_SECRETA` (chave do R2 só com leitura e escrita no bucket) e `PRODUCAO_BACKUP_SENHA_RESTIC`. A senha do restic fica também com o dono, fora do GitHub: sem ela, nenhum backup abre. Sem o repositório, o container não sobe, e o alerta de atraso continua disparando.
+- **Metas:** perda máxima de 24 horas de dados (RPO) e volta em até 2 horas (RTO).
+
+Comandos no servidor, como o usuário do runner:
+
+```sh
+docker logs --tail 20 elos-producao-backup                 # últimos resultados
+docker exec elos-producao-backup backup.sh agora           # backup na hora
+docker exec elos-producao-backup backup.sh testar          # teste de restauração na hora
+docker exec elos-producao-backup restic snapshots          # backups no R2
+```
+
+### Restaurar o banco de produção
+
+1. Pare a api, para nada escrever durante a restauração: `docker stop elos-producao-api`.
+2. Traga o backup. O mais recente está no servidor: `docker exec elos-producao-backup ls /backups`. Um mais antigo vem do R2: `docker exec elos-producao-backup restic restore <id> --target /tmp/restaurado` (ids em `restic snapshots`).
+3. Restaure o `elos.dump` por cima do banco, como `postgres`:
+
+   ```sh
+   docker exec elos-producao-backup pg_restore --clean --if-exists --no-owner \
+     --role=elos --dbname=elos /backups/<pasta>/elos.dump
+   ```
+
+4. Suba a api (`docker start elos-producao-api`) e confira `https://elos.amorlin.dev/api/saude`.
+5. Servidor perdido: rode o Ansible e o primeiro deploy (seções acima), copie os `*.tfstate` do backup para `/srv/elos/terraform/` antes do `apply`, para as senhas geradas continuarem as mesmas, e siga os passos 1 a 4.
 
 ## Deploy
 
