@@ -23,12 +23,12 @@ function rotaQueFalha(erro: unknown): RouteObject[] {
 }
 
 describe('rotas', () => {
-  it('mostra a página inicial com a situação da api no endereço /', async () => {
+  it('mostra a situação da api no endereço /situacao', async () => {
     // Arrange
     responder({ corpo: { situacao: 'ok', banco: 'ok', versao: 'desenvolvimento' } })
 
     // Act
-    renderizarRotas(rotas, '/')
+    renderizarRotas(rotas, '/situacao')
 
     // Assert
     expect(await screen.findByText('Serviço no ar')).toBeInTheDocument()

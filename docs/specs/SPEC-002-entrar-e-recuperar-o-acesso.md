@@ -1,6 +1,6 @@
 # SPEC-002 · Entrar e recuperar o acesso
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
@@ -122,3 +122,51 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branches `109-entrar-e-recuperar-o-acesso` (api, PR #111) e `109-telas-de-entrar-e-recuperar-o-acesso` (web). Testes da api em `apps/api/src/` e `apps/api/test/auth.e2e-spec.ts`; do web em `apps/web/src/compartilhado/api.test.ts` e `apps/web/src/modulos/auth/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `auth.service.spec.ts` (JWT e hash do token), `auth.e2e-spec.ts` (cookies), `PaginaEntrar.test.tsx` (painel de cada perfil) | ✅ |
+| CA-2 | `auth.test.ts` (contratos), `auth.e2e-spec.ts` | ✅ |
+| CA-3 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `PaginaEntrar.test.tsx`, `api.test.ts` (sem renovação no 401 do login) | ✅ |
+| CA-4 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-5 | `auth.service.spec.ts`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-6 | `auth.service.spec.ts`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-7 | `auth.test.ts` (contratos), `auth.e2e-spec.ts`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-8 | `auth.e2e-spec.ts` (bloco "Limites de tentativas"), `PaginaEntrar.test.tsx` | ✅ |
+| CA-9 | `PaginaEntrar.test.tsx` | ✅ |
+| CA-10 | `api.test.ts`, `sessao.test.tsx`, `auth.e2e-spec.ts` | ✅ |
+| CA-11 | `auth.service.spec.ts`, `auth.e2e-spec.ts` | ✅ |
+| CA-12 | `auth.service.spec.ts`, `auth.e2e-spec.ts` | ✅ |
+| CA-13 | `auth.service.spec.ts`, `api.test.ts` (aviso uma vez por renovação recusada), `sessao.test.tsx` (401, renovação recusada e o aviso em `/entrar`) | ✅ |
+| CA-14 | `guarda-de-sessao.spec.ts`, `auth.e2e-spec.ts` | ✅ |
+| CA-15 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `sessao.test.tsx` | ✅ |
+| CA-16 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `links.test.tsx` | ✅ |
+| CA-17 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `links.test.tsx` | ✅ |
+| CA-18 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `links.test.tsx`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-19 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `links.test.tsx` | ✅ |
+| CA-20 | `auth.service.spec.ts`, `auth.e2e-spec.ts`, `links.test.tsx` | ✅ |
+| CA-21 | `auth.service.spec.ts`, `links.test.tsx` (inclusive sem token no endereço) | ✅ |
+| CA-22 | `auth.test.ts` (contratos), `auth.e2e-spec.ts`, `links.test.tsx` | ✅ |
+| CA-23 | `auth.service.spec.ts` | ✅ |
+| CA-24 | `auth.e2e-spec.ts` (bloco "Limites de tentativas"), `links.test.tsx`, `PaginaEntrar.test.tsx` | ✅ |
+| CA-25 | `primeiro-admin.spec.ts` | ✅ |
+| CA-26 | `auth.service.spec.ts`, `registro-de-acoes.spec.ts`, `envio-de-email.spec.ts` | ✅ |
+| CA-27 | `guarda-de-origem.spec.ts`, `auth.e2e-spec.ts` | ✅ |
+| CA-28 | Verificação manual | 👁 |
+
+**Verificação manual**
+
+- **CA-28:** as telas usam um cartão de uma coluna (`w-full max-w-md`) dentro do `Layout` com `p-6`, sem largura fixa. A conferência numa tela de 360 px fica para quem revisar o PR, pelas ferramentas do navegador.
+- **Fluxo no perfil `completo`:** em 2026-12-08, foram conferidos `admin:criar`, entrar (cookies `acesso` em `/api` e `renovacao` em `/api/auth`), sessão, renovação, recusa do `Origin` de outro site, sair e o 401 depois de sair, pelo nginx de `http://localhost:8080`.
+
+**Diferenças em relação ao texto da spec**
+
+- Até a #20, o link de nova senha não vai para o log em homologação e produção. Por isso, recuperar a senha nesses ambientes não funciona até o Resend entrar (`docs/agentes/estado-atual.md`).
+- **CA-13:** quando quem falha é a própria consulta da sessão (abrir um painel depois de 7 dias, por exemplo), a tela leva ao `/entrar` sem o aviso "Sua sessão terminou. Entre de novo.". A tela não sabe distinguir esse caso de quem nunca entrou. O aviso aparece quando qualquer outra chamada recebe 401 e a renovação também é recusada. Falha de rede ou 5xx na renovação não desloga.
+- **Renovação entre abas:** o web renova dentro de uma trava do navegador (`navigator.locks`), para duas abas não renovarem com o mesmo cookie e caírem no reuso do CA-12.
+- A situação da api, que ficava em `/`, passou para `/situacao`. O `/` leva ao painel ou ao `/entrar` (CA-10).
+

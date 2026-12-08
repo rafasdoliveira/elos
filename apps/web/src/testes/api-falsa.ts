@@ -40,6 +40,28 @@ export function responder(...respostas: Resposta[]) {
   return adaptador
 }
 
+// Responde conforme o método e a rota ("POST /auth/entrar"): cada chamada recebe a próxima resposta
+// da lista dela, e a última se repete. Rota fora do mapa responde 404
+export function rotear(mapa: Record<string, Resposta[]>) {
+  const chamadas = new Map<string, number>()
+  const adaptador = vi.fn<AxiosAdapter>((config) => {
+    const chave = `${(config.method ?? 'get').toUpperCase()} ${config.url ?? ''}`
+    const respostas = mapa[chave] ?? [{ status: 404 }]
+    const vez = chamadas.get(chave) ?? 0
+    chamadas.set(chave, vez + 1)
+    const resposta = respostas[Math.min(vez, respostas.length - 1)] ?? {}
+    return Promise.resolve().then(() => montar(config, resposta))
+  })
+  clienteHttp.defaults.adapter = adaptador
+  return adaptador
+}
+
+export function chamadasA(adaptador: ReturnType<typeof rotear>, chave: string): number {
+  return adaptador.mock.calls.filter(
+    ([config]) => `${(config.method ?? 'get').toUpperCase()} ${config.url ?? ''}` === chave,
+  ).length
+}
+
 export function falharSemResposta() {
   const adaptador = vi.fn<AxiosAdapter>((config) =>
     Promise.reject(new AxiosError('Network Error', AxiosError.ERR_NETWORK, config, {})),
