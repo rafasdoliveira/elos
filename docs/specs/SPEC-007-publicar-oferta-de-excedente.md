@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #50
-- **Issue:** —
+- **Issue:** #139
 - **Tipo:** feat
 - **Área:** api, web e contratos, módulo `ofertas` (novo); usa o cadastro do doador (SPEC-001 e SPEC-003)
 - **Origem:** HU #50 e protótipo (#42), telas 3.2 e 5.7, e os ajustes D2 e D3
