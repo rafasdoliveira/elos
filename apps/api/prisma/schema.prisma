@@ -65,6 +65,7 @@ model Doador {
   codigoNaturezaJuridica String?
   consultadoEm           DateTime?
   proximaTentativa       DateTime?
+  ofertas                Oferta[]
 }
 
 model TokenDeConfirmacao {
@@ -107,4 +108,55 @@ model TokenDeNovaSenha {
   criadoEm DateTime  @default(now())
 
   @@index([contaId])
+}
+
+// Categoria aberta na SPEC-007; medicamentos entra com a spec de medicamentos (ADR-020)
+enum CategoriaDaOferta {
+  alimentos
+  higiene
+  limpeza
+  outros
+}
+
+enum ModoDaOferta {
+  moto
+  carro
+  retirada
+}
+
+enum SituacaoDaOferta {
+  disponivel
+}
+
+// Oferta do doador (SPEC-007): o id é opaco, porque é o que a instituição verá na proposta (ADR-008)
+model Oferta {
+  id        String            @id @default(uuid()) @db.Uuid
+  doadorId  String            @db.Uuid
+  doador    Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
+  produto   String
+  categoria CategoriaDaOferta
+  validade  DateTime          @db.Date
+  condicoes String?
+  modo      ModoDaOferta
+  situacao  SituacaoDaOferta  @default(disponivel)
+  criadaEm  DateTime          @default(now())
+  itens     ItemDaOferta[]
+
+  @@index([doadorId])
+}
+
+// Peso em kg e medidas em cm, da unidade como vai embalada (ADR-018)
+model ItemDaOferta {
+  id            String  @id @default(uuid()) @db.Uuid
+  ofertaId      String  @db.Uuid
+  oferta        Oferta  @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  quantidade    Int
+  pesoDaUnidade Float
+  comprimento   Float
+  largura       Float
+  altura        Float
+  fragil        Boolean
+  refrigerado   Boolean
+
+  @@index([ofertaId])
 }

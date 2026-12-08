@@ -17,11 +17,6 @@ export function Inicio() {
   return <Navigate to={painelDoPerfil(sessao.data.perfil)} replace />
 }
 
-const TITULOS: Record<Exclude<Perfil, 'admin'>, string> = {
-  empresa: 'Painel do doador',
-  instituicao: 'Painel da instituição',
-}
-
 // Só mostra a tela para quem tem sessão do perfil; sem sessão, leva ao /entrar, e de outro perfil,
 // ao painel dele. A api é quem autoriza; aqui só se evita mostrar a tela de outro perfil
 export function ComPerfil({ perfil, children }: { perfil: Perfil; children: ReactNode }) {
@@ -53,11 +48,11 @@ export function BotaoSair() {
   )
 }
 
-// PENDENTE: provisório; o conteúdo de cada painel vem das HUs do perfil (SPEC-002, "Fora de escopo")
-export function Painel({ perfil }: { perfil: Exclude<Perfil, 'admin'> }) {
+// PENDENTE: provisório; o conteúdo do painel da instituição vem das HUs dela (SPEC-002, "Fora de escopo")
+export function PainelDaInstituicao() {
   return (
-    <ComPerfil perfil={perfil}>
-      <Moldura titulo={TITULOS[perfil]}>
+    <ComPerfil perfil="instituicao">
+      <Moldura titulo="Painel da instituição">
         <BotaoSair />
       </Moldura>
     </ComPerfil>

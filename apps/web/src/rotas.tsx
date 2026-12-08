@@ -7,6 +7,7 @@ import { Termos } from '@/compartilhado/paginas/Termos'
 import { rotasDaAuth } from '@/modulos/auth'
 import { rotasDosCadastros } from '@/modulos/cadastros'
 import { rotasDosDoadores } from '@/modulos/doadores'
+import { rotasDasOfertas } from '@/modulos/ofertas'
 import { rotasDaSaude } from '@/modulos/saude/rotas'
 
 // Cada módulo declara as rotas no próprio rotas.tsx; aqui só se juntam (ADR-013)
@@ -19,6 +20,7 @@ export const rotas: RouteObject[] = [
       ...rotasDaAuth,
       ...rotasDosCadastros,
       ...rotasDosDoadores,
+      ...rotasDasOfertas,
       ...rotasDaSaude,
       { path: 'termos', element: <Termos /> },
       { path: '*', element: <NaoEncontrado /> },

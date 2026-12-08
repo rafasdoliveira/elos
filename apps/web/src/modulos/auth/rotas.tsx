@@ -4,7 +4,7 @@ import { PaginaConfirmarEmail } from './PaginaConfirmarEmail'
 import { PaginaEntrar } from './PaginaEntrar'
 import { PaginaNovaSenha } from './PaginaNovaSenha'
 import { PaginaRecuperarSenha } from './PaginaRecuperarSenha'
-import { Inicio, Painel } from './Paineis'
+import { Inicio, PainelDaInstituicao } from './Paineis'
 
 export const rotasDaAuth: RouteObject[] = [
   { index: true, element: <Inicio /> },
@@ -12,6 +12,5 @@ export const rotasDaAuth: RouteObject[] = [
   { path: 'confirmar-email', element: <PaginaConfirmarEmail /> },
   { path: 'recuperar-senha', element: <PaginaRecuperarSenha /> },
   { path: 'nova-senha', element: <PaginaNovaSenha /> },
-  { path: 'doador', element: <Painel perfil="empresa" /> },
-  { path: 'instituicao', element: <Painel perfil="instituicao" /> },
+  { path: 'instituicao', element: <PainelDaInstituicao /> },
 ]
