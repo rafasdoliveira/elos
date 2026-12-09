@@ -41,7 +41,7 @@ Regras deste arquivo:
 
 - Entrega só simulada, num microsserviço `apps/entregas`, paga pela instituição (pagamento também simulado), com retirada combinada por mensagens anônimas e espera limitada pela validade (ADR-018). Integração real com Uber Direct ou 99Entrega e meio de pagamento real ficam fora do projeto até novo ADR.
 - Relatórios de impacto com dados agregados por doador ou instituição continuam em aberto no ADR-008.
-- O provedor simulado é a aplicação externa `apps/simulador-entregas`, com API, webhook assinado e painel do operador (ADR-022, que substitui essa parte do ADR-018). Ainda não implementado; telas do painel na seção 6 do protótipo (`docs/prototipo.md`).
+- O provedor simulado é a aplicação externa `apps/simulador-entregas`, com API, webhook assinado e painel do operador (ADR-022, que substitui essa parte do ADR-018). A API está pronta (SPEC-017, #184): cota, aceita, consulta e cancela pedidos, e a situação avança sozinha. Faltam os webhooks, o painel (telas na seção 6 do protótipo, `docs/prototipo.md`) e a implantação (imagem, Compose e Terraform), então ela não roda em nenhum ambiente. Sobe à parte, com `pnpm simulador`, para o `pnpm dev` não exigir as variáveis `SIMULADOR_*` de quem não mexe nele. O e2e usa o database `simulador_entregas_teste`, que cria sozinho.
 
 ## Segurança
 

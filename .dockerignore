@@ -4,6 +4,7 @@
 **/coverage
 **/*.tsbuildinfo
 apps/api/src/generated
+apps/simulador-entregas/src/generated
 **/.env
 **/.env.*
 !**/.env.example

@@ -29,6 +29,7 @@ coverage/
 .vite/
 # Cliente do Prisma, gerado por "pnpm --filter @elos/api prisma:gerar"
 apps/api/src/generated/
+apps/simulador-entregas/src/generated/
 
 # Terraform e Ansible (#41): estado, variáveis com segredo e senha do vault nunca vão para o repo
 *.tfstate
