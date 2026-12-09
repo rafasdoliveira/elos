@@ -19,5 +19,5 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-011](SPEC-011-responder-a-proposta.md) | Ver, aceitar ou recusar a proposta de doação | #52 | implementada | #152 |
 | [SPEC-012](SPEC-012-retirar-a-doacao-pelo-codigo.md) | Retirar a doação pelo código | #58 | implementada | #160 |
 | [SPEC-013](SPEC-013-combinar-a-retirada-por-mensagens.md) | Combinar a retirada por mensagens anônimas | #57 | implementada | #162 |
-| [SPEC-014](SPEC-014-ver-o-impacto-da-plataforma.md) | Ver o impacto da plataforma | #63 | aprovada | — |
-| [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | aprovada | — |
+| [SPEC-014](SPEC-014-ver-o-impacto-da-plataforma.md) | Ver o impacto da plataforma | #63 | aprovada | #164 |
+| [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | aprovada | #165 |

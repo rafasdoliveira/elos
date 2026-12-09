@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #64
-- **Issue:** —
+- **Issue:** #165
 - **Tipo:** feat
 - **Área:** api e web, módulo `impacto` (o mesmo da SPEC-014); painel do doador `/doador`
 - **Origem:** HU #64; protótipo (#42), telas 3.1 e 5.6, ajuste D14

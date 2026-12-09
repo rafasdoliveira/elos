@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #63
-- **Issue:** —
+- **Issue:** #164
 - **Tipo:** feat
 - **Área:** api e web, módulo novo `impacto`; tela de entrada (`/entrar`) e painéis `/doador`, `/instituicao` e `/admin`
 - **Origem:** HU #63; protótipo (#42), telas 1.1, 2.1 e 3.1, ajuste D14
