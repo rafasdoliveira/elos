@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #59
-- **Issue:** —
+- **Issue:** #204
 - **Tipo:** feat
 - **Área:** api e web, módulo `mensagens` (botão de denúncia na conversa da SPEC-013) e módulo novo `denuncias` (tela do admin e item na barra lateral); `packages/contratos` (`denuncias.ts` e a resposta de `mensagens.ts`)
 - **Origem:** HU #59; protótipo (#42), tela 4.3; fora de escopo da SPEC-013; decisões do dono de 2026-12-09 (motivo em lista com comentário; denúncia procedente oculta a mensagem)
