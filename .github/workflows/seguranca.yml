@@ -60,6 +60,7 @@ jobs:
           - postgres:17-alpine
           - grafana/loki:3.7.11
           - grafana/alloy:v1.22.0
+          - prom/prometheus:v3.16.0
           - grafana/grafana:13.3.2
     env:
       IMAGEM: ${{ startsWith(matrix.imagem, 'elos-') && format('ghcr.io/{0}/{1}', github.repository_owner, matrix.imagem) || matrix.imagem }}
