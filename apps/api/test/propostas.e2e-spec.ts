@@ -945,3 +945,96 @@ describe('Mensagens: erros e permissões (e2e, SPEC-013)', () => {
     expect(resposta.status).toBe(status)
   })
 })
+
+// SPEC-014 e SPEC-015: o impacto conta a doação concluída pela retirada
+async function concluida(): Promise<Cenario & { cookieDoDoador: string }> {
+  const c = await aceita()
+  await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+  return c
+}
+
+describe('Impacto da plataforma (e2e, SPEC-014)', () => {
+  it('CA-12 · sem sessão, responde 200', async () => {
+    // Act
+    const resposta = await servidor().get('/impacto')
+
+    // Assert
+    expect(resposta.status).toBe(200)
+  })
+
+  it('CA-10 · traz só os dois períodos e a hora do cálculo, sem id de ninguém', async () => {
+    // Arrange
+    await concluida()
+
+    // Act
+    const resposta = await servidor().get('/impacto')
+
+    // Assert
+    expect(Object.keys(resposta.body as object).sort()).toEqual(['atualizadoEm', 'mes', 'total'])
+    for (const periodo of [resposta.body.mes, resposta.body.total] as object[]) {
+      expect(
+        Object.keys(periodo).every((chave) =>
+          ['emFormacao', 'doacoes', 'instituicoes', 'doadores', 'categorias'].includes(chave),
+        ),
+      ).toBe(true)
+    }
+    expect(JSON.stringify(resposta.body)).not.toMatch(/Id"|cnpj|endereco|cep/i)
+  })
+})
+
+describe('Impacto do doador (e2e, SPEC-015)', () => {
+  it('CA-1 e CA-2 · a doação concluída conta no mês e no total, com os kg', async () => {
+    // Arrange
+    const c = await concluida()
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', c.cookieDoDoador)
+
+    // Assert
+    const periodo = { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 10 }] }
+    expect(resposta.body).toEqual({ mes: periodo, total: periodo })
+  })
+
+  it('CA-3 · a oferta aceita e não retirada não conta', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.body).toEqual({
+      mes: { doacoes: 0, categorias: [] },
+      total: { doacoes: 0, categorias: [] },
+    })
+  })
+
+  it('CA-5 · as doações de outro doador não entram', async () => {
+    // Arrange
+    await concluida()
+    const outro = await sessaoDe((await doador()).email)
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', outro)
+
+    // Assert
+    expect(resposta.body).toMatchObject({ total: { doacoes: 0 } })
+  })
+
+  it.each([
+    ['instituição', 403],
+    ['admin', 403],
+    ['sem sessão', 401],
+  ])('CA-7 · %s recebe %i', async (quem, status) => {
+    // Arrange
+    const c = await proposta()
+    const cookie =
+      quem === 'instituição' ? c.cookie : quem === 'admin' ? await sessaoDe(await admin()) : ''
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', cookie)
+
+    // Assert
+    expect(resposta.status).toBe(status)
+  })
+})

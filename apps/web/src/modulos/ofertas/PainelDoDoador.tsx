@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
 import { BotaoSair } from '@/modulos/auth'
+import { ImpactoDoElos, NossoImpacto } from '@/modulos/impacto'
 
 import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
 import {
@@ -32,8 +33,8 @@ import {
 // O aviso da oferta publicada chega no state da navegação
 export type EstadoDoPainel = { aviso?: string } | null
 
-// Telas 3.1 e 5.6: painel do doador com "Minhas ofertas" (SPEC-007 e SPEC-008).
-// PENDENTE: os cartões de impacto vêm da HU #64
+// Telas 3.1 e 5.6: painel do doador com "Minhas ofertas" (SPEC-007 e SPEC-008) e os cartões de impacto
+// (SPEC-014 e SPEC-015)
 export function PainelDoDoador() {
   const navegar = useNavigate()
   const location = useLocation()
@@ -74,6 +75,7 @@ export function PainelDoDoador() {
         <Button asChild>
           <Link to="/doador/ofertas/nova">Nova oferta</Link>
         </Button>
+        <NossoImpacto />
 
         <section aria-labelledby="minhas-ofertas" className="space-y-2">
           <h2 id="minhas-ofertas" className="text-lg font-semibold">
@@ -100,6 +102,7 @@ export function PainelDoDoador() {
             </ul>
           )}
         </section>
+        <ImpactoDoElos />
       </CardContent>
 
       <Dialog

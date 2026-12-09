@@ -12,6 +12,7 @@ import { SessaoModule } from './compartilhado/sessao/sessao.module.js'
 import { AuthModule } from './modulos/auth/auth.module.js'
 import { CadastrosModule } from './modulos/cadastros/cadastros.module.js'
 import { ConexoesModule } from './modulos/conexoes/conexoes.module.js'
+import { ImpactoModule } from './modulos/impacto/impacto.module.js'
 import { InstituicoesModule } from './modulos/instituicoes/instituicoes.module.js'
 import { MensagensModule } from './modulos/mensagens/mensagens.module.js'
 import { NecessidadesModule } from './modulos/necessidades/necessidades.module.js'
@@ -39,6 +40,7 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     NecessidadesModule,
     OfertasModule,
     MensagensModule,
+    ImpactoModule,
     ConexoesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
