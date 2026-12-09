@@ -1,4 +1,4 @@
-import { periodoDaPlataforma, periodoDoDoador, type DoacaoConcluida } from './calculo.js'
+import { periodoDaPlataforma, periodoProprio, type DoacaoConcluida } from './calculo.js'
 
 function doacao(i: number, dados: Partial<DoacaoConcluida> = {}): DoacaoConcluida {
   return {
@@ -73,10 +73,10 @@ describe('periodoDaPlataforma (SPEC-014)', () => {
   })
 })
 
-describe('periodoDoDoador (SPEC-015)', () => {
+describe('periodoProprio (SPEC-015 e SPEC-016)', () => {
   it('CA-1 · soma as doações e os kg de cada categoria, sem mínimo', () => {
     // Act
-    const periodo = periodoDoDoador([
+    const periodo = periodoProprio([
       doacao(0, { kg: 5 }),
       doacao(1, { kg: 2.5 }),
       doacao(2, { categoria: 'higiene', kg: 1 }),
@@ -94,7 +94,7 @@ describe('periodoDoDoador (SPEC-015)', () => {
 
   it('CA-3 · sem doação, vem zerado', () => {
     // Act
-    const periodo = periodoDoDoador([])
+    const periodo = periodoProprio([])
 
     // Assert
     expect(periodo).toEqual({ doacoes: 0, categorias: [] })

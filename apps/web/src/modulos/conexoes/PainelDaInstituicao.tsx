@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Moldura } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 import { BotaoSair } from '@/modulos/auth'
-import { ImpactoDoElos } from '@/modulos/impacto'
+import { ImpactoDoElos, OQueRecebemos } from '@/modulos/impacto'
 
 import { usePropostas } from './consultas'
 
@@ -27,6 +27,7 @@ export function PainelDaInstituicao() {
         </Link>
       </Button>
       <BotaoSair />
+      <OQueRecebemos />
       <ImpactoDoElos />
     </Moldura>
   )
