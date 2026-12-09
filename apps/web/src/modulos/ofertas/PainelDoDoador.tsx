@@ -8,7 +8,13 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
+import { useConectado, useGuardadoSemConexao } from '@/compartilhado/guardados'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import {
+  AvisoSemConexao,
+  PrecisaDeConexao,
+  SemDadosGuardados,
+} from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
 import {
   CabecalhoDaPagina,
@@ -50,6 +56,9 @@ export function PainelDoDoador() {
     if (location.state) void navegar('.', { replace: true, state: null })
   }, [location.state, navegar])
   const ofertas = useOfertas()
+  // Sem conexão, a última lista guardada, com a hora (SPEC-018, CA-4)
+  const semConexao = useGuardadoSemConexao('ofertas', ofertas)
+  const lista = semConexao ? semConexao.dados : ofertas.data
   const cancelar = useCancelarOferta()
   const [cancelando, setCancelando] = useState<OfertaDoDoador>()
   const [cancelada, setCancelada] = useState(false)
@@ -95,14 +104,16 @@ export function PainelDoDoador() {
           <h2 id="minhas-ofertas" className="text-lg font-semibold">
             Minhas ofertas
           </h2>
-          {ofertas.isPending && <Carregando />}
-          {ofertas.isError && <Recusa>{mensagemDoErro(ofertas.error)}</Recusa>}
-          {ofertas.isSuccess && ofertas.data.length === 0 && (
+          {semConexao?.em && <AvisoSemConexao em={semConexao.em} />}
+          {semConexao && !semConexao.em && <SemDadosGuardados />}
+          {!semConexao && ofertas.isPending && <Carregando />}
+          {!semConexao && ofertas.isError && <Recusa>{mensagemDoErro(ofertas.error)}</Recusa>}
+          {lista?.length === 0 && (
             <p className="text-muted-foreground text-sm">Você ainda não publicou ofertas.</p>
           )}
-          {ofertas.isSuccess && ofertas.data.length > 0 && (
+          {lista && lista.length > 0 && (
             <ul className="divide-y">
-              {ofertas.data.map((oferta) => (
+              {lista.map((oferta) => (
                 <LinhaDaOferta
                   key={oferta.id}
                   oferta={oferta}
@@ -179,6 +190,7 @@ function DialogoDaRetirada({
   aoConfirmar: () => void
 }) {
   const confirmar = useConfirmarRetirada()
+  const conectado = useConectado()
   const formulario = useForm<CorpoDaRetirada>({
     resolver: zodResolver(corpoDaRetirada),
     defaultValues: { codigo: '' },
@@ -215,6 +227,7 @@ function DialogoDaRetirada({
             onSubmit={(evento) => void formulario.handleSubmit(enviar)(evento)}
           >
             <CampoDeTexto control={formulario.control} nome="codigo" rotulo="Código de retirada" />
+            <PrecisaDeConexao />
             <DialogFooter>
               <Button
                 type="button"
@@ -224,7 +237,7 @@ function DialogoDaRetirada({
               >
                 Voltar
               </Button>
-              <Button type="submit" disabled={confirmar.isPending}>
+              <Button type="submit" disabled={confirmar.isPending || !conectado}>
                 Confirmar
               </Button>
             </DialogFooter>

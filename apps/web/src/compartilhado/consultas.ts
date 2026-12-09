@@ -13,8 +13,9 @@ export function criarClienteDeConsultas(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: deveTentarDeNovo },
-      // Repetir um envio pode duplicar um cadastro
-      mutations: { retry: false },
+      // Repetir um envio pode duplicar um cadastro. Sem conexão, o envio falha na hora em vez de
+      // ficar pausado para depois: o ADR-029 recusa a fila de ações
+      mutations: { retry: false, networkMode: 'always' },
     },
   })
 }

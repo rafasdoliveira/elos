@@ -11,6 +11,7 @@ import { Form } from '@/components/ui/form'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useEntrar, useReenviarConfirmacao, useSessao } from './consultas'
 import { MENSAGEM_DO_REENVIO } from './FormularioDeReenvio'
+import { ConviteDeInstalacao } from '@/compartilhado/paginas/ConviteDeInstalacao'
 import { Aviso, Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
 import { painelDoPerfil, type EstadoDoEntrar } from './sessao'
 
@@ -85,6 +86,7 @@ export function PaginaEntrar() {
       <Link to="/cadastro" className="block text-sm underline underline-offset-4">
         Cadastre sua organização
       </Link>
+      <ConviteDeInstalacao />
     </Moldura>
   )
 }

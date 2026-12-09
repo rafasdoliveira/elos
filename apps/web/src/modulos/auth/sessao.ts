@@ -1,6 +1,8 @@
 import type { Perfil } from '@elos/contratos'
 import type { QueryClient } from '@tanstack/react-query'
 
+import { apagarTudoGuardado } from '@/compartilhado/guardados'
+
 const PAINEIS: Record<Perfil, string> = {
   empresa: '/doador',
   instituicao: '/instituicao',
@@ -26,6 +28,7 @@ export function quandoASessaoTerminar(roteador: Roteador, cliente: QueryClient):
   return () => {
     // Tudo, e não só a sessão: os dados da conta não podem aparecer para a próxima no mesmo navegador
     cliente.clear()
+    apagarTudoGuardado()
     void roteador.navigate('/entrar', {
       replace: true,
       state: { aviso: AVISO_DE_SESSAO_TERMINADA },

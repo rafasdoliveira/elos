@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest'
+import { onlineManager } from '@tanstack/react-query'
 import { cleanup } from '@testing-library/react'
 
 import { restaurarApi } from './api-falsa'
@@ -26,4 +27,7 @@ window.matchMedia ??= (consulta: string) =>
 afterEach(() => {
   cleanup()
   restaurarApi()
+  // A conexão e o que o app guarda no aparelho são do navegador inteiro, não de um teste
+  onlineManager.setOnline(true)
+  localStorage.clear()
 })
