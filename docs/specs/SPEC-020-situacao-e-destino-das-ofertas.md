@@ -1,9 +1,9 @@
 # SPEC-020 · Ver a situação e o destino anônimo das minhas ofertas
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
-- **Aprovada por:** —
+- **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #51
 - **Issue:** —
