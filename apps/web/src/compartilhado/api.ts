@@ -140,6 +140,15 @@ export async function enviar<T>(caminho: string, corpo: unknown, schema: z.ZodTy
   return schema.parse(resposta.data)
 }
 
+export async function substituir<T>(
+  caminho: string,
+  corpo: unknown,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const resposta = await clienteHttp.put<unknown>(caminho, corpo)
+  return schema.parse(resposta.data)
+}
+
 // Para as rotas que respondem 202 ou 204, sem corpo
 export async function enviarSemResposta(caminho: string, corpo: unknown): Promise<void> {
   await clienteHttp.post(caminho, corpo)

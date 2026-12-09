@@ -1,4 +1,4 @@
-import { dataEHoraEmFortaleza, horaEmFortaleza } from './horario'
+import { dataEHoraEmFortaleza, dataEmFortaleza, horaEmFortaleza } from './horario'
 
 describe('horaEmFortaleza (SPEC-001)', () => {
   it.each([
@@ -24,5 +24,15 @@ describe('dataEHoraEmFortaleza (SPEC-003)', () => {
 
     // Assert
     expect(dataEHora).toBe(esperado)
+  })
+})
+
+describe('dataEmFortaleza (SPEC-006)', () => {
+  it('CA-14 · às 00:30 UTC ainda é o dia anterior em Fortaleza', () => {
+    // Act
+    const data = dataEmFortaleza('2026-12-11T00:30:00.000Z')
+
+    // Assert
+    expect(data).toBe('10/12/2026')
   })
 })

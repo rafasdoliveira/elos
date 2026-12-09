@@ -19,18 +19,11 @@ import {
   type RespostaDaOferta,
 } from '@elos/contratos'
 
+import { FORMATO_DE_UUID, inicioDoDia } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
-
-// Um id fora do formato faria o PostgreSQL recusar a consulta com erro 500
-const FORMATO_DE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-// A validade é gravada como a meia-noite UTC do dia (SPEC-007)
-function inicioDoDia(dia: string): Date {
-  return new Date(`${dia}T00:00:00Z`)
-}
 
 @Injectable()
 export class OfertasService {

@@ -193,4 +193,61 @@ model Instituicao {
   codigoNaturezaJuridica String?
   consultadoEm           DateTime?
   proximaTentativa       DateTime?
+  necessidades           Necessidade[]
+}
+
+enum CategoriaDaNecessidade {
+  alimentos
+  higiene
+  limpeza
+  outros
+}
+
+enum UnidadeDaNecessidade {
+  kg
+  litros
+  unidades
+  pacotes
+  caixas
+}
+
+enum PrioridadeDaNecessidade {
+  alta
+  media
+  baixa
+}
+
+enum SituacaoDaNecessidade {
+  aberta
+  em_andamento
+  atendida
+  encerrada
+}
+
+enum MotivoDoEncerramento {
+  instituicao
+  data_limite
+}
+
+// Necessidade da instituição (SPEC-006): o id é opaco (ADR-008). Em andamento e atendida, e o
+// atendido, mudam pela conexão (ADR-019)
+model Necessidade {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  instituicaoId        String                  @db.Uuid
+  instituicao          Instituicao             @relation(fields: [instituicaoId], references: [id], onDelete: Cascade)
+  descricao            String
+  categoria            CategoriaDaNecessidade
+  quantidade           Int
+  atendido             Int                     @default(0)
+  unidade              UnidadeDaNecessidade
+  prioridade           PrioridadeDaNecessidade
+  // O dia em Fortaleza, gravado como a meia-noite UTC
+  dataLimite           DateTime?               @db.Date
+  situacao             SituacaoDaNecessidade   @default(aberta)
+  encerradaEm          DateTime?
+  motivoDoEncerramento MotivoDoEncerramento?
+  criadaEm             DateTime                @default(now())
+
+  @@index([instituicaoId, situacao])
+  @@index([situacao, dataLimite])
 }

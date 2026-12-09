@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
+import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -18,7 +19,6 @@ import { BotaoSair } from '@/modulos/auth'
 
 import { useCancelarOferta, useOfertas } from './consultas'
 import {
-  ROTULOS_DAS_CATEGORIAS,
   ROTULOS_DAS_SITUACOES,
   ROTULOS_DOS_MODOS,
   dataDaValidade,

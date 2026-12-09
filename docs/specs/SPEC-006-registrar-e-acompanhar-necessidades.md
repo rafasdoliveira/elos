@@ -112,3 +112,43 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `137-registrar-e-acompanhar-necessidades`. Arquivos de teste: contratos em `packages/contratos/src/necessidades.test.ts`; api em `apps/api/src/modulos/necessidades/necessidades.service.spec.ts` e `apps/api/test/necessidades.e2e-spec.ts`; web em `apps/web/src/modulos/necessidades/necessidades.test.tsx` e `apps/web/src/compartilhado/horario.test.ts`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | contratos; service; e2e; web (aviso, item e corpo enviado) | ✅ |
+| CA-2 | contratos; service e e2e (`GET /necessidades/frente`); web (alimentação e medicamentos fechada na saúde) | ✅ |
+| CA-3 | contratos; service; e2e; web (mensagem da api) | ✅ |
+| CA-4 | service; e2e | ✅ |
+| CA-5 | contratos; e2e; web | ✅ |
+| CA-6 | contratos; e2e; web | ✅ |
+| CA-7 | contratos; service; e2e; web (legenda e envio) | ✅ |
+| CA-8 | contratos (virada do dia em Fortaleza); service; e2e; web | ✅ |
+| CA-9 | service (23:59 e 00:00 em Fortaleza); e2e | ✅ |
+| CA-10 | service; e2e | ✅ |
+| CA-11 | contratos; service; e2e; web (abas e troca de aba) | ✅ |
+| CA-12 | web | ✅ |
+| CA-13 | web (abertas com o botão e atendidas sem ele) | ✅ |
+| CA-14 | contratos; service; web; data em Fortaleza em `horario.test.ts` | ✅ |
+| CA-15 | service; e2e; web | ✅ |
+| CA-16 | contratos; service; e2e; web | ✅ |
+| CA-17 | service; e2e; web | ✅ |
+| CA-18 | service; e2e (PUT e encerramento); web | ✅ |
+| CA-19 | service; e2e (GET, PUT e encerramento); web | ✅ |
+| CA-20 | service (conta sem instituição); e2e (doador, admin e sem sessão) | ✅ |
+| CA-21 | service (registrada, editada e encerrada) | ✅ |
+| CA-22 | verificação manual | 👁 |
+
+- **Fora da spec, mas necessário:** `GET /api/necessidades/frente` devolve a frente da instituição da sessão (`frenteDaInstituicao` em `@elos/contratos`). Sem ele, a tela não sabe quais categorias mostrar (CA-2). Também precisa de `@Perfis('instituicao')`.
+- **CA-2, o "Em breve":** a opção aparece como "Medicamentos (Em breve)", desabilitada.
+- **CA-9, o agendamento e o log:** o `NecessidadesVencidas` roda a cada minuto com `@Interval`, como o `OfertasVencidas`, e o agendamento não é testado. O encerramento pela data-limite registra `necessidade.encerrada` sem conta (`registrarSemConta`), porque quem encerra é o relógio. Sai um evento por rodada, sem a quantidade encerrada, como o `oferta.expirada`: o `RegistroDeAcoes` não aceita campos extras.
+- **CA-5, a quantidade vazia:** mostra "Campo obrigatório.", como os outros campos vazios. Zero ou negativa mostra "Informe uma quantidade maior que zero.".
+- **CA-16, a corrida:** se o atendido passar da nova quantidade entre a leitura e a gravação, a api responde 400 com a mesma mensagem do CA-16.
+- **CA-18, pela URL:** a tela de edição de uma necessidade que não está aberta mostra "Só necessidades abertas podem ser alteradas." no lugar do formulário.
+- **CA-13, o botão:** "Nova necessidade" aparece sempre na aba "Abertas", vazia ou não, porque é o caminho para o CA-1. Nas outras abas, não aparece.
+- **CA-17, o diálogo:** o título é "Encerrar a necessidade?", e o botão de confirmar, "Encerrar necessidade".
+- **CA-22 (verificação manual):** o jsdom não mede layout. As abas usam `flex-wrap`, os campos de quantidade e unidade ficam em uma coluna até `sm`, e a lista usa `flex-wrap` e `break-words`. Falta conferir no DevTools, em 360 px, as telas "Necessidades" e "Nova necessidade". Até essa conferência, a spec fica "aprovada".
+- **Painel:** o painel provisório `/instituicao` ganhou o botão "Necessidades", que leva à tela 2.6.
