@@ -1,9 +1,9 @@
 # SPEC-009 · Convidar e desativar administradores
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
-- **Aprovada por:** —
+- **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #62
 - **Issue:** —
