@@ -1,12 +1,12 @@
 # SPEC-010 · Calcular a conexão e propor a doação
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #52
-- **Issue:** —
+- **Issue:** #151
 - **Tipo:** feat
 - **Área:** api, módulo `conexoes` (novo), que lê ofertas (SPEC-007), necessidades (SPEC-006) e instituições (SPEC-004); e-mail em `compartilhado/email/`; web, só a situação nova na lista do doador (SPEC-008)
 - **Origem:** HU #52, primeira de duas specs (decidido em 2026-12-09 com @daniazevedo7); protótipo (#42), telas 2.3 e 5.9
@@ -106,3 +106,35 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `151-calcular-a-conexao-e-propor`. Arquivos de teste: funções da pontuação em `apps/api/src/modulos/conexoes/pontuacao.spec.ts`; service em `apps/api/src/modulos/conexoes/conexoes.service.spec.ts`; banco real em `apps/api/test/conexoes.e2e-spec.ts`; contrato em `packages/contratos/src/ofertas.test.ts`; web em `apps/web/src/modulos/ofertas/ofertas.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | pontuação (maior pontuação ganha); service (prazo); e2e (proposta pendente, situações, maior pontuação) | ✅ |
+| CA-2 | pontuação (frente, CEP longe, sem CEP de cada lado); e2e (conta pendente, frente, CEP, data-limite vencida, categoria, sem CEP) | ✅ |
+| CA-3 | pontuação; e2e (continua disponível e concorre quando surge a necessidade) | ✅ |
+| CA-4 | pontuação (exemplo da spec, pesos e cada nota) | ✅ |
+| CA-5 | pontuação; e2e (doação aceita há 15 dias) | ✅ |
+| CA-6 | pontuação; e2e | ✅ |
+| CA-7 | e2e (os pesos e as colunas gravadas, sem dados das partes) | ✅ |
+| CA-8 | pontuação (hoje, amanhã, depois de amanhã e o quarto dia); service (2 horas); e2e (24 horas) | ✅ |
+| CA-9 | service (corrida na gravação); e2e (oferta e necessidade) | ✅ |
+| CA-10 | service (prazo em Fortaleza e link); e2e (destinatário, assunto, texto e nada do doador) | ✅ |
+| CA-11 | service (proposta e lembrete) | ✅ |
+| CA-12 | service (lembrete já mandado por outra rodada); e2e (um só e com o mesmo prazo, antes do quarto e proposta respondida) | ✅ |
+| CA-13 | service (proposta respondida no meio do caminho); e2e (próxima instituição na mesma rodada e volta a disponível) | ✅ |
+| CA-14 | e2e (a vencida não conta; a aceita conta) | ✅ |
+| CA-15 | e2e | ✅ |
+| CA-16 | contrato; e2e (lista e 409 no cancelamento); web | ✅ |
+| CA-17 | service (criada, expirada e lembrete) | ✅ |
+
+- **A rodada:** a `RodadaDaConexao` roda a cada minuto com `@Interval`, como o `OfertasVencidas`, e o agendamento não é testado. A ordem é: expirar as vencidas, mandar os lembretes e propor as ofertas disponíveis, das mais antigas para as mais novas.
+- **Banco:** o modelo `Proposta` guarda também os dias sem doação e as aceitas em 30 dias da hora do cálculo, para as frases da SPEC-011. A oferta ganhou a situação `em_proposta` (no contrato, `em-proposta`).
+- **Testes e2e:** passam a rodar um arquivo de cada vez (`fileParallelism: false`), porque a rodada olha todas as ofertas e necessidades do banco. O e2e da conexão desliga o agendador. Como o banco do e2e é o mesmo do `pnpm dev`, rodar o e2e com dados de desenvolvimento no banco pode criar ou expirar propostas desses dados.
+- **CA-2, a data-limite:** a necessidade com a data-limite vencida não concorre, mesmo antes de o `NecessidadesVencidas` encerrá-la (achado da revisão).
+- **Risco, o produto no e-mail:** o produto é texto livre do doador e pode trazer o nome do estabelecimento ("Pão da Padaria X"), o que o identificaria (ADR-008). A spec pede o produto; o risco vale também para a SPEC-011.
+- **CA-5 e CA-14, a doação aceita:** o aceite é da SPEC-011. Até ela, o teste marca a proposta como aceita direto no banco.
+- **CA-10, os itens:** o e-mail mostra quantos itens a oferta tem, como a lista do doador (SPEC-008).

@@ -17,6 +17,7 @@ import {
   type NovaOferta,
   type OfertaDoDoador,
   type RespostaDaOferta,
+  type SituacaoDaOferta,
 } from '@elos/contratos'
 
 import { FORMATO_DE_UUID, inicioDoDia } from '../../compartilhado/formatos.js'
@@ -24,6 +25,15 @@ import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
+import type { SituacaoDaOferta as SituacaoDaOfertaNoBanco } from '../../generated/prisma/client.js'
+
+// O Prisma não aceita hífen no enum (SPEC-010)
+const SITUACAO_DO_CONTRATO = {
+  disponivel: 'disponivel',
+  em_proposta: 'em-proposta',
+  expirada: 'expirada',
+  cancelada: 'cancelada',
+} as const satisfies Record<SituacaoDaOfertaNoBanco, SituacaoDaOferta>
 
 @Injectable()
 export class OfertasService {
@@ -82,8 +92,9 @@ export class OfertasService {
         _count: { select: { itens: true } },
       },
     })
-    return ofertas.map(({ _count, validade, ...oferta }) => ({
+    return ofertas.map(({ _count, validade, situacao, ...oferta }) => ({
       ...oferta,
+      situacao: SITUACAO_DO_CONTRATO[situacao],
       validade: validade.toISOString().slice(0, 10),
       itens: _count.itens,
     }))

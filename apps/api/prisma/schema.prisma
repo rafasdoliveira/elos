@@ -127,6 +127,8 @@ enum ModoDaOferta {
 
 enum SituacaoDaOferta {
   disponivel
+  // Com uma proposta aguardando a resposta da instituição (SPEC-010)
+  em_proposta
   expirada
   cancelada
 }
@@ -147,6 +149,7 @@ model Oferta {
   expiradaEm  DateTime?
   criadaEm    DateTime          @default(now())
   itens       ItemDaOferta[]
+  propostas   Proposta[]
 
   @@index([doadorId])
   @@index([situacao, validade])
@@ -247,7 +250,45 @@ model Necessidade {
   encerradaEm          DateTime?
   motivoDoEncerramento MotivoDoEncerramento?
   criadaEm             DateTime                @default(now())
+  propostas            Proposta[]
 
   @@index([instituicaoId, situacao])
   @@index([situacao, dataLimite])
+}
+
+enum SituacaoDaProposta {
+  pendente
+  aceita
+  recusada
+  expirada
+}
+
+// Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
+// Guarda a pontuação, os componentes e os pesos da decisão, sem nenhum dado das partes
+model Proposta {
+  id                String             @id @default(uuid()) @db.Uuid
+  ofertaId          String             @db.Uuid
+  oferta            Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId     String             @db.Uuid
+  necessidade       Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao          SituacaoDaProposta @default(pendente)
+  pontuacao         Int
+  prioridade        Int
+  urgencia          Int
+  proximidade       Int
+  equidade          Int
+  // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
+  pesos             Json
+  // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
+  diasSemDoacao     Int?
+  aceitasEm30Dias   Int
+  prazo             DateTime
+  lembreteEnviadoEm DateTime?
+  respondidaEm      DateTime?
+  expiradaEm        DateTime?
+  criadaEm          DateTime           @default(now())
+
+  @@index([situacao, prazo])
+  @@index([ofertaId])
+  @@index([necessidadeId])
 }
