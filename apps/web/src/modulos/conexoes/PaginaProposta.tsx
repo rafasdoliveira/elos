@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
+import { Conversa } from '@/modulos/mensagens'
 
 import { useAceitarProposta, useProposta, useRecusarProposta } from './consultas'
 import { AVISO_DA_RECUSA, AVISO_DO_ACEITE, ROTULOS_DAS_SITUACOES } from './formato'
@@ -87,6 +88,8 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
         <p className="font-medium">{ROTULOS_DAS_SITUACOES[proposta.situacao]}</p>
       )}
       <Retirada proposta={proposta} />
+      {/* Só entre o aceite e a retirada (SPEC-013, CA-12 e CA-13) */}
+      {proposta.codigoDeRetirada && <Conversa lado={{ tipo: 'proposta', id: proposta.id }} />}
     </>
   )
 }

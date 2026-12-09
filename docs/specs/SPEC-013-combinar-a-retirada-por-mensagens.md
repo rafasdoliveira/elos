@@ -1,6 +1,6 @@
 # SPEC-013 · Combinar a retirada por mensagens anônimas
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
@@ -103,3 +103,29 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `162-combinar-a-retirada-por-mensagens`. Os e2e ficam em `apps/api/test/propostas.e2e-spec.ts`, que já monta a proposta aceita da SPEC-012.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/web/src/modulos/mensagens/mensagens.test.tsx` | ✅ |
+| CA-2 | web (do painel do doador à conversa) | ✅ |
+| CA-3 | e2e (os dois lados); web | ✅ |
+| CA-4 | e2e (201 e o doador vê como "instituicao"); web (corpo, autor e campo vazio) | ✅ |
+| CA-5 | web (relógio falso, 10 segundos) | ✅ |
+| CA-6 | `packages/contratos/src/mensagens.test.ts`; e2e (só as 4 chaves, mais antigas primeiro) | ✅ |
+| CA-7 | contratos; web (nada enviado) | ✅ |
+| CA-8 | contratos; web | ✅ |
+| CA-9 | e2e (422 e nada gravado) | ✅ |
+| CA-10 | contratos; e2e | ✅ |
+| CA-11 | contratos; e2e (vazio, espaços, 501 e número); web | ✅ |
+| CA-12 | e2e (pendente, recusada, oferta disponível); web (sem a seção na pendente) | ✅ |
+| CA-13 | e2e (409 e a mensagem continua no banco); web (sem a seção depois da retirada) | ✅ |
+| CA-14 | e2e (proposta e oferta de outra conta) | ✅ |
+| CA-15 | e2e (doador, instituição, admin e sem sessão) | ✅ |
+| CA-16 | `apps/api/src/modulos/mensagens/mensagens.service.spec.ts`; `registro-de-acoes.spec.ts` (`propostaId` no log) | ✅ |
+| CA-17 | 👁 `break-words` e `whitespace-pre-wrap` nas mensagens; conferir em 360 px na homologação | 👁 |
+
+O `RegistroDeAcoes` ganhou o campo opcional `propostaId`, o id opaco que o CA-16 pede no log.
