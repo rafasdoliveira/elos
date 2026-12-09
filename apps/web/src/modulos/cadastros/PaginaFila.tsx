@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { BotaoSair } from '@/modulos/auth'
 import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
@@ -31,7 +32,10 @@ export function PaginaFila() {
     <Card className="w-full max-w-3xl">
       <CardHeader className="flex flex-row items-center justify-between gap-4">
         <h1 className="text-2xl leading-none font-semibold">Aprovações de cadastro</h1>
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link to="/admin/administradores">Administradores</Link>
+          </Button>
           <BotaoSair />
         </div>
       </CardHeader>

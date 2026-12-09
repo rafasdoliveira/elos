@@ -1,3 +1,4 @@
+export * from './admins.js'
 export * from './auth.js'
 export * from './cadastros.js'
 export * from './conexoes.js'

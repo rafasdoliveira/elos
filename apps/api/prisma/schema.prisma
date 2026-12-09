@@ -23,6 +23,8 @@ enum SituacaoDaConta {
   pendente
   aprovada
   recusada
+  // Admin desativado por outro admin (SPEC-009)
+  desativada
 }
 
 enum SituacaoDaConsulta {
@@ -41,6 +43,9 @@ model Conta {
   // Decisão do admin sobre o cadastro (SPEC-003): o id opaco do admin, nunca o nome nem o e-mail
   decididaPor         String?              @db.Uuid
   decididaEm          DateTime?
+  // Desativação do admin (SPEC-009): o id opaco de quem desativou, nunca o nome nem o e-mail
+  desativadaPor       String?              @db.Uuid
+  desativadaEm        DateTime?
   emailConfirmadoEm   DateTime?
   termosAceitosEm     DateTime
   versaoDosTermos     String
@@ -302,6 +307,23 @@ model Proposta {
   @@index([situacao, prazo])
   @@index([ofertaId])
   @@index([necessidadeId])
+}
+
+// Convite para administrar o Elos (SPEC-009). Ainda sem conta: a conta nasce no aceite
+model ConviteDeAdmin {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String
+  // Só o hash fica no banco; o token vai no link do e-mail
+  hash          String    @unique
+  // O id opaco do admin que convidou
+  convidadoPor  String    @db.Uuid
+  expiraEm      DateTime
+  usadoEm       DateTime?
+  // Um convite novo para o mesmo e-mail invalida o anterior (CA-4)
+  substituidoEm DateTime?
+  criadoEm      DateTime  @default(now())
+
+  @@index([email])
 }
 
 // Quem escreveu, sem a conta: cada lado aparece só como "Doador" ou "Instituição" (ADR-008, SPEC-013)

@@ -122,6 +122,18 @@ describe('PaginaEntrar', () => {
     expect(await screen.findByText(mensagem)).toBeInTheDocument()
   })
 
+  it('CA-12 (SPEC-009) · o admin desativado vê "Esta conta foi desativada."', async () => {
+    // Arrange
+    semSessao({ 'POST /auth/entrar': [erro(403, 'Esta conta foi desativada.')] })
+    await abrirEPreencher()
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    // Assert
+    expect(await screen.findByText('Esta conta foi desativada.')).toBeInTheDocument()
+  })
+
   it('CA-24 · o reenvio bloqueado pelo limite mostra "Muitas tentativas..."', async () => {
     // Arrange
     semSessao({
