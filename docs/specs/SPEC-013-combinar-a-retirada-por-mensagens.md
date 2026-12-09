@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #57
-- **Issue:** —
+- **Issue:** #162
 - **Tipo:** feat
 - **Área:** api e web, módulo novo `mensagens` (ADR-018); detalhe da proposta (SPEC-011, SPEC-012) e lista do doador (SPEC-008)
 - **Origem:** HU #57, segunda spec da história (a primeira parte, endereço e código, está na SPEC-012); protótipo (#42), telas 2.4, 5.4 e 5.5; ajuste D11 do Figma
