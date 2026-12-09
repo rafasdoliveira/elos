@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #49
-- **Issue:** —
+- **Issue:** #137
 - **Tipo:** feat
 - **Área:** api e web, módulo `necessidades` (novo); lê a frente da instituição do módulo `instituicoes` (SPEC-004)
 - **Origem:** HU #49 e protótipo (#42), telas 2.2, 2.6, 5.10 e 5.11, e os ajustes D1 e D4

@@ -11,7 +11,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-003](SPEC-003-aprovar-ou-recusar-cadastros-de-doador.md) | Aprovar ou recusar cadastros de doador | #47 | implementada | #124 |
 | [SPEC-004](SPEC-004-cadastrar-instituicao-pelo-cnpj.md) | Cadastrar instituição pelo CNPJ | #46 | aprovada | #130 |
 | [SPEC-005](SPEC-005-aprovar-ou-recusar-cadastros-de-instituicao.md) | Aprovar ou recusar cadastros de instituição | #47 | implementada | #134 |
-| [SPEC-006](SPEC-006-registrar-e-acompanhar-necessidades.md) | Registrar e acompanhar necessidades | #49 | aprovada | — |
+| [SPEC-006](SPEC-006-registrar-e-acompanhar-necessidades.md) | Registrar e acompanhar necessidades | #49 | aprovada | #137 |
 | [SPEC-007](SPEC-007-publicar-oferta-de-excedente.md) | Publicar oferta de excedente | #50 | implementada | #139 |
 | [SPEC-008](SPEC-008-acompanhar-minhas-ofertas.md) | Acompanhar e cancelar minhas ofertas | #51 | implementada | #142 |
 | [SPEC-009](SPEC-009-convidar-administradores.md) | Convidar e desativar administradores | #62 | aprovada | — |
