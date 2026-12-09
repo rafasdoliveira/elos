@@ -75,7 +75,7 @@ Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabil
 Backup diário do banco de produção (ADR-017, #21), pelo container `elos-producao-backup` do estado `producao`. A imagem (`infra/backup/`) é a `postgres:17-alpine` com o restic, construída no servidor pelo Terraform; o container entra na rede interna de produção, onde o banco atende por `banco`, e numa rede própria com saída para o R2. Homologação não tem backup, e dado de produção nunca é restaurado lá.
 
 - **Quando:** todo dia às 3h de Fortaleza; container novo ou parado por mais de um dia faz um backup na hora. Aos domingos, depois do backup, o teste de restauração.
-- **O quê:** `pg_dump --format=custom` de cada database (`elos`, `entregas`, `simulador_entregas`) e os estados do Terraform (`/srv/elos/terraform/*.tfstate`), que guardam as senhas geradas.
+- **O quê:** `pg_dump --format=custom` de cada database (`elos`, `entregas`, `simulador_entregas`) e os estados do Terraform (`/srv/elos/terraform/*.tfstate`), que guardam as senhas geradas. O container lê os estados por estar no grupo dono da pasta, que o `aplicar.sh` passa como `TF_VAR_grupo_do_estado`.
 - **Onde:** repositório restic no Cloudflare R2, cifrado antes de sair, com retenção de 7 diários, 4 semanais e 6 mensais; os 3 últimos backups ficam também no volume `elos-producao-backups`.
 - **Teste de restauração:** restaura o último backup num PostgreSQL descartável dentro do próprio container e confere se há tabelas e migrations aplicadas; o PostgreSQL e os arquivos são apagados no fim.
 - **Alertas:** "Backup do banco de producao atrasado" (nenhum `backup.concluido` em 26 horas) e "Backup ou teste de restauracao com falha" (linha com `"nivel":"erro"`).

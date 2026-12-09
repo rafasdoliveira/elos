@@ -90,6 +90,12 @@ variable "senha_do_restic" {
   default     = ""
 }
 
+variable "grupo_do_estado" {
+  description = "Grupo dono de /srv/elos/terraform, passado pelo aplicar.sh: o backup entra nele para ler os estados"
+  type        = string
+  default     = ""
+}
+
 locals {
   backup_ativo       = var.repositorio_do_backup != ""
   pasta_do_backup    = "${path.module}/../../backup"
@@ -159,6 +165,9 @@ resource "docker_container" "backup" {
     volume_name    = docker_volume.backup[0].name
     container_path = "/backups"
   }
+
+  # A pasta dos estados só abre para o grupo do runner; o container roda como postgres (uid 70)
+  group_add = var.grupo_do_estado == "" ? [] : [var.grupo_do_estado]
 
   # Os estados do Terraform, só leitura (docs/agentes/infra.md)
   volumes {
