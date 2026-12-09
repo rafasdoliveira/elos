@@ -10,6 +10,7 @@ export const ROTULOS_DAS_SITUACOES: Record<SituacaoDaOferta, string> = {
   disponivel: 'Aguardando conexão',
   'em-proposta': 'Aguardando resposta da instituição',
   conectada: 'Aceita por uma instituição',
+  concluida: 'Doação concluída',
   expirada: 'Expirada',
   cancelada: 'Cancelada',
 }

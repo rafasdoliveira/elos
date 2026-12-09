@@ -1,8 +1,11 @@
-import type { OfertaDoDoador } from '@elos/contratos'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { corpoDaRetirada, type CorpoDaRetirada, type OfertaDoDoador } from '@elos/contratos'
+import { useForm } from 'react-hook-form'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
+import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
@@ -15,9 +18,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Form } from '@/components/ui/form'
 import { BotaoSair } from '@/modulos/auth'
 
-import { useCancelarOferta, useOfertas } from './consultas'
+import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
 import {
   ROTULOS_DAS_SITUACOES,
   ROTULOS_DOS_MODOS,
@@ -42,6 +46,8 @@ export function PainelDoDoador() {
   const cancelar = useCancelarOferta()
   const [cancelando, setCancelando] = useState<OfertaDoDoador>()
   const [cancelada, setCancelada] = useState(false)
+  const [retirando, setRetirando] = useState<OfertaDoDoador>()
+  const [retirada, setRetirada] = useState(false)
 
   // O diálogo fica aberto até a resposta: com o botão desabilitado, não sai um segundo pedido
   function confirmarCancelamento(oferta: OfertaDoDoador) {
@@ -63,6 +69,7 @@ export function PainelDoDoador() {
       <CardContent className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         {cancelada && <Aviso>Oferta cancelada.</Aviso>}
+        {retirada && <Aviso>Retirada confirmada. Obrigado pela doação!</Aviso>}
         {cancelar.isError && <Recusa>{mensagemDoErro(cancelar.error)}</Recusa>}
         <Button asChild>
           <Link to="/doador/ofertas/nova">Nova oferta</Link>
@@ -80,7 +87,15 @@ export function PainelDoDoador() {
           {ofertas.isSuccess && ofertas.data.length > 0 && (
             <ul className="divide-y">
               {ofertas.data.map((oferta) => (
-                <LinhaDaOferta key={oferta.id} oferta={oferta} aoCancelar={setCancelando} />
+                <LinhaDaOferta
+                  key={oferta.id}
+                  oferta={oferta}
+                  aoCancelar={setCancelando}
+                  aoRetirar={(escolhida) => {
+                    setRetirada(false)
+                    setRetirando(escolhida)
+                  }}
+                />
               ))}
             </ul>
           )}
@@ -119,16 +134,96 @@ export function PainelDoDoador() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {retirando && (
+        <DialogoDaRetirada
+          oferta={retirando}
+          aoFechar={() => setRetirando(undefined)}
+          aoConfirmar={() => {
+            setRetirando(undefined)
+            setRetirada(true)
+          }}
+        />
+      )}
     </Card>
+  )
+}
+
+// O código errado fica no campo, com o diálogo aberto (SPEC-012, CA-6 a CA-8)
+function DialogoDaRetirada({
+  oferta,
+  aoFechar,
+  aoConfirmar,
+}: {
+  oferta: OfertaDoDoador
+  aoFechar: () => void
+  aoConfirmar: () => void
+}) {
+  const confirmar = useConfirmarRetirada()
+  const formulario = useForm<CorpoDaRetirada>({
+    resolver: zodResolver(corpoDaRetirada),
+    defaultValues: { codigo: '' },
+  })
+
+  function enviar({ codigo }: CorpoDaRetirada) {
+    confirmar.mutate(
+      { id: oferta.id, codigo },
+      {
+        onSuccess: aoConfirmar,
+        onError: (erro) => formulario.setError('codigo', { message: mensagemDoErro(erro) }),
+      },
+    )
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(aberto) => {
+        if (!aberto && !confirmar.isPending) aoFechar()
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Confirmar retirada</DialogTitle>
+          <DialogDescription>
+            Digite o código que a instituição mostrar ao buscar {oferta.produto}.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...formulario}>
+          <form
+            noValidate
+            className="space-y-4"
+            onSubmit={(evento) => void formulario.handleSubmit(enviar)(evento)}
+          >
+            <CampoDeTexto control={formulario.control} nome="codigo" rotulo="Código de retirada" />
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={confirmar.isPending}
+                onClick={aoFechar}
+              >
+                Voltar
+              </Button>
+              <Button type="submit" disabled={confirmar.isPending}>
+                Confirmar
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
 function LinhaDaOferta({
   oferta,
   aoCancelar,
+  aoRetirar,
 }: {
   oferta: OfertaDoDoador
   aoCancelar: (oferta: OfertaDoDoador) => void
+  aoRetirar: (oferta: OfertaDoDoador) => void
 }) {
   return (
     <li className="flex flex-col gap-2 py-3">
@@ -146,6 +241,13 @@ function LinhaDaOferta({
         <div>
           <Button variant="outline" size="sm" onClick={() => aoCancelar(oferta)}>
             Cancelar oferta
+          </Button>
+        </div>
+      )}
+      {oferta.situacao === 'conectada' && (
+        <div>
+          <Button size="sm" onClick={() => aoRetirar(oferta)}>
+            Confirmar retirada
           </Button>
         </div>
       )}
