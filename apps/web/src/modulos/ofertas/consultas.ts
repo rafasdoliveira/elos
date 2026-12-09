@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { buscarOfertas, cancelarOferta, publicarOferta } from './api'
+import { buscarOfertas, cancelarOferta, confirmarRetirada, publicarOferta } from './api'
 
 export const chavesDasOfertas = { minhas: ['ofertas'] as const }
 
@@ -26,4 +26,10 @@ export function useOfertas() {
 export function useCancelarOferta() {
   const invalidar = useInvalidarOfertas()
   return useMutation({ mutationFn: cancelarOferta, onSettled: invalidar })
+}
+
+// Só no sucesso: com o código errado, o diálogo continua aberto e a lista não mudou
+export function useConfirmarRetirada() {
+  const invalidar = useInvalidarOfertas()
+  return useMutation({ mutationFn: confirmarRetirada, onSuccess: invalidar })
 }

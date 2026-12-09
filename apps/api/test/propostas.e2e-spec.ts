@@ -510,3 +510,531 @@ describe('Erros e permissões (e2e)', () => {
     expect(resposta.status).toBe(status)
   })
 })
+
+// SPEC-012: retirada pelo código, depois do aceite
+async function aceita(): Promise<Cenario & { cookieDoDoador: string; codigo: string }> {
+  const c = await proposta()
+  await aceitar(c, 60)
+  const oferta = await prisma.oferta.findUnique({
+    where: { id: c.ofertaId },
+    select: { doador: { select: { conta: { select: { email: true } } } } },
+  })
+  const { codigoDeRetirada } = await prisma.proposta.findUniqueOrThrow({
+    where: { id: c.propostaId },
+  })
+  return {
+    ...c,
+    cookieDoDoador: await sessaoDe(oferta?.doador.conta.email ?? ''),
+    codigo: codigoDeRetirada ?? '',
+  }
+}
+
+function retirar(ofertaId: string, codigo: unknown, cookie: string) {
+  return servidor().post(`/ofertas/${ofertaId}/retirada`).set('Cookie', cookie).send({ codigo })
+}
+
+function detalheDa(c: Cenario) {
+  return servidor().get(`/propostas/${c.propostaId}`).set('Cookie', c.cookie)
+}
+
+describe('Retirada: endereço e código (e2e, SPEC-012)', () => {
+  it('CA-2 · a proposta aceita traz o endereço e o código, e nada mais do doador', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await detalheDa(c)
+
+    // Assert
+    expect(resposta.body).toMatchObject({
+      enderecoDeRetirada: 'RUA EXEMPLO, 100 · CENTRO · FORTALEZA/CE',
+      codigoDeRetirada: c.codigo,
+    })
+    const texto = JSON.stringify(resposta.body)
+    for (const dado of ['PADARIA', 'Maria', '60110-200', 'Retirar até']) {
+      expect(texto).not.toContain(dado)
+    }
+  })
+
+  it('CA-3 · a proposta pendente não traz o endereço nem o código', async () => {
+    // Arrange
+    const c = await proposta()
+
+    // Act
+    const resposta = await detalheDa(c)
+
+    // Assert
+    expect(resposta.body).not.toHaveProperty('enderecoDeRetirada')
+    expect(resposta.body).not.toHaveProperty('codigoDeRetirada')
+  })
+
+  it('CA-4 · o código tem 6 caracteres do alfabeto sem 0, O, 1, I e L', async () => {
+    // Act
+    const { codigo } = await aceita()
+
+    // Assert
+    expect(codigo).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/)
+  })
+})
+
+describe('Retirada: confirmar (e2e, SPEC-012)', () => {
+  it('CA-6 · o código certo, em minúsculas e com espaços, conclui a doação', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await retirar(c.ofertaId, ` ${c.codigo.toLowerCase()} `, c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(204)
+    expect(await prisma.oferta.findUnique({ where: { id: c.ofertaId } })).toMatchObject({
+      situacao: 'concluida',
+    })
+    const gravada = await prisma.proposta.findUniqueOrThrow({ where: { id: c.propostaId } })
+    expect(gravada.retiradaEm).toBeInstanceOf(Date)
+  })
+
+  it('CA-7 · o código errado responde 422 sem dizer de quem seria', async () => {
+    // Arrange
+    const c = await aceita()
+    const errado = c.codigo === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA'
+
+    // Act
+    const resposta = await retirar(c.ofertaId, errado, c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(422)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Código não confere. Confira com quem veio buscar.',
+    })
+  })
+
+  it.each([[''], ['K7M2Q'], ['K7M2QXA']])('CA-8 · "%s" responde 400', async (codigo) => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await retirar(c.ofertaId, codigo, c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(400)
+    expect(resposta.body).toMatchObject({ mensagem: 'Informe o código de 6 caracteres.' })
+  })
+
+  it('CA-9 · depois de 5 erros na hora, a sexta tentativa, mesmo certa, responde 429', async () => {
+    // Arrange
+    const c = await aceita()
+    await prisma.proposta.update({
+      where: { id: c.propostaId },
+      data: { errosDeRetirada: 5, errosDeRetiradaDesde: new Date(Date.now() - 60 * 1000) },
+    })
+
+    // Act
+    const resposta = await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(429)
+  })
+
+  it('CA-10 · depois da retirada, a instituição vê só a data, sem endereço nem código', async () => {
+    // Arrange
+    const c = await aceita()
+    await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Act
+    const resposta = await detalheDa(c)
+
+    // Assert
+    expect(resposta.body).toHaveProperty('retiradaEm')
+    expect(resposta.body).not.toHaveProperty('enderecoDeRetirada')
+    expect(resposta.body).not.toHaveProperty('codigoDeRetirada')
+  })
+
+  it('CA-11 · a lista da instituição traz a data da retirada', async () => {
+    // Arrange
+    const c = await aceita()
+    await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Act
+    const resposta = await servidor().get('/propostas').set('Cookie', c.cookie)
+
+    // Assert
+    expect(resposta.body).toEqual([
+      expect.objectContaining({ retiradaEm: expect.any(String) as string }),
+    ])
+  })
+
+  it('CA-12 · oferta já concluída responde 409', async () => {
+    // Arrange
+    const c = await aceita()
+    await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Act
+    const resposta = await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({ mensagem: 'Esta oferta não está aguardando retirada.' })
+  })
+
+  it('CA-13 · oferta de outro doador responde 404', async () => {
+    // Arrange
+    const c = await aceita()
+    const outro = await sessaoDe((await doador()).email)
+
+    // Act
+    const resposta = await retirar(c.ofertaId, c.codigo, outro)
+
+    // Assert
+    expect(resposta.status).toBe(404)
+    expect(resposta.body).toMatchObject({ mensagem: 'Oferta não encontrada.' })
+  })
+
+  it.each([
+    ['instituição', 403],
+    ['admin', 403],
+    ['sem sessão', 401],
+  ])('CA-14 · %s recebe %i', async (quem, status) => {
+    // Arrange
+    const c = await aceita()
+    const cookie =
+      quem === 'instituição' ? c.cookie : quem === 'admin' ? await sessaoDe(await admin()) : ''
+
+    // Act
+    const resposta = await retirar(c.ofertaId, c.codigo, cookie)
+
+    // Assert
+    expect(resposta.status).toBe(status)
+  })
+})
+
+// SPEC-013: a conversa da retirada, entre o aceite e a retirada
+const BLOQUEADA =
+  'Mensagem não enviada: não compartilhe telefone, e-mail, CNPJ ou links. Combine só o dia e o horário.'
+
+function daInstituicao(c: Cenario, cookie = c.cookie) {
+  const caminho = `/propostas/${c.propostaId}/mensagens`
+  return {
+    ler: () => servidor().get(caminho).set('Cookie', cookie),
+    enviar: (texto: unknown) => servidor().post(caminho).set('Cookie', cookie).send({ texto }),
+  }
+}
+
+function doDoador(ofertaId: string, cookie: string) {
+  const caminho = `/ofertas/${ofertaId}/mensagens`
+  return {
+    ler: () => servidor().get(caminho).set('Cookie', cookie),
+    enviar: (texto: unknown) => servidor().post(caminho).set('Cookie', cookie).send({ texto }),
+  }
+}
+
+describe('Mensagens: conversa (e2e, SPEC-013)', () => {
+  it('CA-3 · a conversa nova vem vazia para os dois lados', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const [daInst, doDoad] = await Promise.all([
+      daInstituicao(c).ler(),
+      doDoador(c.ofertaId, c.cookieDoDoador).ler(),
+    ])
+
+    // Assert
+    expect([daInst.status, daInst.body, doDoad.status, doDoad.body]).toEqual([200, [], 200, []])
+  })
+
+  it('CA-4 · a instituição envia, a api responde 201 e o doador vê a mensagem como da instituição', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await daInstituicao(c).enviar('  Posso buscar amanhã às 14h30? ')
+
+    // Assert
+    expect(resposta.status).toBe(201)
+    const conversa = await doDoador(c.ofertaId, c.cookieDoDoador).ler()
+    expect(conversa.body).toEqual([
+      expect.objectContaining({ autor: 'instituicao', texto: 'Posso buscar amanhã às 14h30?' }),
+    ])
+  })
+
+  it('CA-6 · cada mensagem traz só o id, o autor, o texto e a data, as mais antigas primeiro', async () => {
+    // Arrange
+    const c = await aceita()
+    await daInstituicao(c).enviar('Posso amanhã às 14h30?')
+    await doDoador(c.ofertaId, c.cookieDoDoador).enviar('Pode ser às 15h')
+
+    // Act
+    const resposta = await daInstituicao(c).ler()
+
+    // Assert
+    expect((resposta.body as { autor: string }[]).map((m) => m.autor)).toEqual([
+      'instituicao',
+      'doador',
+    ])
+    for (const mensagem of resposta.body as object[]) {
+      expect(Object.keys(mensagem).sort()).toEqual(['autor', 'enviadaEm', 'id', 'texto'])
+    }
+  })
+})
+
+describe('Mensagens: bloqueio (e2e, SPEC-013)', () => {
+  it.each([
+    ['me liga no (85) 99876-5432'],
+    ['contato@padaria.com.br'],
+    ['12.345.678/0001-90'],
+    ['https://exemplo.com'],
+    ['padaria.com.br'],
+  ])('CA-9 · "%s" enviado direto à api responde 422 e não grava', async (texto) => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await doDoador(c.ofertaId, c.cookieDoDoador).enviar(texto)
+
+    // Assert
+    expect(resposta.status).toBe(422)
+    expect(resposta.body).toMatchObject({ mensagem: BLOQUEADA })
+    expect(await prisma.mensagem.count({ where: { propostaId: c.propostaId } })).toBe(0)
+  })
+
+  it.each([['amanhã às 14h30'], ['dia 12/12 entre 9 e 10']])(
+    'CA-10 · "%s" não é bloqueado',
+    async (texto) => {
+      // Arrange
+      const c = await aceita()
+
+      // Act
+      const resposta = await daInstituicao(c).enviar(texto)
+
+      // Assert
+      expect(resposta.status).toBe(201)
+    },
+  )
+
+  it.each([[''], ['   '], ['a'.repeat(501)], [42]])('CA-11 · %j responde 400', async (texto) => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await daInstituicao(c).enviar(texto)
+
+    // Assert
+    expect(resposta.status).toBe(400)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Escreva a mensagem, com até 500 caracteres.',
+    })
+  })
+})
+
+describe('Mensagens: quando a conversa vale (e2e, SPEC-013)', () => {
+  it('CA-12 · proposta pendente responde 409 para a instituição', async () => {
+    // Arrange
+    const c = await proposta()
+
+    // Act
+    const resposta = await daInstituicao(c).ler()
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Não há retirada a combinar para esta doação.',
+    })
+  })
+
+  it('CA-12 · proposta recusada responde 409 também no envio', async () => {
+    // Arrange
+    const c = await proposta()
+    await recusar(c)
+
+    // Act
+    const resposta = await daInstituicao(c).enviar('amanhã às 14h30')
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Não há retirada a combinar para esta doação.',
+    })
+  })
+
+  it('CA-12 · oferta disponível responde 409 para o doador', async () => {
+    // Arrange
+    const c = await proposta()
+    await recusar(c)
+    const { doador: dono } = await prisma.oferta.findUniqueOrThrow({
+      where: { id: c.ofertaId },
+      select: { doador: { select: { conta: { select: { email: true } } } } },
+    })
+
+    // Act
+    const resposta = await doDoador(c.ofertaId, await sessaoDe(dono.conta.email)).ler()
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Não há retirada a combinar para esta doação.',
+    })
+  })
+
+  it('CA-13 · depois da retirada, responde 409 e as mensagens continuam guardadas', async () => {
+    // Arrange
+    const c = await aceita()
+    await daInstituicao(c).enviar('amanhã às 14h30')
+    await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+
+    // Act
+    const resposta = await doDoador(c.ofertaId, c.cookieDoDoador).enviar('obrigado')
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({ mensagem: 'A retirada já foi concluída.' })
+    expect(await prisma.mensagem.count({ where: { propostaId: c.propostaId } })).toBe(1)
+  })
+})
+
+describe('Mensagens: erros e permissões (e2e, SPEC-013)', () => {
+  it('CA-14 · proposta de outra instituição responde 404', async () => {
+    // Arrange
+    const c = await aceita()
+    const outra = await sessaoDe((await instituicao()).email)
+
+    // Act
+    const resposta = await daInstituicao(c, outra).ler()
+
+    // Assert
+    expect(resposta.status).toBe(404)
+    expect(resposta.body).toMatchObject({ mensagem: 'Proposta não encontrada.' })
+  })
+
+  it('CA-14 · oferta de outro doador responde 404', async () => {
+    // Arrange
+    const c = await aceita()
+    const outro = await sessaoDe((await doador()).email)
+
+    // Act
+    const resposta = await doDoador(c.ofertaId, outro).enviar('amanhã às 14h30')
+
+    // Assert
+    expect(resposta.status).toBe(404)
+    expect(resposta.body).toMatchObject({ mensagem: 'Oferta não encontrada.' })
+  })
+
+  it.each([
+    ['doador nas rotas da proposta', 'proposta', 'doador', 403],
+    ['instituição nas rotas da oferta', 'oferta', 'instituicao', 403],
+    ['admin na proposta', 'proposta', 'admin', 403],
+    ['admin na oferta', 'oferta', 'admin', 403],
+    ['sem sessão', 'proposta', 'ninguem', 401],
+  ])('CA-15 · %s recebe %i', async (_quem, rota, perfil, status) => {
+    // Arrange
+    const c = await aceita()
+    const cookie =
+      perfil === 'doador'
+        ? c.cookieDoDoador
+        : perfil === 'instituicao'
+          ? c.cookie
+          : perfil === 'admin'
+            ? await sessaoDe(await admin())
+            : ''
+    const lado = rota === 'proposta' ? daInstituicao(c, cookie) : doDoador(c.ofertaId, cookie)
+
+    // Act
+    const resposta = await lado.ler()
+
+    // Assert
+    expect(resposta.status).toBe(status)
+  })
+})
+
+// SPEC-014 e SPEC-015: o impacto conta a doação concluída pela retirada
+async function concluida(): Promise<Cenario & { cookieDoDoador: string }> {
+  const c = await aceita()
+  await retirar(c.ofertaId, c.codigo, c.cookieDoDoador)
+  return c
+}
+
+describe('Impacto da plataforma (e2e, SPEC-014)', () => {
+  it('CA-12 · sem sessão, responde 200', async () => {
+    // Act
+    const resposta = await servidor().get('/impacto')
+
+    // Assert
+    expect(resposta.status).toBe(200)
+  })
+
+  it('CA-10 · traz só os dois períodos e a hora do cálculo, sem id de ninguém', async () => {
+    // Arrange
+    await concluida()
+
+    // Act
+    const resposta = await servidor().get('/impacto')
+
+    // Assert
+    expect(Object.keys(resposta.body as object).sort()).toEqual(['atualizadoEm', 'mes', 'total'])
+    for (const periodo of [resposta.body.mes, resposta.body.total] as object[]) {
+      expect(
+        Object.keys(periodo).every((chave) =>
+          ['emFormacao', 'doacoes', 'instituicoes', 'doadores', 'categorias'].includes(chave),
+        ),
+      ).toBe(true)
+    }
+    expect(JSON.stringify(resposta.body)).not.toMatch(/Id"|cnpj|endereco|cep/i)
+  })
+})
+
+describe('Impacto do doador (e2e, SPEC-015)', () => {
+  it('CA-1 e CA-2 · a doação concluída conta no mês e no total, com os kg', async () => {
+    // Arrange
+    const c = await concluida()
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', c.cookieDoDoador)
+
+    // Assert
+    const periodo = { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 10 }] }
+    expect(resposta.body).toEqual({ mes: periodo, total: periodo })
+  })
+
+  it('CA-3 · a oferta aceita e não retirada não conta', async () => {
+    // Arrange
+    const c = await aceita()
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.body).toEqual({
+      mes: { doacoes: 0, categorias: [] },
+      total: { doacoes: 0, categorias: [] },
+    })
+  })
+
+  it('CA-5 · as doações de outro doador não entram', async () => {
+    // Arrange
+    await concluida()
+    const outro = await sessaoDe((await doador()).email)
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', outro)
+
+    // Assert
+    expect(resposta.body).toMatchObject({ total: { doacoes: 0 } })
+  })
+
+  it.each([
+    ['instituição', 403],
+    ['admin', 403],
+    ['sem sessão', 401],
+  ])('CA-7 · %s recebe %i', async (quem, status) => {
+    // Arrange
+    const c = await proposta()
+    const cookie =
+      quem === 'instituição' ? c.cookie : quem === 'admin' ? await sessaoDe(await admin()) : ''
+
+    // Act
+    const resposta = await servidor().get('/impacto/doador').set('Cookie', cookie)
+
+    // Assert
+    expect(resposta.status).toBe(status)
+  })
+})

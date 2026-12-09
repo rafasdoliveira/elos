@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { BotaoSair } from '@/modulos/auth'
 import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
+import { ImpactoDoElos } from '@/modulos/impacto'
 
 import { useFila } from './consultas'
 import { cnpjComMascara } from './formato'
@@ -75,6 +76,7 @@ export function PaginaFila() {
             ))}
           </ul>
         )}
+        <ImpactoDoElos />
       </CardContent>
     </Card>
   )

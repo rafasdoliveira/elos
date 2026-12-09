@@ -136,6 +136,8 @@ enum SituacaoDaOferta {
   em_proposta
   // Aceita pela instituição (SPEC-011)
   conectada
+  // Retirada confirmada pelo código (SPEC-012)
+  concluida
   expirada
   cancelada
 }
@@ -273,27 +275,34 @@ enum SituacaoDaProposta {
 // Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
 // Guarda a pontuação, os componentes e os pesos da decisão, sem nenhum dado das partes
 model Proposta {
-  id                String             @id @default(uuid()) @db.Uuid
-  ofertaId          String             @db.Uuid
-  oferta            Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
-  necessidadeId     String             @db.Uuid
-  necessidade       Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
-  situacao          SituacaoDaProposta @default(pendente)
-  pontuacao         Int
-  prioridade        Int
-  urgencia          Int
-  proximidade       Int
-  equidade          Int
+  id                   String             @id @default(uuid()) @db.Uuid
+  ofertaId             String             @db.Uuid
+  oferta               Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId        String             @db.Uuid
+  necessidade          Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao             SituacaoDaProposta @default(pendente)
+  pontuacao            Int
+  prioridade           Int
+  urgencia             Int
+  proximidade          Int
+  equidade             Int
   // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
-  pesos             Json
+  pesos                Json
   // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
-  diasSemDoacao     Int?
-  aceitasEm30Dias   Int
-  prazo             DateTime
-  lembreteEnviadoEm DateTime?
-  respondidaEm      DateTime?
-  expiradaEm        DateTime?
-  criadaEm          DateTime           @default(now())
+  diasSemDoacao        Int?
+  aceitasEm30Dias      Int
+  prazo                DateTime
+  lembreteEnviadoEm    DateTime?
+  respondidaEm         DateTime?
+  // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
+  codigoDeRetirada     String?
+  retiradaEm           DateTime?
+  errosDeRetirada      Int                @default(0)
+  errosDeRetiradaDesde DateTime?
+  expiradaEm           DateTime?
+  criadaEm             DateTime           @default(now())
+
+  mensagens Mensagem[]
 
   @@index([situacao, prazo])
   @@index([ofertaId])
@@ -315,4 +324,22 @@ model ConviteDeAdmin {
   criadoEm      DateTime  @default(now())
 
   @@index([email])
+}
+
+// Quem escreveu, sem a conta: cada lado aparece só como "Doador" ou "Instituição" (ADR-008, SPEC-013)
+enum AutorDaMensagem {
+  doador
+  instituicao
+}
+
+// Conversa da retirada, ligada à proposta aceita; fica guardada depois da retirada (ADR-018)
+model Mensagem {
+  id         String          @id @default(uuid()) @db.Uuid
+  propostaId String          @db.Uuid
+  proposta   Proposta        @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  autor      AutorDaMensagem
+  texto      String
+  enviadaEm  DateTime        @default(now())
+
+  @@index([propostaId, enviadaEm])
 }

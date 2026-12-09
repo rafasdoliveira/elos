@@ -56,9 +56,11 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                              | O que é                                                           |
 | ------------------------------------ | ----------------------------------------------------------------- |
 | `Dockerfile`                         | Imagem da api: roda as migrations e sobe a api, sem root          |
+| `src/instrumentacao.ts`              | Carregado antes do Nest (`iniciar.mjs` e `pnpm start`): registra o gancho ESM e sobe o OpenTelemetry, só com `OTEL_EXPORTER_OTLP_ENDPOINT` (ADR-024) |
 | `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
 | `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
+| `src/compartilhado/metricas/`        | `contar()` e os contadores `prato_cheio_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021); `situacao-do-cnpj.ts`, com as mensagens e a regra de um cadastro por CNPJ, de doador ou de instituição (SPEC-004) |
 | `src/compartilhado/formatos.ts`      | `FORMATO_DE_UUID` e `inicioDoDia`, usados por ofertas e necessidades |
@@ -73,11 +75,13 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj` (com `?para=instituicao`, confere a natureza jurídica; SPEC-004), `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/instituicoes/`          | `POST /instituicoes`, com a frente e o responsável técnico da saúde, e a nova tentativa das consultas pendentes (SPEC-004) |
 | `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003); doadores e instituições, com a frente e o responsável técnico (SPEC-005) |
-| `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas` e `POST /ofertas/:id/cancelamento`, e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
+| `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas`, `POST /ofertas/:id/cancelamento` e `POST /ofertas/:id/retirada` (SPEC-012), e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
 | `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
-| `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011) |
+| `src/modulos/mensagens/`             | Conversa da retirada: `GET` e `POST` de `/propostas/:id/mensagens` (instituição) e de `/ofertas/:id/mensagens` (doador), com o bloqueio de contato (SPEC-013) |
+| `src/modulos/impacto/`               | `GET /impacto` (público, recalculado no máximo por hora, com a agregação mínima de `calculo.ts`; SPEC-014) e `GET /impacto/doador` (SPEC-015) |
+| `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011); o código de retirada sorteado no aceite (SPEC-012) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `Mensagem` (SPEC-013); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
 | `test/`                              | Testes e2e com o banco real, um arquivo de cada vez (`fileParallelism: false` em `vitest.config.e2e.ts`), porque a rodada da conexão olha o banco inteiro |
@@ -99,9 +103,11 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha e o `/`; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades`, `conexoes` e `admins`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
 | `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003); o tipo, a frente e o responsável técnico das instituições (SPEC-005) |
 | `src/modulos/admins/`           | "Administradores" em `/admin/administradores`, com o convite, a lista e a desativação, e "Definir senha" do convite em `/convite` (SPEC-009) |
-| `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de modo e situação |
+| `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008) e o "Confirmar retirada" (SPEC-012), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de modo e situação |
 | `src/modulos/necessidades/`     | Tela "Necessidades" em `/instituicao/necessidades`, com as abas e o encerramento, e "Nova necessidade" e a edição, com as categorias da frente (SPEC-006) |
-| `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) |
+| `src/modulos/mensagens/`        | `Conversa` (usada na proposta da instituição) e a página do doador em `/doador/ofertas/:id/retirada`, atualizada a cada 10 segundos (SPEC-013) |
+| `src/modulos/impacto/`          | Cartões "Impacto do Elos" (na entrada e nos três painéis; SPEC-014) e "Nosso impacto" (painel do doador; SPEC-015) |
+| `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) e a seção "Retirada" com o endereço e o código (SPEC-012) |
 | `src/modulos/doadores/`         | Cadastro (`/cadastro`, telas 1.2 a 1.4), de doador e, com "Sou instituição (ONG)", de instituição (SPEC-004): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/instituicoes/`     | `api.ts` e `consultas.ts` do `POST /instituicoes`, usados pela tela de cadastro do módulo doadores (SPEC-004); `formato.ts` com os rótulos das frentes |
 | `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
@@ -124,6 +130,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
 | `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003); `tipoDeCadastro` e os dados da instituição (SPEC-005) |
 | `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
+| `src/mensagens.ts` | `temContato` (a regra de bloqueio), `novaMensagem`, `mensagemDaConversa` e as mensagens da conversa (SPEC-013) |
+| `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 e SPEC-015) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

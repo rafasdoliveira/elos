@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
+import { Conversa } from '@/modulos/mensagens'
 
 import { useAceitarProposta, useProposta, useRecusarProposta } from './consultas'
 import { AVISO_DA_RECUSA, AVISO_DO_ACEITE, ROTULOS_DAS_SITUACOES } from './formato'
@@ -86,7 +87,36 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
       ) : (
         <p className="font-medium">{ROTULOS_DAS_SITUACOES[proposta.situacao]}</p>
       )}
+      <Retirada proposta={proposta} />
+      {/* Só entre o aceite e a retirada (SPEC-013, CA-12 e CA-13) */}
+      {proposta.codigoDeRetirada && <Conversa lado={{ tipo: 'proposta', id: proposta.id }} />}
     </>
+  )
+}
+
+// O endereço do doador só aparece entre o aceite e a retirada (ADR-018; SPEC-012, CA-1 e CA-10)
+function Retirada({ proposta }: { proposta: PropostaDaInstituicao }) {
+  if (!proposta.retiradaEm && !proposta.codigoDeRetirada) return null
+  return (
+    <section aria-labelledby="retirada" className="space-y-2">
+      <h2 id="retirada" className="font-semibold">
+        Retirada
+      </h2>
+      {proposta.retiradaEm ? (
+        <p className="text-sm">Retirada concluída em {dataEHoraEmFortaleza(proposta.retiradaEm)}</p>
+      ) : (
+        <>
+          <p className="text-sm break-words">Busque no endereço: {proposta.enderecoDeRetirada}</p>
+          <p className="text-sm">Mostre este código ao doador na retirada:</p>
+          <p className="font-mono text-3xl font-bold tracking-widest">
+            {proposta.codigoDeRetirada}
+          </p>
+          <p className="text-muted-foreground text-sm">
+            Não é preciso se identificar: o código basta.
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 

@@ -85,7 +85,9 @@ function Item({ proposta }: { proposta: PropostaNaLista }) {
         {proposta.situacao === 'pendente' ? (
           <span>Responda até {dataEHoraEmFortaleza(proposta.prazo)}</span>
         ) : (
-          <span>{ROTULOS_DAS_SITUACOES[proposta.situacao]}</span>
+          <span>
+            {proposta.retiradaEm ? 'Retirada concluída' : ROTULOS_DAS_SITUACOES[proposta.situacao]}
+          </span>
         )}
       </div>
       <Link

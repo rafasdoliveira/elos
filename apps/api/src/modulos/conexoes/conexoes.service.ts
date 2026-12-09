@@ -7,6 +7,7 @@ import { EnvioDeEmail, type MensagemDeEmail } from '../../compartilhado/email/en
 import { inicioDoDia } from '../../compartilhado/formatos.js'
 import { FRENTE_DO_CONTRATO } from '../../compartilhado/frentes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
+import { contar } from '../../compartilhado/metricas/metricas.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import { PESOS, escolher, prazoParaResponder, type Historico } from './pontuacao.js'
 
@@ -157,6 +158,7 @@ export class ConexoesService {
     if (!proposta) return null
 
     // Sem conta e sem ids: quem cria é a rodada, e os ids ligariam o doador à instituição (CA-17)
+    contar('conexoes_criadas', { categoria: oferta.categoria })
     this.registro.registrarSemConta('proposta.criada')
     await this.avisar('email.proposta.falhou', {
       propostaId: proposta,
@@ -206,7 +208,9 @@ export class ConexoesService {
         })
         return true
       })
-      if (expirou) this.registro.registrarSemConta('proposta.expirada')
+      if (!expirou) continue
+      contar('propostas_respondidas', { situacao: 'expirada' })
+      this.registro.registrarSemConta('proposta.expirada')
     }
   }
 

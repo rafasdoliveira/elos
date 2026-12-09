@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  corpoDaRetirada,
   hojeEmFortaleza,
   modoDaEntrega,
   novaOferta,
@@ -328,5 +329,23 @@ describe('ofertasDoDoador', () => {
 
     // Assert
     expect(resultado.success).toBe(true)
+  })
+})
+
+describe('retirada (SPEC-012)', () => {
+  it('CA-6 · aceita o código em minúsculas e com espaços nas pontas', () => {
+    // Act
+    const resultado = corpoDaRetirada.parse({ codigo: '  k7m2qx ' })
+
+    // Assert
+    expect(resultado).toEqual({ codigo: 'K7M2QX' })
+  })
+
+  it.each([[''], ['K7M2Q'], ['K7M2QXA']])('CA-8 · recusa "%s"', (codigo) => {
+    // Act
+    const resultado = corpoDaRetirada.safeParse({ codigo })
+
+    // Assert
+    expect(resultado.error?.issues[0]?.message).toBe('Informe o código de 6 caracteres.')
   })
 })

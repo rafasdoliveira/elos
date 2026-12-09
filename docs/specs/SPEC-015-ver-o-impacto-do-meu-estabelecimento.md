@@ -1,12 +1,12 @@
 # SPEC-015 · Ver o impacto do meu estabelecimento
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #64
-- **Issue:** —
+- **Issue:** #165
 - **Tipo:** feat
 - **Área:** api e web, módulo `impacto` (o mesmo da SPEC-014); painel do doador `/doador`
 - **Origem:** HU #64; protótipo (#42), telas 3.1 e 5.6, ajuste D14
@@ -63,3 +63,18 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `164-ver-o-impacto`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/modulos/impacto/calculo.spec.ts`; `apps/api/test/propostas.e2e-spec.ts`; `apps/web/src/modulos/impacto/impacto.test.tsx` | ✅ |
+| CA-2 | e2e; web | ✅ |
+| CA-3 | cálculo; e2e (oferta aceita e não retirada); web | ✅ |
+| CA-4 | web | ✅ |
+| CA-5 | e2e | ✅ |
+| CA-6 | `packages/contratos/src/impacto.test.ts` | ✅ |
+| CA-7 | e2e (instituição, admin e sem sessão) | ✅ |
+| CA-8 | 👁 uma coluna abaixo de `sm`; conferir em 360 px na homologação | 👁 |

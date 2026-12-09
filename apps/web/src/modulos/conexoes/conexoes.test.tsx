@@ -246,3 +246,46 @@ describe('Detalhe da proposta', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('Retirada (SPEC-012)', () => {
+  it('CA-1 · a proposta aceita mostra o endereço, o código e o aviso', async () => {
+    // Act
+    await abrirODetalhe(
+      detalhe({
+        situacao: 'aceita',
+        enderecoDeRetirada: 'Rua Exemplo, 100 · Centro · Fortaleza/CE',
+        codigoDeRetirada: 'K7M2QX',
+      }),
+    )
+
+    // Assert
+    const retirada = screen.getByRole('region', { name: 'Retirada' })
+    for (const texto of [
+      'Busque no endereço: Rua Exemplo, 100 · Centro · Fortaleza/CE',
+      'Mostre este código ao doador na retirada:',
+      'K7M2QX',
+      'Não é preciso se identificar: o código basta.',
+    ]) {
+      expect(within(retirada).getByText(texto)).toBeInTheDocument()
+    }
+  })
+
+  it('CA-10 · depois da retirada, mostra só a data, sem endereço nem código', async () => {
+    // Act
+    await abrirODetalhe(detalhe({ situacao: 'aceita', retiradaEm: PRAZO }))
+
+    // Assert
+    const retirada = screen.getByRole('region', { name: 'Retirada' })
+    expect(within(retirada).getByText('Retirada concluída em 09/12/2026 17:00')).toBeInTheDocument()
+    expect(screen.queryByText(/Busque no endereço/)).not.toBeInTheDocument()
+  })
+
+  it('CA-11 · na lista, a proposta retirada mostra "Retirada concluída"', async () => {
+    // Act
+    await abrirALista([naLista({ situacao: 'aceita', retiradaEm: PRAZO })])
+
+    // Assert
+    expect(await screen.findByText('Retirada concluída')).toBeInTheDocument()
+    expect(screen.queryByText('Aceita')).not.toBeInTheDocument()
+  })
+})

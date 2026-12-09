@@ -1,12 +1,12 @@
 # SPEC-014 · Ver o impacto da plataforma
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #63
-- **Issue:** —
+- **Issue:** #164
 - **Tipo:** feat
 - **Área:** api e web, módulo novo `impacto`; tela de entrada (`/entrar`) e painéis `/doador`, `/instituicao` e `/admin`
 - **Origem:** HU #63; protótipo (#42), telas 1.1, 2.1 e 3.1, ajuste D14
@@ -95,3 +95,25 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `164-ver-o-impacto`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/modulos/impacto/calculo.spec.ts`; `apps/web/src/modulos/impacto/impacto.test.tsx` | ✅ |
+| CA-2 | cálculo (poucas instituições, poucos doadores); web | ✅ |
+| CA-3 | cálculo; web | ✅ |
+| CA-4 | cálculo; web | ✅ |
+| CA-5 | web (falha da api, o formulário continua) | ✅ |
+| CA-6 | web (painéis do doador, da instituição e do admin) | ✅ |
+| CA-7 | `apps/api/src/modulos/impacto/impacto.service.spec.ts` (só `concluida`, com a retirada confirmada) | ✅ |
+| CA-8 | service (30/11 às 23:30 em Fortaleza) | ✅ |
+| CA-9 | `packages/contratos/src/impacto.test.ts`; service (14,0 kg) | ✅ |
+| CA-10 | contratos; `apps/api/test/propostas.e2e-spec.ts` (só os períodos e `atualizadoEm`) | ✅ |
+| CA-11 | service (antes e depois de uma hora) | ✅ |
+| CA-12 | e2e (sem sessão, 200) | ✅ |
+| CA-13 | 👁 cartão abaixo do formulário, uma coluna abaixo de `sm`; conferir em 360 px na homologação | 👁 |
+
+O cálculo fica em memória, por instância da api: com mais de uma instância, cada uma recalcula na sua hora.

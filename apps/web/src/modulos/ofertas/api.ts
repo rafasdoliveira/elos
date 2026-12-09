@@ -21,3 +21,7 @@ export function buscarOfertas(signal?: AbortSignal): Promise<OfertaDoDoador[]> {
 export function cancelarOferta(id: string): Promise<void> {
   return enviarSemResposta(`/ofertas/${encodeURIComponent(id)}/cancelamento`, undefined)
 }
+
+export function confirmarRetirada({ id, codigo }: { id: string; codigo: string }): Promise<void> {
+  return enviarSemResposta(`/ofertas/${encodeURIComponent(id)}/retirada`, { codigo })
+}
