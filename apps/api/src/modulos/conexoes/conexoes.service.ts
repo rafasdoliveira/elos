@@ -9,7 +9,8 @@ import { FRENTE_DO_CONTRATO } from '../../compartilhado/frentes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { contar } from '../../compartilhado/metricas/metricas.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
-import { PESOS, escolher, prazoParaResponder, type Historico } from './pontuacao.js'
+import { PontuacaoService } from '../pontuacao/pontuacao.service.js'
+import { escolher, prazoParaResponder, type Historico } from './pontuacao.js'
 
 const UM_DIA = 24 * 60 * 60 * 1000
 const JANELA_DO_VOLUME = 30 * UM_DIA
@@ -61,6 +62,7 @@ export class ConexoesService {
     private readonly registro: RegistroDeAcoes,
     private readonly email: EnvioDeEmail,
     private readonly config: ConfigService,
+    private readonly pontuacao: PontuacaoService,
     // PinoLogger direto, como no CadastrosService: não depende da ordem de carga dos módulos
     private readonly logger: PinoLogger,
   ) {
@@ -137,19 +139,22 @@ export class ConexoesService {
       frente: FRENTE_DO_CONTRATO[n.instituicao.frente],
       historico: historicos.get(n.instituicaoId) ?? { diasSemDoacao: null, aceitasEm30Dias: 0 },
     }))
+    // A configuração de agora vale para esta proposta; as já criadas ficam como estão (SPEC-021)
+    const { versao: _versao, ...valores } = await this.pontuacao.atual()
     const escolha = escolher(
       { categoria: oferta.categoria, validade, cep: oferta.doador.cep },
       candidatas,
       hoje,
+      valores,
     )
     if (!escolha) return null
 
     const { candidata, componentes } = escolha
-    const prazo = new Date(agora.getTime() + prazoParaResponder(validade, hoje))
+    const prazo = new Date(agora.getTime() + prazoParaResponder(validade, hoje, valores))
     const proposta = await this.criar(ofertaId, candidata.necessidadeId, {
       ...componentes,
       pontuacao: escolha.pontuacao,
-      pesos: { ...PESOS },
+      pesos: { ...valores.pesos },
       diasSemDoacao: candidata.historico.diasSemDoacao,
       aceitasEm30Dias: candidata.historico.aceitasEm30Dias,
       prazo,

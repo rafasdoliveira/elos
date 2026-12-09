@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   PackagePlus,
   ShieldCheck,
+  SlidersHorizontal,
   UserCheck,
   Utensils,
 } from 'lucide-react'
@@ -60,6 +61,7 @@ const ITENS: Record<Perfil, Item[]> = {
       tambem: '/admin/cadastros/',
     },
     { rotulo: 'Administradores', destino: '/admin/administradores', icone: ShieldCheck },
+    { rotulo: 'Pontuação', destino: '/admin/pontuacao', icone: SlidersHorizontal },
   ],
 }
 

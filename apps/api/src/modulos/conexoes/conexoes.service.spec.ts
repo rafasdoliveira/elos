@@ -4,6 +4,7 @@ import type { PinoLogger } from 'nestjs-pino'
 import type { EnvioDeEmail } from '../../compartilhado/email/envio-de-email.js'
 import type { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import { PontuacaoService } from '../pontuacao/pontuacao.service.js'
 import { ConexoesService, dataEHora } from './conexoes.service.js'
 
 const OFERTA = '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f'
@@ -55,6 +56,8 @@ function montar() {
       findMany: vi.fn().mockResolvedValue([]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
+    // Nenhuma versão salva: valem os valores iniciais da SPEC-010 (SPEC-021)
+    configuracaoDaPontuacao: { findFirst: vi.fn().mockResolvedValue(null) },
   }
   const email = { enviar: vi.fn().mockResolvedValue(undefined) }
   const registro = { registrar: vi.fn(), registrarSemConta: vi.fn() }
@@ -65,6 +68,10 @@ function montar() {
     registro as unknown as RegistroDeAcoes,
     email as unknown as EnvioDeEmail,
     config as unknown as ConfigService,
+    new PontuacaoService(
+      prisma as unknown as PrismaService,
+      registro as unknown as RegistroDeAcoes,
+    ),
     logger as unknown as PinoLogger,
   )
   return { service, prisma, tx, email, registro, logger }
