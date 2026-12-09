@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #52
-- **Issue:** —
+- **Issue:** #151
 - **Tipo:** feat
 - **Área:** api, módulo `conexoes` (novo), que lê ofertas (SPEC-007), necessidades (SPEC-006) e instituições (SPEC-004); e-mail em `compartilhado/email/`; web, só a situação nova na lista do doador (SPEC-008)
 - **Origem:** HU #52, primeira de duas specs (decidido em 2026-12-09 com @daniazevedo7); protótipo (#42), telas 2.3 e 5.9
