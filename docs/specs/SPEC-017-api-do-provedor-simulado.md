@@ -6,7 +6,7 @@
 - **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #60
-- **Issue:** —
+- **Issue:** #184
 - **Tipo:** feat
 - **Área:** app novo `apps/simulador-entregas` (servidor) e `packages/contratos/src/simulador-entregas.ts`
 - **Origem:** HU #60, ADR-022 e protótipo (#42), telas 6.1, 6.2 e 6.4. Divisão da HU em três specs e regra da distância decididas com o dono em 2026-12-09
