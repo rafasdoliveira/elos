@@ -23,4 +23,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | implementada | #165 |
 | [SPEC-016](SPEC-016-ver-o-que-a-instituicao-recebeu.md) | Ver o que a instituição recebeu | #49 | aprovada | — |
 | [SPEC-017](SPEC-017-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | aprovada | — |
-| [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | rascunho | — |
+| [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | aprovada | — |
