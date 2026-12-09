@@ -1,9 +1,9 @@
 # SPEC-019 · Escolher entre entrega e retirada
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #54
 - **Issue:** —
