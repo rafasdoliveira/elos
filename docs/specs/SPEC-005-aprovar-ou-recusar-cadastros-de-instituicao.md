@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #47
-- **Issue:** —
+- **Issue:** #134
 - **Tipo:** feat
 - **Área:** api e web, módulo `cadastros` (SPEC-003), que passa a ler também as instituições do módulo `instituicoes` (SPEC-004)
 - **Origem:** HU #47, segunda spec, como combinado na SPEC-003 ("Fora de escopo"); protótipo (#42), telas 4.1, 4.4 e 4.5 e o ajuste D5
