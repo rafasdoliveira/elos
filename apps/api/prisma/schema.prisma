@@ -129,6 +129,8 @@ enum SituacaoDaOferta {
   disponivel
   // Com uma proposta aguardando a resposta da instituição (SPEC-010)
   em_proposta
+  // Aceita pela instituição (SPEC-011)
+  conectada
   expirada
   cancelada
 }
