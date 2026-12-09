@@ -27,6 +27,7 @@ import { FORMATO_DE_UUID, inicioDoDia } from '../../compartilhado/formatos.js'
 import { FRENTE_DO_CONTRATO } from '../../compartilhado/frentes.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
+import { contar } from '../../compartilhado/metricas/metricas.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 
@@ -108,6 +109,7 @@ export class NecessidadesService {
       data: { instituicaoId: instituicao.id, ...this.campos(dados) },
       select: CAMPOS,
     })
+    contar('necessidades_criadas', { categoria: dados.categoria, frente: instituicao.frente })
     this.registrarAcao('necessidade.registrada', sessao)
     return paraOContrato(criada)
   }

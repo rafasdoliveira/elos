@@ -27,6 +27,7 @@ import {
 
 import { FORMATO_DE_UUID, inicioDoDia } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
+import { contar } from '../../compartilhado/metricas/metricas.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
@@ -79,6 +80,7 @@ export class OfertasService {
       },
       select: { id: true, modo: true },
     })
+    contar('ofertas_publicadas', { categoria: oferta.categoria })
     this.registro.registrar({
       acao: 'oferta.publicada',
       contaId: sessao.contaId,
@@ -127,6 +129,7 @@ export class OfertasService {
       where: { id, doador: { contaId: sessao.contaId } },
       select: {
         situacao: true,
+        categoria: true,
         propostas: {
           where: { situacao: 'aceita', retiradaEm: null },
           select: {
@@ -175,6 +178,7 @@ export class OfertasService {
       return true
     })
     if (!concluida) throw paraQuemUsa(new ConflictException(MENSAGEM_DE_OFERTA_SEM_RETIRADA))
+    contar('doacoes_concluidas', { categoria: oferta.categoria })
     this.registro.registrar({
       acao: 'oferta.retirada',
       contaId: sessao.contaId,
