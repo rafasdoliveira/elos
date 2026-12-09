@@ -327,3 +327,155 @@ describe('painel do doador', () => {
     expect(await screen.findByRole('heading', { name: 'Nova oferta' })).toBeInTheDocument()
   })
 })
+
+const OUTRO_ID = '0f1e2d3c-4b5a-4968-8776-655443322110'
+
+function ofertaListada(dados: Record<string, unknown> = {}) {
+  return {
+    id: ID,
+    produto: 'Pão francês',
+    categoria: 'alimentos',
+    validade: '2026-12-09',
+    itens: 1,
+    modo: 'moto',
+    situacao: 'disponivel',
+    ...dados,
+  }
+}
+
+function erroDaApi(status: number, mensagem: string) {
+  return { status, corpo: { status, mensagem, traceId: '4bf92f3577b34da6a3ce929d0e0e4736' } }
+}
+
+function abrirPainel(
+  ofertas: unknown[],
+  extras: Record<string, { status?: number; corpo?: unknown }[]> = {},
+) {
+  const adaptador = rotear({
+    'GET /auth/sessao': [DOADOR],
+    'GET /ofertas': [{ corpo: ofertas }],
+    ...extras,
+  })
+  renderizarRotas(rotas, '/doador')
+  return adaptador
+}
+
+async function abrirCancelamento() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar oferta' }))
+  return screen.findByRole('dialog', { name: 'Cancelar oferta' })
+}
+
+describe('minhas ofertas (SPEC-008)', () => {
+  it('CA-1 · lista as ofertas na ordem da api, com categoria, validade, itens, modo e situação', async () => {
+    // Arrange
+    const nova = ofertaListada({
+      id: OUTRO_ID,
+      produto: 'Pão de forma',
+      categoria: 'outros',
+      validade: '2026-12-10',
+      itens: 3,
+      modo: 'carro',
+    })
+
+    // Act
+    abrirPainel([nova, ofertaListada()])
+
+    // Assert
+    const secao = await screen.findByRole('region', { name: 'Minhas ofertas' })
+    const linhas = await within(secao).findAllByRole('listitem')
+    const primeira = within(linhas[0] as HTMLElement)
+    expect(primeira.getByText('Pão de forma')).toBeInTheDocument()
+    expect(primeira.getByText('Outros')).toBeInTheDocument()
+    expect(primeira.getByText('Validade 10/12/2026')).toBeInTheDocument()
+    expect(primeira.getByText('3 itens')).toBeInTheDocument()
+    expect(primeira.getByText('Entrega de carro')).toBeInTheDocument()
+    expect(within(linhas[1] as HTMLElement).getByText('Pão francês')).toBeInTheDocument()
+    expect(within(linhas[1] as HTMLElement).getByText('1 item')).toBeInTheDocument()
+  })
+
+  it('CA-2 · mostra "Aguardando conexão" para a oferta disponível', async () => {
+    // Act
+    abrirPainel([ofertaListada()])
+
+    // Assert
+    expect(await screen.findByText('Aguardando conexão')).toBeInTheDocument()
+  })
+
+  it('CA-3 · sem ofertas, mostra a mensagem e o "Nova oferta"', async () => {
+    // Act
+    abrirPainel([])
+
+    // Assert
+    expect(await screen.findByText('Você ainda não publicou ofertas.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Nova oferta' })).toBeInTheDocument()
+  })
+
+  it('CA-6 · cancela pelo diálogo, mostra "Oferta cancelada." e a lista atualizada', async () => {
+    // Arrange
+    const adaptador = abrirPainel([ofertaListada()], {
+      'GET /ofertas': [
+        { corpo: [ofertaListada()] },
+        { corpo: [ofertaListada({ situacao: 'cancelada' })] },
+      ],
+      [`POST /ofertas/${ID}/cancelamento`]: [{ status: 204 }],
+    })
+    const dialogo = await abrirCancelamento()
+
+    // Act
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar cancelamento' }))
+
+    // Assert
+    expect(await screen.findByText('Oferta cancelada.')).toBeInTheDocument()
+    expect(await screen.findByText('Cancelada')).toBeInTheDocument()
+    expect(chamadasA(adaptador, `POST /ofertas/${ID}/cancelamento`)).toBe(1)
+  })
+
+  it('CA-7 · "Voltar" fecha o diálogo sem cancelar', async () => {
+    // Arrange
+    const adaptador = abrirPainel([ofertaListada()])
+    const dialogo = await abrirCancelamento()
+
+    // Act
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Voltar' }))
+
+    // Assert
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(chamadasA(adaptador, `POST /ofertas/${ID}/cancelamento`)).toBe(0)
+  })
+
+  it('CA-8 · a oferta cancelada não tem "Cancelar oferta"', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'cancelada' })])
+
+    // Assert
+    expect(await screen.findByText('Cancelada')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
+  })
+
+  it('CA-8 · mostra a recusa da api quando a oferta já não pode ser cancelada', async () => {
+    // Arrange
+    abrirPainel([ofertaListada()], {
+      [`POST /ofertas/${ID}/cancelamento`]: [
+        erroDaApi(409, 'Só ofertas aguardando conexão podem ser canceladas.'),
+      ],
+    })
+    const dialogo = await abrirCancelamento()
+
+    // Act
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar cancelamento' }))
+
+    // Assert
+    expect(
+      await screen.findByText(/Só ofertas aguardando conexão podem ser canceladas\./),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-12 · a oferta expirada mostra "Expirada" e não tem "Cancelar oferta"', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'expirada' })])
+
+    // Assert
+    expect(await screen.findByText('Expirada')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
+  })
+})

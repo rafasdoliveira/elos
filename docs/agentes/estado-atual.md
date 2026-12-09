@@ -32,7 +32,8 @@ Regras deste arquivo:
 
 ## Conexão entre ofertas e necessidades
 
-- Publicar oferta pronto (SPEC-007, #139): o doador publica em `/doador/ofertas/nova`, e a oferta fica `disponivel`, ainda sem conexão. O modo da entrega (moto, carro ou só retirada) sai de `modoDaEntrega` em `@elos/contratos`, com os limites fixados na spec; a api recalcula ao gravar. O serviço de entregas (ADR-018) deve reaproveitar essa função, e a lista das ofertas do doador vem da HU #51.
+- Publicar oferta pronto (SPEC-007, #139): o doador publica em `/doador/ofertas/nova`, e a oferta fica `disponivel`, ainda sem conexão. O modo da entrega (moto, carro ou só retirada) sai de `modoDaEntrega` em `@elos/contratos`, com os limites fixados na spec; a api recalcula ao gravar. O serviço de entregas (ADR-018) deve reaproveitar essa função.
+- Minhas ofertas pronto (SPEC-008, #142): a lista no `/doador`, o cancelamento da oferta aguardando conexão e a expiração automática (`OfertasVencidas`, a cada minuto). As situações da conexão, o destino anônimo e a oferta dividida entram numa segunda spec da HU #51, com as conexões; a HU só fecha com ela.
 - Critério decidido: pontuação com equidade e aceite da instituição no prazo (ADR-019). A fórmula, os pesos iniciais e os prazos ficam na spec da conexão; a geocodificação dos endereços, na spec do cadastro.
 
 ## Entrega e anonimato

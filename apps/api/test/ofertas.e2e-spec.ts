@@ -8,6 +8,7 @@ import type { App } from 'supertest/types.js'
 
 import { AppModule } from '../src/app.module.js'
 import { PrismaService } from '../src/compartilhado/prisma/prisma.service.js'
+import { OfertasService } from '../src/modulos/ofertas/ofertas.service.js'
 
 // Precisa do PostgreSQL no ar (pnpm banco). Contas fictícias, apagadas antes e depois (SPEC-007)
 const DOMINIO = '@ofertas-e2e.elos.test'
@@ -25,6 +26,7 @@ let app: INestApplication<App>
 let prisma: PrismaService
 let senhaHash: string
 let cookieDoDoador: string
+let cookieDeOutroDoador: string
 
 function servidor() {
   return request(app.getHttpServer())
@@ -58,7 +60,11 @@ function oferta(dados: Record<string, unknown> = {}) {
   }
 }
 
-async function criarConta(nome: string, perfil: 'empresa' | 'instituicao' | 'admin') {
+async function criarConta(
+  nome: string,
+  perfil: 'empresa' | 'instituicao' | 'admin',
+  cnpj = '80000001000180',
+) {
   await prisma.conta.create({
     data: {
       email: `${nome}${DOMINIO}`,
@@ -72,7 +78,7 @@ async function criarConta(nome: string, perfil: 'empresa' | 'instituicao' | 'adm
         doador: {
           create: {
             // Fictício e fora da faixa dos outros e2e, para o índice único
-            cnpj: '80000001000180',
+            cnpj,
             razaoSocial: 'PADARIA EXEMPLO LTDA',
             responsavel: 'Maria Exemplo',
             endereco: 'RUA EXEMPLO, 100 · CENTRO · FORTALEZA/CE',
@@ -114,7 +120,9 @@ beforeAll(async () => {
   await criarConta('doador', 'empresa')
   await criarConta('instituicao', 'instituicao')
   await criarConta('admin', 'admin')
+  await criarConta('outro-doador', 'empresa', '80000002000160')
   cookieDoDoador = await sessaoDe('doador')
+  cookieDeOutroDoador = await sessaoDe('outro-doador')
 })
 
 afterAll(async () => {
@@ -261,5 +269,189 @@ describe('Publicar oferta (e2e)', () => {
     expect((resposta.body as { id: string }).id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
     )
+  })
+})
+
+type OfertaListada = { id: string; situacao: string; itens: number; validade: string }
+
+async function publicada(dados: Record<string, unknown> = {}, cookie = cookieDoDoador) {
+  const resposta = await publicar(oferta(dados), cookie)
+  return (resposta.body as { id: string }).id
+}
+
+function listar(cookie = cookieDoDoador) {
+  return servidor().get('/ofertas').set('Cookie', cookie)
+}
+
+function cancelar(id: string, cookie = cookieDoDoador) {
+  return servidor().post(`/ofertas/${id}/cancelamento`).set('Cookie', cookie)
+}
+
+describe('Minhas ofertas (e2e)', () => {
+  it('CA-1 · lista as ofertas do doador, a mais nova primeiro', async () => {
+    // Arrange
+    const antiga = await publicada({ produto: 'Bolo' })
+    const nova = await publicada({ produto: 'Pão de forma', itens: [item(), item(), item()] })
+
+    // Act
+    const resposta = await listar()
+
+    // Assert
+    const ofertas = resposta.body as OfertaListada[]
+    const ids = ofertas.map(({ id }) => id)
+    expect(resposta.status).toBe(200)
+    expect(ids.indexOf(nova)).toBeLessThan(ids.indexOf(antiga))
+    expect(ofertas.find(({ id }) => id === nova)).toMatchObject({ itens: 3, validade: dia(1) })
+  })
+
+  it('CA-4 · não traz as ofertas de outro doador', async () => {
+    // Arrange
+    const deOutro = await publicada({}, cookieDeOutroDoador)
+
+    // Act
+    const resposta = await listar()
+
+    // Assert
+    expect((resposta.body as OfertaListada[]).map(({ id }) => id)).not.toContain(deOutro)
+  })
+
+  it('CA-5 · traz só id, produto, categoria, validade, itens, modo e situação', async () => {
+    // Arrange
+    await publicada({ condicoes: 'Retirar até as 18h' })
+
+    // Act
+    const resposta = await listar()
+
+    // Assert
+    const [primeira] = resposta.body as object[]
+    expect(Object.keys(primeira ?? {}).sort()).toEqual(
+      ['categoria', 'id', 'itens', 'modo', 'produto', 'situacao', 'validade'].sort(),
+    )
+  })
+
+  it('CA-6 · cancela a oferta aguardando conexão, com a data do cancelamento', async () => {
+    // Arrange
+    const id = await publicada()
+
+    // Act
+    const resposta = await cancelar(id)
+
+    // Assert
+    const gravada = await prisma.oferta.findUnique({ where: { id } })
+    expect(resposta.status).toBe(204)
+    expect(gravada?.situacao).toBe('cancelada')
+    expect(gravada?.canceladaEm).toBeInstanceOf(Date)
+  })
+
+  it('CA-8 · recusa cancelar de novo com 409 e a mensagem', async () => {
+    // Arrange
+    const id = await publicada()
+    await cancelar(id)
+
+    // Act
+    const resposta = await cancelar(id)
+
+    // Assert
+    expect(resposta.status).toBe(409)
+    expect(resposta.body).toMatchObject({
+      mensagem: 'Só ofertas aguardando conexão podem ser canceladas.',
+    })
+  })
+
+  it('CA-9 · responde 404 para a oferta de outro doador, sem cancelá-la', async () => {
+    // Arrange
+    const deOutro = await publicada({}, cookieDeOutroDoador)
+
+    // Act
+    const resposta = await cancelar(deOutro)
+
+    // Assert
+    const gravada = await prisma.oferta.findUnique({ where: { id: deOutro } })
+    expect(resposta.status).toBe(404)
+    expect(resposta.body).toMatchObject({ mensagem: 'Oferta não encontrada.' })
+    expect(gravada?.situacao).toBe('disponivel')
+  })
+
+  it('CA-9 · responde 404 para um id que não existe', async () => {
+    // Act
+    const resposta = await cancelar('7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f')
+
+    // Assert
+    expect(resposta.status).toBe(404)
+  })
+
+  it('CA-11 · expira a oferta disponível com a validade vencida', async () => {
+    // Arrange
+    const id = await publicada()
+    await prisma.oferta.update({
+      where: { id },
+      data: { validade: new Date(`${dia(-1)}T00:00:00Z`) },
+    })
+
+    // Act
+    await app.get(OfertasService).expirarVencidas(new Date())
+
+    // Assert
+    const gravada = await prisma.oferta.findUnique({ where: { id } })
+    expect(gravada?.situacao).toBe('expirada')
+    expect(gravada?.expiradaEm).toBeInstanceOf(Date)
+  })
+
+  it('CA-11 · não expira a oferta com a validade de hoje', async () => {
+    // Arrange
+    const id = await publicada({ validade: dia(0) })
+
+    // Act
+    await app.get(OfertasService).expirarVencidas(new Date())
+
+    // Assert
+    const gravada = await prisma.oferta.findUnique({ where: { id } })
+    expect(gravada?.situacao).toBe('disponivel')
+  })
+
+  it('CA-13 · a oferta cancelada continua cancelada depois da validade', async () => {
+    // Arrange
+    const id = await publicada()
+    await cancelar(id)
+    await prisma.oferta.update({
+      where: { id },
+      data: { validade: new Date(`${dia(-1)}T00:00:00Z`) },
+    })
+
+    // Act
+    await app.get(OfertasService).expirarVencidas(new Date())
+
+    // Assert
+    const gravada = await prisma.oferta.findUnique({ where: { id } })
+    expect(gravada?.situacao).toBe('cancelada')
+  })
+
+  it('CA-14 · recusa a lista e o cancelamento para instituição e admin com 403', async () => {
+    // Arrange
+    const id = await publicada()
+    const instituicao = await sessaoDe('instituicao')
+    const admin = await sessaoDe('admin')
+
+    // Act
+    const respostas = await Promise.all([
+      listar(instituicao),
+      cancelar(id, instituicao),
+      listar(admin),
+      cancelar(id, admin),
+    ])
+
+    // Assert
+    expect(respostas.map(({ status }) => status)).toEqual([403, 403, 403, 403])
+  })
+
+  it('CA-14 · recusa a lista e o cancelamento sem sessão com 401', async () => {
+    // Act
+    const respostas = await Promise.all([
+      servidor().get('/ofertas'),
+      servidor().post('/ofertas/7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f/cancelamento'),
+    ])
+
+    // Assert
+    expect(respostas.map(({ status }) => status)).toEqual([401, 401])
   })
 })

@@ -67,7 +67,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003) |
-| `src/modulos/ofertas/`               | `POST /ofertas`, só do doador: grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007) |
+| `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas` e `POST /ofertas/:id/cancelamento`, e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
 | `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
@@ -89,7 +89,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
 | `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha, o `/` e o painel provisório da instituição; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros` e `ofertas`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
 | `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003) |
-| `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta", e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007) |
+| `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de categoria, modo e situação |
 | `src/modulos/doadores/`         | Cadastro do doador (`/cadastro`, telas 1.2 a 1.4): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
 | `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `dialog`, `form`, `input`, `label`, `native-select`, `textarea`), gerados pelo CLI |
@@ -110,5 +110,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
 | `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
 | `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003) |
-| `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007) |
+| `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |

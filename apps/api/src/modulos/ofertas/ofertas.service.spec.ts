@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common'
 import type { NovaOferta } from '@elos/contratos'
@@ -43,9 +45,12 @@ function montar() {
         .mockImplementation(({ data }: { data: { modo: string } }) =>
           Promise.resolve({ id: ID_DA_OFERTA, modo: data.modo }),
         ),
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   }
-  const registro = { registrar: vi.fn() }
+  const registro = { registrar: vi.fn(), registrarSemConta: vi.fn() }
   const service = new OfertasService(
     prisma as unknown as PrismaService,
     registro as unknown as RegistroDeAcoes,
@@ -174,5 +179,181 @@ describe('OfertasService.publicar', () => {
 
     // Assert
     expect(resposta).toEqual({ id: ID_DA_OFERTA, modo: 'moto' })
+  })
+})
+
+describe('OfertasService.listar', () => {
+  it('CA-1 · busca só as ofertas do doador da sessão, as mais novas primeiro', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.listar(DOADOR)
+
+    // Assert
+    expect(prisma.oferta.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { doador: { contaId: DOADOR.contaId } },
+        orderBy: { criadaEm: 'desc' },
+      }),
+    )
+  })
+
+  it('CA-5 · devolve a validade como data e o número de itens, sem as condições', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.oferta.findMany.mockResolvedValue([
+      {
+        id: ID_DA_OFERTA,
+        produto: 'Pão francês',
+        categoria: 'alimentos',
+        validade: new Date('2026-12-09T00:00:00Z'),
+        modo: 'moto',
+        situacao: 'disponivel',
+        _count: { itens: 3 },
+      },
+    ])
+
+    // Act
+    const ofertas = await service.listar(DOADOR)
+
+    // Assert
+    expect(ofertas).toEqual([
+      {
+        id: ID_DA_OFERTA,
+        produto: 'Pão francês',
+        categoria: 'alimentos',
+        validade: '2026-12-09',
+        itens: 3,
+        modo: 'moto',
+        situacao: 'disponivel',
+      },
+    ])
+  })
+})
+
+describe('OfertasService.cancelar', () => {
+  it('CA-6 · cancela só se a oferta é do doador e está disponível, com a data', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.cancelar(ID_DA_OFERTA, DOADOR)
+
+    // Assert
+    expect(prisma.oferta.updateMany).toHaveBeenCalledWith({
+      where: { id: ID_DA_OFERTA, doador: { contaId: DOADOR.contaId }, situacao: 'disponivel' },
+      data: { situacao: 'cancelada', canceladaEm: expect.any(Date) as Date },
+    })
+  })
+
+  it('CA-8 · responde 409 quando a oferta do doador não está mais disponível', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.oferta.updateMany.mockResolvedValue({ count: 0 })
+    prisma.oferta.findFirst.mockResolvedValue({ id: ID_DA_OFERTA })
+
+    // Act
+    const cancelamento = service.cancelar(ID_DA_OFERTA, DOADOR)
+
+    // Assert
+    await expect(cancelamento).rejects.toThrow(
+      new ConflictException('Só ofertas aguardando conexão podem ser canceladas.'),
+    )
+  })
+
+  it('CA-9 · responde 404 quando a oferta não é do doador', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.oferta.updateMany.mockResolvedValue({ count: 0 })
+
+    // Act
+    const cancelamento = service.cancelar(ID_DA_OFERTA, DOADOR)
+
+    // Assert
+    await expect(cancelamento).rejects.toThrow(new NotFoundException('Oferta não encontrada.'))
+  })
+
+  it('CA-9 · responde 404 com um id fora do formato, sem consultar o banco', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    const cancelamento = service.cancelar('nao-e-um-id', DOADOR)
+
+    // Assert
+    await expect(cancelamento).rejects.toThrow(NotFoundException)
+    expect(prisma.oferta.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('CA-10 · registra oferta.cancelada só com o id e o perfil da conta', async () => {
+    // Arrange
+    const { service, registro } = montar()
+
+    // Act
+    await service.cancelar(ID_DA_OFERTA, DOADOR)
+
+    // Assert
+    expect(registro.registrar).toHaveBeenCalledWith({
+      acao: 'oferta.cancelada',
+      contaId: DOADOR.contaId,
+      perfil: 'empresa',
+    })
+  })
+})
+
+describe('OfertasService.expirarVencidas', () => {
+  it('CA-11 · expira as disponíveis com a validade antes de hoje em Fortaleza', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    const agora = new Date('2026-12-11T03:30:00Z') // 11/12, 00:30 em Fortaleza
+
+    // Act
+    await service.expirarVencidas(agora)
+
+    // Assert
+    expect(prisma.oferta.updateMany).toHaveBeenCalledWith({
+      where: { situacao: 'disponivel', validade: { lt: new Date('2026-12-11T00:00:00Z') } },
+      data: { situacao: 'expirada', expiradaEm: agora },
+    })
+  })
+
+  it('CA-11 · às 23:59 de Fortaleza, ainda não expira a validade do dia', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    const agora = new Date('2026-12-11T02:59:00Z') // 10/12, 23:59 em Fortaleza
+
+    // Act
+    await service.expirarVencidas(agora)
+
+    // Assert
+    expect(prisma.oferta.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { situacao: 'disponivel', validade: { lt: new Date('2026-12-10T00:00:00Z') } },
+      }),
+    )
+  })
+
+  it('CA-11 · registra oferta.expirada, sem conta, quando alguma oferta expira', async () => {
+    // Arrange
+    const { service, registro } = montar()
+
+    // Act
+    await service.expirarVencidas(new Date('2026-12-11T03:30:00Z'))
+
+    // Assert
+    expect(registro.registrarSemConta).toHaveBeenCalledWith('oferta.expirada')
+  })
+
+  it('CA-11 · não registra nada quando nenhuma oferta expira', async () => {
+    // Arrange
+    const { service, prisma, registro } = montar()
+    prisma.oferta.updateMany.mockResolvedValue({ count: 0 })
+
+    // Act
+    await service.expirarVencidas(new Date('2026-12-11T03:30:00Z'))
+
+    // Assert
+    expect(registro.registrarSemConta).not.toHaveBeenCalled()
   })
 })

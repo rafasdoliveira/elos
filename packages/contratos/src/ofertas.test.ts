@@ -4,6 +4,7 @@ import {
   hojeEmFortaleza,
   modoDaEntrega,
   novaOferta,
+  ofertasDoDoador,
   respostaDaOferta,
   validadeJaPassou,
   type ItemDaOferta,
@@ -273,5 +274,51 @@ describe('respostaDaOferta', () => {
 
     // Assert
     expect(resultado.data).toEqual({ id: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f', modo: 'moto' })
+  })
+})
+
+describe('ofertasDoDoador', () => {
+  const OFERTA_DO_DOADOR = {
+    id: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
+    produto: 'Pão francês',
+    categoria: 'alimentos',
+    validade: '2026-12-09',
+    itens: 1,
+    modo: 'moto',
+    situacao: 'disponivel',
+  }
+
+  it('CA-5 · aceita a oferta com id, produto, categoria, validade, itens, modo e situação', () => {
+    // Act
+    const resultado = ofertasDoDoador.safeParse([OFERTA_DO_DOADOR])
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it('CA-5 · descarta dados do doador e as condições', () => {
+    // Act
+    const resultado = ofertasDoDoador.safeParse([
+      { ...OFERTA_DO_DOADOR, condicoes: 'Retirar até as 18h', razaoSocial: 'PADARIA EXEMPLO LTDA' },
+    ])
+
+    // Assert
+    expect(resultado.data).toEqual([OFERTA_DO_DOADOR])
+  })
+
+  it('CA-6 · aceita a situação cancelada', () => {
+    // Act
+    const resultado = ofertasDoDoador.safeParse([{ ...OFERTA_DO_DOADOR, situacao: 'cancelada' }])
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it('CA-11 · aceita a situação expirada', () => {
+    // Act
+    const resultado = ofertasDoDoador.safeParse([{ ...OFERTA_DO_DOADOR, situacao: 'expirada' }])
+
+    // Assert
+    expect(resultado.success).toBe(true)
   })
 })

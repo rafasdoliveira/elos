@@ -126,23 +126,29 @@ enum ModoDaOferta {
 
 enum SituacaoDaOferta {
   disponivel
+  expirada
+  cancelada
 }
 
 // Oferta do doador (SPEC-007): o id é opaco, porque é o que a instituição verá na proposta (ADR-008)
 model Oferta {
-  id        String            @id @default(uuid()) @db.Uuid
-  doadorId  String            @db.Uuid
-  doador    Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
-  produto   String
-  categoria CategoriaDaOferta
-  validade  DateTime          @db.Date
-  condicoes String?
-  modo      ModoDaOferta
-  situacao  SituacaoDaOferta  @default(disponivel)
-  criadaEm  DateTime          @default(now())
-  itens     ItemDaOferta[]
+  id          String            @id @default(uuid()) @db.Uuid
+  doadorId    String            @db.Uuid
+  doador      Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
+  produto     String
+  categoria   CategoriaDaOferta
+  validade    DateTime          @db.Date
+  condicoes   String?
+  modo        ModoDaOferta
+  situacao    SituacaoDaOferta  @default(disponivel)
+  // Quando saiu de disponível (SPEC-008)
+  canceladaEm DateTime?
+  expiradaEm  DateTime?
+  criadaEm    DateTime          @default(now())
+  itens       ItemDaOferta[]
 
   @@index([doadorId])
+  @@index([situacao, validade])
 }
 
 // Peso em kg e medidas em cm, da unidade como vai embalada (ADR-018)
