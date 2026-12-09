@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #62
-- **Issue:** —
+- **Issue:** #145
 - **Tipo:** feat
 - **Área:** api e web, módulo `admins` (novo), com o e-mail de `compartilhado/email/` e a sessão da SPEC-002
 - **Origem:** HU #62 e ADR-012; o menu "Contas" saiu do protótipo até esta HU (ajuste D7)
