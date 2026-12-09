@@ -51,6 +51,7 @@ Regras deste arquivo:
 
 - CNPJ ativo na BrasilAPI e aprovação do admin (ADR-021); a lista de naturezas jurídicas aceitas para instituições fica na spec do cadastro.
 - Fila e decisão do admin para doadores (SPEC-003, #124) e instituições (SPEC-005, #134): só entra na fila quem confirmou o e-mail, e a decisão grava quem decidiu e quando na `Conta`. A regra de um cadastro por CNPJ, de doador ou de instituição, é conferida pela api, porque o índice único vale só dentro de cada tabela: dois envios simultâneos do mesmo CNPJ, um de cada tipo, ainda podem gravar os dois cadastros (SPEC-004). O responsável técnico da saúde é conferido pelo admin, sem base externa.
+- Administradores (SPEC-009, #145): o primeiro admin continua saindo do `admin:criar`; os outros entram por convite em `/admin/administradores`, com link de 72 horas, e definem a senha em `/convite`. A desativação marca a conta como `desativada`, que não entra mais, e revoga a renovação; o acesso já emitido vale até vencer (até 15 minutos). O admin convidado não aceita termos de uso (`compartilhado/termos.ts`).
 
 ## Revisão do protótipo (#42)
 

@@ -1,6 +1,6 @@
 # SPEC-006 · Registrar e acompanhar necessidades
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08

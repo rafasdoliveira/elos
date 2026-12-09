@@ -1,6 +1,6 @@
 # SPEC-009 · Convidar e desativar administradores
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
@@ -92,3 +92,39 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `145-convidar-e-desativar-administradores`. Arquivos de teste: contrato em `packages/contratos/src/admins.test.ts`; service em `apps/api/src/modulos/admins/admins.service.spec.ts`; banco real em `apps/api/test/admins.e2e-spec.ts`; web em `apps/web/src/modulos/admins/admins.test.tsx` e `apps/web/src/modulos/auth/PaginaEntrar.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | web (o botão da fila leva à tela) | ✅ |
+| CA-2 | contrato; e2e (201, e-mail e 72 horas); web | ✅ |
+| CA-3 | service; e2e (conta de doador, de instituição e de admin, e a conta criada depois do convite); web | ✅ |
+| CA-4 | e2e (o link anterior deixa de valer, o novo vale e dois convites simultâneos deixam um só) | ✅ |
+| CA-5 | contrato; e2e; web | ✅ |
+| CA-6 | contrato; e2e (conta admin aprovada, e-mail confirmado, argon2id, convite usado); web | ✅ |
+| CA-7 | e2e (vencido, usado e token desconhecido; o substituído está no CA-4); web | ✅ |
+| CA-8 | contrato; e2e; web (senha curta e confirmação diferente) | ✅ |
+| CA-9 | e2e (a sexta tentativa da hora); web | ✅ |
+| CA-10 | contrato; e2e (ativos, desativado, convite pendente e o já aceito); web | ✅ |
+| CA-11 | service; e2e (quem, quando, renovações e convites dele revogados; o desativado não age com o acesso que ainda tem; desativações simultâneas); web | ✅ |
+| CA-12 | e2e (403 sem cookies); web | ✅ |
+| CA-13 | e2e (a renovação responde 401); no web, o envio a `/entrar` é o da SPEC-002 | ✅ |
+| CA-14 | e2e (409); web (sem o botão) | ✅ |
+| CA-15 | e2e (já desativado, doador, inexistente e fora do formato) | ✅ |
+| CA-16 | e2e (doador e instituição nas três rotas, e sem sessão) | ✅ |
+| CA-17 | service (`admin.convidado`, `admin.convite-aceito` e `admin.desativado`, sem e-mail, senha nem token) | ✅ |
+| CA-18 | verificação manual a 360 px | 👁 |
+
+Notas:
+
+- **CA-18 (manual):** a tela usa a `Moldura`, de uma coluna, como a "Definir nova senha" da SPEC-002. Falta conferir num navegador a 360 px.
+- **Convite vencido na lista:** só aparecem os convites pendentes dentro do prazo; o vencido some da lista, e o admin manda outro.
+- **E-mail com conta depois do convite:** se a pessoa se cadastrou com o mesmo e-mail depois do convite, o aceite responde 409 com "Este e-mail já tem conta no Elos.", sem criar a segunda conta.
+- **Código compartilhado:** a geração e o hash do token saíram do `AuthService` para `compartilhado/sessao/tokens.ts`, e a versão dos termos do admin para `compartilhado/termos.ts`, porque o convite usa os dois.
+- **Admin desativado com o acesso ainda válido:** o acesso já emitido vale até 15 minutos (CA-13). Nesse intervalo, o convite e a desativação conferem no banco se quem pede ainda está ativo e respondem 403 com "Esta conta foi desativada.". Os convites pendentes de quem foi desativado deixam de valer.
+- **Corridas:** uma desativação por vez (trava da transação no PostgreSQL), para que dois admins não se desativem ao mesmo tempo e deixem o Elos sem admin ativo; o mesmo vale para dois convites ao mesmo e-mail.
+- **Convite de quem ganhou conta depois:** continua na lista como "Convite pendente" até vencer; o aceite responde 409.
+- **SPEC-006:** neste PR, a situação dela passou a "implementada", que tinha ficado em "aprovada" depois da #137.

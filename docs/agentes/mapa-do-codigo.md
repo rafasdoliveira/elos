@@ -65,8 +65,10 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/frentes.ts`       | Frente de atuação no contrato e no banco, que não aceita hífen (SPEC-004 e SPEC-005) |
 | `src/compartilhado/limites/`         | `LimiteDeCadastros`: 5 cadastros por hora e por IP, somando os de doador e os de instituição (SPEC-004, CA-26) |
 | `src/compartilhado/email/`           | `EnvioDeEmail`; `EmailPeloResend` (com `RESEND_CHAVE`, e a lista `EMAIL_DESTINOS_PERMITIDOS` em homologação), `EmailNoLog` (sem a chave) e `EmailFalso` (testes), escolhidos no `email.module.ts` (ADR-015) |
-| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012) |
+| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012); `tokens.ts` gera o token dos links e da renovação e o hash que vai ao banco |
+| `src/compartilhado/termos.ts`        | Versão dos termos do admin (`TERMOS_DO_ADMIN`), usada pelo `admin:criar` e pelo convite (SPEC-009) |
 | `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
+| `src/modulos/admins/`                | Só do admin: `GET /admins`, `POST /admins/convites` e `POST /admins/:id/desativacao`; e o público `POST /auth/aceitar-convite`, com limite por IP (SPEC-009) |
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj` (com `?para=instituicao`, confere a natureza jurídica; SPEC-004), `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/instituicoes/`          | `POST /instituicoes`, com a frente e o responsável técnico da saúde, e a nova tentativa das consultas pendentes (SPEC-004) |
@@ -75,7 +77,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
 | `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
 | `test/`                              | Testes e2e com o banco real, um arquivo de cada vez (`fileParallelism: false` em `vitest.config.e2e.ts`), porque a rodada da conexão olha o banco inteiro |
@@ -94,8 +96,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
 | `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
 | `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
-| `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha e o `/`; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades` e `conexoes`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
+| `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha e o `/`; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades`, `conexoes` e `admins`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
 | `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003); o tipo, a frente e o responsável técnico das instituições (SPEC-005) |
+| `src/modulos/admins/`           | "Administradores" em `/admin/administradores`, com o convite, a lista e a desativação, e "Definir senha" do convite em `/convite` (SPEC-009) |
 | `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de modo e situação |
 | `src/modulos/necessidades/`     | Tela "Necessidades" em `/instituicao/necessidades`, com as abas e o encerramento, e "Nova necessidade" e a edição, com as categorias da frente (SPEC-006) |
 | `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) |
