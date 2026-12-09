@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #52
-- **Issue:** —
+- **Issue:** #152
 - **Tipo:** feat
 - **Área:** api e web, módulo `conexoes` (o mesmo da SPEC-010); painel da instituição; lista do doador (SPEC-008)
 - **Origem:** HU #52, segunda de duas specs (decidido em 2026-12-09 com @daniazevedo7); protótipo (#42), telas 2.3, 2.7, 5.3 e 5.9
