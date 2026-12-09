@@ -497,3 +497,81 @@ describe('minhas ofertas (SPEC-008)', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
   })
 })
+
+describe('Confirmar retirada (SPEC-012)', () => {
+  const RETIRADA = `POST /ofertas/${ID}/retirada`
+
+  function digitar(codigo: string) {
+    fireEvent.change(screen.getByLabelText('Código de retirada'), { target: { value: codigo } })
+  }
+
+  it('CA-5 · a oferta conectada tem o botão "Confirmar retirada"', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'conectada' })])
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Confirmar retirada' })).toBeInTheDocument()
+  })
+
+  it('CA-6 · o código certo, em minúsculas, mostra o aviso e a doação concluída', async () => {
+    // Arrange
+    const adaptador = abrirPainel([ofertaListada({ situacao: 'conectada' })], {
+      'GET /ofertas': [
+        { corpo: [ofertaListada({ situacao: 'conectada' })] },
+        { corpo: [ofertaListada({ situacao: 'concluida' })] },
+      ],
+      [RETIRADA]: [{ status: 204 }],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar retirada' }))
+    digitar(' k7m2qx ')
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    // Assert
+    expect(
+      await screen.findByText('Retirada confirmada. Obrigado pela doação!'),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Doação concluída')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar retirada' })).not.toBeInTheDocument()
+    const chamada = adaptador.mock.calls.find(([config]) => config.method === 'post')
+    expect(JSON.parse(String(chamada?.[0].data))).toEqual({ codigo: 'K7M2QX' })
+  })
+
+  it('CA-7 · o código errado mostra a mensagem da api no campo', async () => {
+    // Arrange
+    abrirPainel([ofertaListada({ situacao: 'conectada' })], {
+      [RETIRADA]: [erroDaApi(422, 'Código não confere. Confira com quem veio buscar.')],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar retirada' }))
+    digitar('AAAAAA')
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    // Assert
+    expect(
+      await screen.findByText('Código não confere. Confira com quem veio buscar.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Código de retirada')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it.each([[''], ['K7M2Q']])(
+    'CA-8 · com "%s", pede o código de 6 caracteres e nada é enviado',
+    async (codigo) => {
+      // Arrange
+      const adaptador = abrirPainel([ofertaListada({ situacao: 'conectada' })], {
+        [RETIRADA]: [{ status: 204 }],
+      })
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirmar retirada' }))
+      digitar(codigo)
+
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+      // Assert
+      expect(await screen.findByText('Informe o código de 6 caracteres.')).toBeInTheDocument()
+      expect(chamadasA(adaptador, RETIRADA)).toBe(0)
+    },
+  )
+})

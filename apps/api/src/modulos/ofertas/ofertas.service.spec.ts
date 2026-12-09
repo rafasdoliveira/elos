@@ -357,3 +357,61 @@ describe('OfertasService.expirarVencidas', () => {
     expect(registro.registrarSemConta).not.toHaveBeenCalled()
   })
 })
+
+describe('OfertasService.confirmarRetirada (SPEC-012)', () => {
+  function comRetirada(codigo = 'K7M2QX') {
+    const tx = {
+      oferta: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      proposta: { update: vi.fn().mockResolvedValue({}) },
+    }
+    const prisma = {
+      oferta: {
+        findFirst: vi.fn().mockResolvedValue({
+          situacao: 'conectada',
+          propostas: [
+            { id: 'p1', codigoDeRetirada: codigo, errosDeRetirada: 0, errosDeRetiradaDesde: null },
+          ],
+        }),
+      },
+      proposta: { update: vi.fn().mockResolvedValue({}) },
+      $transaction: vi.fn((gravar: (cliente: typeof tx) => Promise<boolean>) => gravar(tx)),
+    }
+    const registro = { registrar: vi.fn(), registrarSemConta: vi.fn() }
+    const service = new OfertasService(
+      prisma as unknown as PrismaService,
+      registro as unknown as RegistroDeAcoes,
+    )
+    return { service, registro }
+  }
+
+  it('CA-15 · a retirada registra oferta.retirada só com a conta e o perfil, sem o código', async () => {
+    // Arrange
+    const { service, registro } = comRetirada()
+
+    // Act
+    await service.confirmarRetirada(ID_DA_OFERTA, 'K7M2QX', DOADOR)
+
+    // Assert
+    expect(registro.registrar).toHaveBeenCalledWith({
+      acao: 'oferta.retirada',
+      contaId: DOADOR.contaId,
+      perfil: 'empresa',
+    })
+  })
+
+  it('CA-15 · o código errado registra oferta.retirada-recusada, sem o código', async () => {
+    // Arrange
+    const { service, registro } = comRetirada()
+
+    // Act
+    const tentativa = service.confirmarRetirada(ID_DA_OFERTA, 'AAAAAA', DOADOR)
+
+    // Assert
+    await expect(tentativa).rejects.toThrow('Código não confere.')
+    expect(registro.registrar).toHaveBeenCalledWith({
+      acao: 'oferta.retirada-recusada',
+      contaId: DOADOR.contaId,
+      perfil: 'empresa',
+    })
+  })
+})

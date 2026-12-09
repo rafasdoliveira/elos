@@ -16,6 +16,8 @@ export const propostaNaLista = z.object({
   categoria: categoriaDaNecessidade,
   situacao: situacaoDaProposta,
   prazo: z.iso.datetime(),
+  // Só depois da retirada confirmada pelo doador (SPEC-012, CA-10 e CA-11)
+  retiradaEm: z.iso.datetime().optional(),
 })
 
 export const propostasDaInstituicao = z.array(propostaNaLista)
@@ -38,6 +40,9 @@ export const propostaDaInstituicao = propostaNaLista.extend({
   }),
   pontuacao: z.number().int(),
   componentes: z.array(componenteDaPontuacao),
+  // Só na aceita e ainda não retirada: o endereço do doador, sem mais nada dele (ADR-018, SPEC-012)
+  enderecoDeRetirada: z.string().optional(),
+  codigoDeRetirada: z.string().optional(),
 })
 
 export function mensagemDoAceite(falta: number): string {

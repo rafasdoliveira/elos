@@ -1,12 +1,12 @@
 # SPEC-012 · Retirar a doação pelo código
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #58
-- **Issue:** —
+- **Issue:** #160
 - **Tipo:** feat
 - **Área:** api e web, módulos `conexoes` (detalhe da proposta, SPEC-011) e `ofertas` (lista do doador, SPEC-008)
 - **Origem:** HU #58 e a parte da HU #57 que mostra o endereço e o código; protótipo (#42), telas 3.3 e 5.8
@@ -93,3 +93,28 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `160-retirar-a-doacao-pelo-codigo`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/web/src/modulos/conexoes/conexoes.test.tsx` | ✅ |
+| CA-2 | `apps/api/test/propostas.e2e-spec.ts` (endereço, código e nada mais do doador) | ✅ |
+| CA-3 | e2e (proposta pendente) | ✅ |
+| CA-4 | e2e (alfabeto e tamanho); `sortearCodigo` usa `crypto.randomInt` | ✅ |
+| CA-5 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-6 | `packages/contratos/src/ofertas.test.ts`; e2e; web (corpo enviado, aviso e situação) | ✅ |
+| CA-7 | e2e; web (mensagem no campo) | ✅ |
+| CA-8 | contratos; e2e; web (nada enviado) | ✅ |
+| CA-9 | e2e (sexta tentativa, mesmo certa, responde 429) | ✅ |
+| CA-10 | e2e; web | ✅ |
+| CA-11 | e2e (lista com `retiradaEm`); web | ✅ |
+| CA-12 | e2e | ✅ |
+| CA-13 | e2e | ✅ |
+| CA-14 | e2e (instituição, admin e sem sessão) | ✅ |
+| CA-15 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` | ✅ |
+| CA-16 | 👁 uma coluna e `break-words` no endereço; conferir em 360 px na homologação | 👁 |
+
+Os erros de código ficam na própria proposta (`errosDeRetirada` e `errosDeRetiradaDesde`), numa janela de uma hora que começa no primeiro erro; assim o limite vale por oferta e sobrevive a reinício da api.

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import {
+  ALFABETO_DO_CODIGO,
   MENSAGEM_DE_PROPOSTA_NAO_ENCONTRADA,
   MENSAGEM_DE_PROPOSTA_RESPONDIDA,
   hojeEmFortaleza,
@@ -12,6 +13,8 @@ import {
   type PropostaDaInstituicao,
   type PropostaNaLista,
 } from '@elos/contratos'
+
+import { randomInt } from 'node:crypto'
 
 import { FORMATO_DE_UUID } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
@@ -21,6 +24,14 @@ import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { componentesExplicados, fraseDaProximidade } from './frases.js'
 import { diasAte } from './pontuacao.js'
+
+// 6 caracteres sorteados com gerador criptográfico: 31^6, cerca de 887 milhões (SPEC-012, CA-4)
+export function sortearCodigo(): string {
+  return Array.from(
+    { length: 6 },
+    () => ALFABETO_DO_CODIGO[randomInt(ALFABETO_DO_CODIGO.length)],
+  ).join('')
+}
 
 // A proposta mudou entre a leitura e a gravação (prazo, rodada ou outra aba)
 class JaRespondida extends Error {}
@@ -42,14 +53,16 @@ export class PropostasService {
         id: true,
         situacao: true,
         prazo: true,
+        retiradaEm: true,
         oferta: { select: { produto: true, categoria: true } },
       },
     })
-    return propostas.map(({ oferta, prazo, ...proposta }) => ({
+    return propostas.map(({ oferta, prazo, retiradaEm, ...proposta }) => ({
       ...proposta,
       produto: oferta.produto,
       categoria: oferta.categoria,
       prazo: prazo.toISOString(),
+      ...(retiradaEm && { retiradaEm: retiradaEm.toISOString() }),
     }))
   }
 
@@ -67,12 +80,16 @@ export class PropostasService {
         equidade: true,
         diasSemDoacao: true,
         aceitasEm30Dias: true,
+        codigoDeRetirada: true,
+        retiradaEm: true,
         oferta: {
           select: {
             produto: true,
             categoria: true,
             validade: true,
             _count: { select: { itens: true } },
+            // Só o endereço, e só entre o aceite e a retirada (ADR-018, SPEC-012 CA-2 e CA-3)
+            doador: { select: { endereco: true } },
           },
         },
         necessidade: {
@@ -117,7 +134,26 @@ export class PropostasService {
         diasSemDoacao: proposta.diasSemDoacao,
         aceitasEm30Dias: proposta.aceitasEm30Dias,
       }),
+      ...this.retirada(
+        proposta.situacao,
+        proposta.codigoDeRetirada,
+        proposta.retiradaEm,
+        oferta.doador.endereco,
+      ),
     }
+  }
+
+  // Aceita e não retirada: endereço e código; retirada: só a data (SPEC-012, CA-1 a CA-3 e CA-10)
+  private retirada(
+    situacao: string,
+    codigo: string | null,
+    retiradaEm: Date | null,
+    endereco: string,
+  ): Pick<PropostaDaInstituicao, 'enderecoDeRetirada' | 'codigoDeRetirada' | 'retiradaEm'> {
+    if (situacao !== 'aceita') return {}
+    if (retiradaEm) return { retiradaEm: retiradaEm.toISOString() }
+    if (!codigo) return {}
+    return { enderecoDeRetirada: endereco, codigoDeRetirada: codigo }
   }
 
   // A proposta, a necessidade e a oferta mudam juntas, e só se a proposta ainda aguarda resposta
@@ -150,7 +186,7 @@ export class PropostasService {
     await this.responder(async (tx) => {
       const { count } = await tx.proposta.updateMany({
         where: { id, situacao: 'pendente', prazo: { gt: agora } },
-        data: { situacao: 'aceita', respondidaEm: agora },
+        data: { situacao: 'aceita', respondidaEm: agora, codigoDeRetirada: sortearCodigo() },
       })
       if (count === 0) throw new JaRespondida()
       await tx.necessidade.updateMany({

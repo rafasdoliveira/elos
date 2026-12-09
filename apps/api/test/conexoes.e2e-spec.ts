@@ -339,6 +339,11 @@ describe('Propor (e2e)', () => {
     expect(Object.keys(proposta ?? {}).sort()).toEqual(
       [
         'aceitasEm30Dias',
+        // Retirada (SPEC-012): o código e os erros, sem dado das partes
+        'codigoDeRetirada',
+        'errosDeRetirada',
+        'errosDeRetiradaDesde',
+        'retiradaEm',
         'criadaEm',
         'diasSemDoacao',
         'equidade',
