@@ -16,3 +16,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-008](SPEC-008-acompanhar-minhas-ofertas.md) | Acompanhar e cancelar minhas ofertas | #51 | implementada | #142 |
 | [SPEC-009](SPEC-009-convidar-administradores.md) | Convidar e desativar administradores | #62 | aprovada | — |
 | [SPEC-010](SPEC-010-calcular-a-conexao-e-propor.md) | Calcular a conexão e propor a doação | #52 | aprovada | — |
+| [SPEC-011](SPEC-011-responder-a-proposta.md) | Ver, aceitar ou recusar a proposta de doação | #52 | rascunho | — |
