@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #58
-- **Issue:** —
+- **Issue:** #160
 - **Tipo:** feat
 - **Área:** api e web, módulos `conexoes` (detalhe da proposta, SPEC-011) e `ofertas` (lista do doador, SPEC-008)
 - **Origem:** HU #58 e a parte da HU #57 que mostra o endereço e o código; protótipo (#42), telas 3.3 e 5.8
