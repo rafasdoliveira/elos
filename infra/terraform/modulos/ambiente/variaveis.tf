@@ -54,3 +54,9 @@ variable "senha_do_postgres" {
   type        = string
   sensitive   = true
 }
+
+variable "rede_de_telemetria" {
+  description = "Rede do estado observabilidade em que a api acha o Alloy para mandar as métricas (ADR-024). Vazia, a api não manda nada"
+  type        = string
+  default     = "elos-telemetria"
+}

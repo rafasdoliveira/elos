@@ -1,0 +1,4 @@
+# Prometheus do Elos (ADR-024): só recebe por remote write, do Alloy. Sem scrape dos serviços: a
+# coleta é do Alloy. A retenção (30 dias, 10 GB) vem dos argumentos do container
+global:
+  evaluation_interval: 1m

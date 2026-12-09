@@ -1,0 +1,12 @@
+# Fonte Prometheus, pela rede Docker (ADR-024). O uid fixo é o que os painéis e os alertas usam.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    editable: false
+    jsonData:
+      timeInterval: 30s

@@ -43,6 +43,11 @@ resource "docker_image" "alloy" {
   keep_locally = true
 }
 
+resource "docker_image" "prometheus" {
+  name         = "prom/prometheus:v3.16.0"
+  keep_locally = true
+}
+
 resource "docker_image" "grafana" {
   name         = "grafana/grafana:13.3.2"
   keep_locally = true
@@ -59,6 +64,47 @@ resource "docker_volume" "alloy" {
 
 resource "docker_volume" "grafana" {
   name = "elos-grafana"
+}
+
+resource "docker_volume" "prometheus" {
+  name = "elos-prometheus"
+}
+
+# Só a api de cada ambiente e o Alloy, que recebe as métricas por OTLP (ADR-024). Interna e
+# separada da rede da observabilidade: a api não alcança o Loki, o Prometheus nem o Grafana
+resource "docker_network" "telemetria" {
+  name     = "elos-telemetria"
+  internal = true
+}
+
+# Recebe só do Alloy, por remote write; sem scrape dos serviços e sem porta publicada (ADR-024).
+# 30 dias, com no máximo 10 GB em disco
+resource "docker_container" "prometheus" {
+  name    = "elos-prometheus"
+  image   = docker_image.prometheus.image_id
+  restart = "unless-stopped"
+  command = [
+    "--config.file=/etc/prometheus/elos.yml",
+    "--storage.tsdb.path=/prometheus",
+    "--storage.tsdb.retention.time=30d",
+    "--storage.tsdb.retention.size=10GB",
+    "--web.enable-remote-write-receiver",
+  ]
+
+  upload {
+    file    = "/etc/prometheus/elos.yml"
+    content = file("${local.configuracao}/prometheus.yml")
+  }
+
+  volumes {
+    volume_name    = docker_volume.prometheus.name
+    container_path = "/prometheus"
+  }
+
+  networks_advanced {
+    name    = docker_network.observabilidade.name
+    aliases = ["prometheus"]
+  }
 }
 
 # Sem porta publicada: só o Alloy escreve e só o Grafana lê, pelo nome loki na rede interna
@@ -108,11 +154,34 @@ resource "docker_container" "alloy" {
     container_path = "/var/lib/alloy/data"
   }
 
+  # Métricas do servidor e dos containers (ADR-024), tudo só leitura. O socket do containerd é
+  # por onde o cAdvisor lista os containers do Docker; dá o mesmo poder que o do Docker
+  dynamic "volumes" {
+    for_each = {
+      "/proc"                           = "/host/proc"
+      "/sys"                            = "/host/sys"
+      "/"                               = "/host/root"
+      "/var/lib/docker"                 = "/var/lib/docker"
+      "/sys/fs/cgroup"                  = "/sys/fs/cgroup"
+      "/run/containerd/containerd.sock" = "/run/containerd/containerd.sock"
+    }
+    content {
+      host_path      = volumes.key
+      container_path = volumes.value
+      read_only      = true
+    }
+  }
+
   networks_advanced {
     name = docker_network.observabilidade.name
   }
 
-  depends_on = [docker_container.loki]
+  networks_advanced {
+    name    = docker_network.telemetria.name
+    aliases = ["alloy"]
+  }
+
+  depends_on = [docker_container.loki, docker_container.prometheus]
 }
 
 resource "docker_container" "grafana" {
@@ -179,5 +248,5 @@ resource "docker_container" "grafana" {
     retries  = 6
   }
 
-  depends_on = [docker_container.loki]
+  depends_on = [docker_container.loki, docker_container.prometheus]
 }

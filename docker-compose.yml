@@ -3,7 +3,7 @@
 # - Sem perfil: só o PostgreSQL, para o desenvolvimento e os testes e2e ("pnpm banco").
 # - Perfil "completo": web, api e banco a partir das imagens, em http://localhost:8080
 #   ("pnpm completo"). As imagens são as mesmas do servidor.
-# - Perfil "observabilidade": Loki, Alloy e Grafana (ADR-014), com os arquivos de
+# - Perfil "observabilidade": Loki, Alloy, Prometheus e Grafana (ADR-014, ADR-024), com os arquivos de
 #   infra/observabilidade, os mesmos do servidor. Grafana em http://localhost:3001
 #   ("pnpm observabilidade"); junto do "completo", mostra os logs dele.
 services:
@@ -44,6 +44,8 @@ services:
       # Origem aceita nas ações (ADR-012) e endereço dos links nos e-mails
       WEB_URL: http://localhost:8080
       JWT_SEGREDO: ${JWT_SEGREDO:-segredo-so-do-compose-local-nunca-em-servidor}
+      # Métricas para o Alloy do perfil "observabilidade" (ADR-024); sem ele no ar, o envio só falha
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
     depends_on:
       banco:
         condition: service_healthy
@@ -118,7 +120,30 @@ services:
       - ./infra/observabilidade/config.alloy:/etc/alloy/elos.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - dados-do-alloy:/var/lib/alloy/data
-    depends_on: [loki]
+      # Métricas da máquina e dos containers (ADR-024), só leitura
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      # O cAdvisor lista os containers do Docker pelo containerd (mesmo poder do socket do Docker)
+      - /var/run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+    depends_on: [loki, prometheus]
+    restart: unless-stopped
+
+  # Só recebe do Alloy por remote write; sem porta publicada (ADR-024)
+  prometheus:
+    profiles: [observabilidade]
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/elos.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=10GB
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./infra/observabilidade/prometheus.yml:/etc/prometheus/elos.yml:ro
+      - dados-do-prometheus:/prometheus
     restart: unless-stopped
 
   grafana:
@@ -142,7 +167,7 @@ services:
     # Só em localhost (ADR-014)
     ports:
       - '127.0.0.1:3001:3000'
-    depends_on: [loki]
+    depends_on: [loki, prometheus]
     restart: unless-stopped
 
 volumes:
@@ -150,3 +175,4 @@ volumes:
   dados-do-loki:
   dados-do-alloy:
   dados-do-grafana:
+  dados-do-prometheus:
