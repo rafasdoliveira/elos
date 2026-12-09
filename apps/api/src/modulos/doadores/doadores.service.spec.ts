@@ -38,6 +38,7 @@ function montar(consulta: ResultadoDaConsulta = ATIVO) {
       findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn(),
     },
+    instituicao: { findUnique: vi.fn().mockResolvedValue(null) },
     conta: {
       findUnique: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'conta-1' }),
@@ -62,6 +63,52 @@ function montar(consulta: ResultadoDaConsulta = ATIVO) {
 }
 
 describe('DoadoresService.consultarCnpj', () => {
+  it('CA-9 (SPEC-004) · devolve já cadastrado para o CNPJ de uma instituição', async () => {
+    // Arrange
+    const { service, prisma, consultaDeCnpj } = montar()
+    prisma.instituicao.findUnique.mockResolvedValue({ id: 'instituicao-1' })
+
+    // Act
+    const resultado = await service.consultarCnpj('11222333000181')
+
+    // Assert
+    expect(resultado).toEqual({ resultado: 'ja-cadastrado' })
+    expect(consultaDeCnpj.consultar).not.toHaveBeenCalled()
+  })
+
+  it('CA-3 (SPEC-004) · para instituição, recusa a natureza jurídica fora da tabela', async () => {
+    // Arrange
+    const { service } = montar()
+
+    // Act
+    const resultado = await service.consultarCnpj('11222333000181', 'instituicao')
+
+    // Assert
+    expect(resultado).toEqual({ resultado: 'natureza-recusada' })
+  })
+
+  it('CA-4 (SPEC-004) · para instituição, aceita a natureza jurídica da tabela', async () => {
+    // Arrange
+    const { service } = montar({ ...ATIVO, codigoNaturezaJuridica: '3999' })
+
+    // Act
+    const resultado = await service.consultarCnpj('11222333000181', 'instituicao')
+
+    // Assert
+    expect(resultado).toMatchObject({ resultado: 'ativo' })
+  })
+
+  it('para doador, não confere a natureza jurídica, que só vale para instituição', async () => {
+    // Arrange
+    const { service } = montar({ ...ATIVO, codigoNaturezaJuridica: '3999' })
+
+    // Act
+    const resultado = await service.consultarCnpj('11222333000181')
+
+    // Assert
+    expect(resultado).toMatchObject({ resultado: 'ativo' })
+  })
+
   it('CA-1 · devolve razão social e endereço do CNPJ ativo', async () => {
     // Arrange
     const { service } = montar()
@@ -125,6 +172,19 @@ describe('DoadoresService.consultarCnpj', () => {
 })
 
 describe('DoadoresService.cadastrar', () => {
+  it('CA-9 (SPEC-004) · responde 409 ao CNPJ cadastrado como instituição', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.instituicao.findUnique.mockResolvedValue({ id: 'instituicao-1' })
+
+    // Act
+    const cadastro = service.cadastrar(CADASTRO)
+
+    // Assert
+    await expect(cadastro).rejects.toThrow(ConflictException)
+    expect(prisma.conta.create).not.toHaveBeenCalled()
+  })
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(AGORA)

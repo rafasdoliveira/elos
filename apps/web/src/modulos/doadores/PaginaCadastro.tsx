@@ -1,13 +1,17 @@
 import {
+  MENSAGEM_DE_NATUREZA_RECUSADA,
   cadastroDeDoador,
   cnpj,
+  frenteDeAtuacao,
   type CadastroDeDoador,
+  type CadastroDeInstituicao,
+  type FrenteDeAtuacao,
   type RespostaDaConsultaDoCnpj,
 } from '@elos/contratos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Search } from 'lucide-react'
 import { useId } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type Control } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
 
@@ -16,15 +20,33 @@ import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { Alerta, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { useCadastrarInstituicao } from '@/modulos/instituicoes'
 
+import type { TipoDeCadastro } from './api'
 import { useCadastrarDoador, useConsultarCnpj } from './consultas'
 import type { EstadoDoCadastro } from './PaginaCadastroEmAnalise'
 
-const LEGENDA_DO_ENDERECO =
-  'Usado para calcular a distância. Só a instituição que combinar uma retirada vê este endereço, até a retirada terminar.'
+const LEGENDAS_DO_ENDERECO: Record<TipoDeCadastro, string> = {
+  doador:
+    'Usado para calcular a distância. Só a instituição que combinar uma retirada vê este endereço, até a retirada terminar.',
+  instituicao: 'Usado só para calcular a distância e para a entrega; nunca aparece para doadores.',
+}
+const FRENTES: { valor: FrenteDeAtuacao; rotulo: string }[] = [
+  { valor: 'alimentacao', rotulo: 'Alimentação' },
+  { valor: 'saude', rotulo: 'Saúde' },
+  { valor: 'assistencia-social', rotulo: 'Assistência social' },
+]
 const ROTULO_DO_ACEITE = 'Li e aceito os termos de uso e a política de privacidade (LGPD)'
 const OBRIGATORIO = 'Campo obrigatório.'
 
@@ -33,14 +55,40 @@ function preenchido(valor: unknown): boolean {
 }
 
 // O schema da api, mais o que só a tela sabe: razão social e endereço são digitados só quando a
-// consulta do CNPJ não respondeu (CA-6). O when faz a regra valer junto com as dos outros campos
+// consulta do CNPJ não respondeu (CA-6), e a frente e o responsável técnico valem só para a
+// instituição (SPEC-004). O when faz cada regra valer junto com as dos outros campos
 const formularioDoCadastro = cadastroDeDoador
   .extend({
     aceiteDosTermos: z.boolean(),
     razaoSocial: z.string(),
     endereco: z.string(),
     consultaIndisponivel: z.boolean(),
+    tipo: z.enum(['doador', 'instituicao']),
+    frente: z.string(),
+    responsavelTecnico: z.string(),
+    registroNoConselho: z.string(),
   })
+  .refine((v) => v.tipo !== 'instituicao' || frenteDeAtuacao.safeParse(v.frente).success, {
+    path: ['frente'],
+    error: OBRIGATORIO,
+    when: () => true,
+  })
+  .refine(
+    (v) => v.tipo !== 'instituicao' || v.frente !== 'saude' || preenchido(v.responsavelTecnico),
+    {
+      path: ['responsavelTecnico'],
+      error: OBRIGATORIO,
+      when: () => true,
+    },
+  )
+  .refine(
+    (v) => v.tipo !== 'instituicao' || v.frente !== 'saude' || preenchido(v.registroNoConselho),
+    {
+      path: ['registroNoConselho'],
+      error: OBRIGATORIO,
+      when: () => true,
+    },
+  )
   .refine((v) => !v.consultaIndisponivel || preenchido(v.razaoSocial), {
     path: ['razaoSocial'],
     error: OBRIGATORIO,
@@ -55,10 +103,12 @@ const formularioDoCadastro = cadastroDeDoador
 type Entrada = z.input<typeof formularioDoCadastro>
 type Saida = z.output<typeof formularioDoCadastro>
 
-// Tela 1.2 (SPEC-001): o CNPJ é consultado antes do envio, e a api confere de novo no envio
+// Tela 1.2 (SPEC-001 e SPEC-004): o CNPJ é consultado antes do envio, e a api confere de novo no
+// envio. O tipo escolhe entre o cadastro de doador e o de instituição
 export function PaginaCadastro() {
   const consulta = useConsultarCnpj()
-  const cadastrar = useCadastrarDoador()
+  const cadastrarDoador = useCadastrarDoador()
+  const cadastrarInstituicao = useCadastrarInstituicao()
   const navegar = useNavigate()
   const formulario = useForm<Entrada, unknown, Saida>({
     resolver: zodResolver(formularioDoCadastro),
@@ -71,17 +121,25 @@ export function PaginaCadastro() {
       razaoSocial: '',
       endereco: '',
       consultaIndisponivel: false,
+      tipo: 'doador',
+      frente: '',
+      responsavelTecnico: '',
+      registroNoConselho: '',
     },
   })
-  const [cnpjDigitado, aceite] = useWatch({
+  const [cnpjDigitado, aceite, tipo, frente] = useWatch({
     control: formulario.control,
-    name: ['cnpj', 'aceiteDosTermos'],
+    name: ['cnpj', 'aceiteDosTermos', 'tipo', 'frente'],
   })
+  const cadastrar = tipo === 'instituicao' ? cadastrarInstituicao : cadastrarDoador
 
-  // O resultado só vale enquanto o campo tiver o CNPJ consultado
+  // O resultado só vale enquanto o campo tiver o CNPJ consultado, para o mesmo tipo (CA-2)
   const digitado = cnpj.safeParse(cnpjDigitado)
   const resultado =
-    consulta.isSuccess && digitado.success && consulta.variables === digitado.data
+    consulta.isSuccess &&
+    digitado.success &&
+    consulta.variables.cnpj === digitado.data &&
+    consulta.variables.tipo === tipo
       ? consulta.data
       : undefined
   const podeEnviar = resultado?.resultado === 'ativo' || resultado?.resultado === 'indisponivel'
@@ -91,10 +149,28 @@ export function PaginaCadastro() {
     // CA-2: o schema de @elos/contratos recusa o dígito errado antes de chamar a api
     if (!(await formulario.trigger('cnpj'))) return
     const valor = cnpj.parse(formulario.getValues('cnpj'))
-    consulta.mutate(valor, {
-      onSuccess: (resposta) =>
-        formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel'),
-    })
+    consulta.mutate(
+      { cnpj: valor, tipo: formulario.getValues('tipo') },
+      {
+        onSuccess: (resposta) =>
+          formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel'),
+      },
+    )
+  }
+
+  // A troca de tipo apaga o resultado da consulta: a de instituição confere também a natureza (CA-2)
+  function escolherTipo(novo: TipoDeCadastro) {
+    if (novo === tipo) return
+    consulta.reset()
+    cadastrarDoador.reset()
+    cadastrarInstituicao.reset()
+    formulario.setValue('tipo', novo)
+    formulario.setValue('consultaIndisponivel', false)
+  }
+
+  function irParaAAnalise(resposta: Omit<EstadoDoCadastro, 'email'>, email: string) {
+    const estado: EstadoDoCadastro = { ...resposta, email }
+    void navegar('/cadastro/em-analise', { state: estado })
   }
 
   function enviar(valores: Saida) {
@@ -110,11 +186,22 @@ export function PaginaCadastro() {
         endereco: valores.endereco.trim(),
       }),
     }
-    cadastrar.mutate(dados, {
-      onSuccess: (resposta) => {
-        const estado: EstadoDoCadastro = { ...resposta, email: valores.email }
-        void navegar('/cadastro/em-analise', { state: estado })
-      },
+    if (valores.tipo === 'doador') {
+      cadastrarDoador.mutate(dados, {
+        onSuccess: (resposta) => irParaAAnalise(resposta, valores.email),
+      })
+      return
+    }
+    const instituicao: CadastroDeInstituicao = {
+      ...dados,
+      frente: frenteDeAtuacao.parse(valores.frente),
+      ...(valores.frente === 'saude' && {
+        responsavelTecnico: valores.responsavelTecnico.trim(),
+        registroNoConselho: valores.registroNoConselho.trim(),
+      }),
+    }
+    cadastrarInstituicao.mutate(instituicao, {
+      onSuccess: (resposta) => irParaAAnalise(resposta, valores.email),
     })
   }
 
@@ -135,6 +222,29 @@ export function PaginaCadastro() {
             void formulario.handleSubmit(enviar)(evento)
           }}
         >
+          <div
+            role="group"
+            aria-label="Tipo de cadastro"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            <Button
+              type="button"
+              variant={tipo === 'doador' ? 'default' : 'outline'}
+              aria-pressed={tipo === 'doador'}
+              onClick={() => escolherTipo('doador')}
+            >
+              Sou estabelecimento (doador)
+            </Button>
+            <Button
+              type="button"
+              variant={tipo === 'instituicao' ? 'default' : 'outline'}
+              aria-pressed={tipo === 'instituicao'}
+              onClick={() => escolherTipo('instituicao')}
+            >
+              Sou instituição (ONG)
+            </Button>
+          </div>
+
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <CampoDeTexto control={formulario.control} nome="cnpj" rotulo="CNPJ" />
@@ -160,7 +270,7 @@ export function PaginaCadastro() {
               <CampoSomenteLeitura
                 rotulo="Endereço"
                 valor={resultado.endereco}
-                descricao={LEGENDA_DO_ENDERECO}
+                descricao={LEGENDAS_DO_ENDERECO[tipo]}
               />
             </>
           )}
@@ -171,9 +281,13 @@ export function PaginaCadastro() {
                 control={formulario.control}
                 nome="endereco"
                 rotulo="Endereço"
-                descricao={LEGENDA_DO_ENDERECO}
+                descricao={LEGENDAS_DO_ENDERECO[tipo]}
               />
             </>
+          )}
+
+          {tipo === 'instituicao' && (
+            <CamposDaFrente control={formulario.control} saude={frente === 'saude'} />
           )}
 
           <CampoDeTexto
@@ -256,6 +370,8 @@ function ResultadoDaConsulta({ resultado }: { resultado: RespostaDaConsultaDoCnp
           Não encontramos este CNPJ na Receita Federal. Confira os números.
         </Alerta>
       )
+    case 'natureza-recusada':
+      return <Alerta tom="recusa">{MENSAGEM_DE_NATUREZA_RECUSADA}</Alerta>
     case 'ja-cadastrado':
       return (
         <Alerta tom="recusa">
@@ -301,5 +417,62 @@ function CampoSomenteLeitura({
         </p>
       )}
     </div>
+  )
+}
+
+// Frente principal e, na saúde, o responsável técnico (SPEC-004, CA-11 a CA-13)
+function CamposDaFrente({
+  control,
+  saude,
+}: {
+  control: Control<Entrada, unknown, Saida>
+  saude: boolean
+}) {
+  return (
+    <>
+      <FormField
+        control={control}
+        name="frente"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Frente principal</FormLabel>
+            <FormControl>
+              <RadioGroup
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                name={field.name}
+                ref={field.ref}
+                className="flex flex-wrap gap-4"
+              >
+                {FRENTES.map(({ valor, rotulo }) => (
+                  <Label key={valor} className="font-normal">
+                    <RadioGroupItem value={valor} />
+                    {rotulo}
+                  </Label>
+                ))}
+              </RadioGroup>
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      {saude && (
+        <>
+          <CampoDeTexto
+            control={control}
+            nome="responsavelTecnico"
+            rotulo="Responsável técnico (frente de saúde)"
+            descricao="Obrigatório na frente de saúde, para receber medicamentos."
+          />
+          <CampoDeTexto
+            control={control}
+            nome="registroNoConselho"
+            rotulo="Registro no conselho"
+            descricao="Conferido pela equipe na aprovação."
+          />
+        </>
+      )}
+    </>
   )
 }

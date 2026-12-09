@@ -122,3 +122,45 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `130-cadastrar-instituicao-pelo-cnpj`. Arquivos de teste: contratos em `packages/contratos/src/instituicoes.test.ts`; api em `apps/api/src/modulos/instituicoes/instituicoes.service.spec.ts`, `apps/api/src/modulos/doadores/doadores.service.spec.ts` e `apps/api/test/instituicoes.e2e-spec.ts`; web em `apps/web/src/modulos/doadores/PaginaCadastro.instituicao.test.tsx` (a tela é a do módulo `doadores`); o limite de cadastros em `apps/api/src/compartilhado/limites/limite-de-cadastros.spec.ts`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | web: abre com os dois tipos | ✅ |
+| CA-2 | web: trocar o tipo apaga a consulta | ✅ |
+| CA-3 | contratos; service da instituição e do doador; e2e (consulta e envio); web | ✅ |
+| CA-4 | contratos; service do doador; e2e; web | ✅ |
+| CA-5 | web | ✅ |
+| CA-6 | service; e2e; web | ✅ |
+| CA-7 | service; e2e; web | ✅ |
+| CA-8 | service; e2e (doador e instituição); web | ✅ |
+| CA-9 | service do doador; e2e (consulta e envio) | ✅ |
+| CA-10 | web: aviso, campos editáveis e obrigatórios | ✅ |
+| CA-11 | contratos; e2e; web (opções e "Campo obrigatório.") | ✅ |
+| CA-12 | contratos; e2e; web (legendas e "Campo obrigatório.") | ✅ |
+| CA-13 | contratos; service; e2e; web | ✅ |
+| CA-14 | web: legenda do endereço | ✅ |
+| CA-15 | contratos; service; e2e; web (corpo enviado e "Cadastro em análise") | ✅ |
+| CA-16 | service: link de 24 horas | ✅ |
+| CA-17 | contratos; e2e (sem o aceite e com a data e a versão); web | ✅ |
+| CA-18 | contratos; e2e; web da SPEC-001 (CA-10), com as mesmas regras do formulário | ✅ |
+| CA-19 | service; e2e; web | ✅ |
+| CA-20 | service (argon2id); e2e (sem sócio, telefone nem e-mail da BrasilAPI) | ✅ |
+| CA-21 | service: a falha do e-mail vai ao log só com a `acao` e o id da conta | ✅ |
+| CA-22 | service (cadastro e nova tentativa); e2e; web | ✅ |
+| CA-23 | service | ✅ |
+| CA-24 | service (recusa, e-mail e razão social mantida) | ✅ |
+| CA-25 | service (inexistente, suspensa e decisão do admin no meio) | ✅ |
+| CA-26 | guard; e2e: 3 cadastros de doador e 2 de instituição, e o sexto responde 429; web | ✅ |
+| CA-27 | verificação manual | 👁 |
+
+- **CA-20, o log:** o cadastro registra só `cadastro.recebido`, com a `acao`, o id da conta e o perfil; nenhum dado da consulta vai para o log.
+- **CA-21, o `traceId`:** entra sozinho em toda linha do log, pelo `nestjs-pino` (ADR-014). O teste confere que a linha leva só a `acao` e o id da conta.
+- **CA-22, o agendamento:** o `ConsultasPendentesDasInstituicoes` roda a cada minuto com `@Interval` e consulta só os cadastros com a nova tentativa vencida, como o `ConsultasPendentes` da SPEC-001. O agendamento não é testado.
+- **CA-26:** o `@Throttle` conta cada rota à parte. Por isso o `POST /doadores` e o `POST /instituicoes` usam o `LimiteDeCadastros` (`compartilhado/limites/`), que guarda os cadastros de cada IP numa chave só do `ThrottlerStorage`.
+- **CA-27 (verificação manual):** o jsdom não mede layout. Os botões de tipo usam `grid-cols-1` até `sm`, e as frentes, `flex-wrap`. Falta conferir no DevTools, em 360 px e com a frente "Saúde", que os campos ficam em uma coluna e que não há rolagem horizontal. Até essa conferência, a spec fica "aprovada".
+- **Um cadastro por CNPJ:** conferido pela api nas duas rotas. O índice único vale só dentro de cada tabela, então dois envios simultâneos do mesmo CNPJ, um de doador e outro de instituição, ainda podem gravar os dois (registrado em `docs/agentes/estado-atual.md`).
+- **Frente no banco:** o enum do Prisma não aceita hífen, então `assistencia-social` é gravado como `assistencia_social`.
