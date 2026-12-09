@@ -1,9 +1,9 @@
 # SPEC-013 · Combinar a retirada por mensagens anônimas
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #57
 - **Issue:** —
