@@ -245,9 +245,12 @@ function LinhaDaOferta({
         </div>
       )}
       {oferta.situacao === 'conectada' && (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => aoRetirar(oferta)}>
             Confirmar retirada
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to={`/doador/ofertas/${oferta.id}/retirada`}>Combinar a retirada</Link>
           </Button>
         </div>
       )}

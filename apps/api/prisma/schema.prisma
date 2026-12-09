@@ -297,7 +297,27 @@ model Proposta {
   expiradaEm           DateTime?
   criadaEm             DateTime           @default(now())
 
+  mensagens Mensagem[]
+
   @@index([situacao, prazo])
   @@index([ofertaId])
   @@index([necessidadeId])
+}
+
+// Quem escreveu, sem a conta: cada lado aparece só como "Doador" ou "Instituição" (ADR-008, SPEC-013)
+enum AutorDaMensagem {
+  doador
+  instituicao
+}
+
+// Conversa da retirada, ligada à proposta aceita; fica guardada depois da retirada (ADR-018)
+model Mensagem {
+  id         String          @id @default(uuid()) @db.Uuid
+  propostaId String          @db.Uuid
+  proposta   Proposta        @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  autor      AutorDaMensagem
+  texto      String
+  enviadaEm  DateTime        @default(now())
+
+  @@index([propostaId, enviadaEm])
 }
