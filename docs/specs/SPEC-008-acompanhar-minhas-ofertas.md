@@ -1,12 +1,12 @@
 # SPEC-008 · Acompanhar e cancelar minhas ofertas
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #51
-- **Issue:** —
+- **Issue:** #142
 - **Tipo:** feat
 - **Área:** api e web, módulo `ofertas` (SPEC-007)
 - **Origem:** HU #51 e protótipo (#42), telas 3.1, 3.4, 5.6 e 5.12
@@ -86,3 +86,30 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `142-acompanhar-e-cancelar-minhas-ofertas`, issue #142.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts`, `apps/web/src/modulos/ofertas/ofertas.test.tsx` e `apps/web/src/modulos/ofertas/formato.test.ts` | ✅ |
+| CA-2 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-3 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-4 | `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-5 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-6 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-7 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-8 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/ofertas.e2e-spec.ts` e `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-9 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-10 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` | ✅ |
+| CA-11 | `packages/contratos/src/ofertas.test.ts`, `apps/api/src/modulos/ofertas/ofertas.service.spec.ts` e `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-12 | `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-13 | `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-14 | `apps/api/test/ofertas.e2e-spec.ts` | ✅ |
+| CA-15 | — | 👁 |
+
+- **CA-11, o prazo:** os testes provam a regra da expiração (a validade antes de hoje em Fortaleza, inclusive na virada às 23:59). O prazo de "em até 15 minutos" vem do `OfertasVencidas`, que roda a cada minuto com `@Interval`. O agendamento não é testado, como o `ConsultasPendentes` da SPEC-001.
+- **CA-11, o log:** a expiração registra `oferta.expirada` sem conta (`registrarSemConta`), porque quem expira é o relógio.
+- **CA-15 (verificação manual):** o jsdom não mede layout. A lista usa `flex-col`, `flex-wrap` e `break-words`, e o cartão é `w-full max-w-3xl`. Falta conferir no DevTools, em 360 px e com três ofertas, que não há rolagem horizontal.
+- **Diálogo de cancelamento:** fica aberto até a resposta, com os botões desabilitados, para não sair um segundo pedido.

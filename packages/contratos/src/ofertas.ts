@@ -57,6 +57,27 @@ export const respostaDaOferta = z.object({
   modo: modoDaOferta,
 })
 
+// Ofertas do próprio doador (SPEC-008): sem dados do doador nem as condições (CA-5)
+export const MENSAGEM_DE_OFERTA_NAO_ENCONTRADA = 'Oferta não encontrada.'
+export const MENSAGEM_DE_OFERTA_NAO_CANCELAVEL =
+  'Só ofertas aguardando conexão podem ser canceladas.'
+
+export const situacaoDaOferta = z.enum(['disponivel', 'expirada', 'cancelada'])
+
+export const ofertaDoDoador = z.object({
+  id: z.uuid(),
+  produto: z.string(),
+  categoria: categoriaDaOferta,
+  validade: z.iso.date(),
+  itens: z.number().int().positive(),
+  modo: modoDaOferta,
+  situacao: situacaoDaOferta,
+})
+
+export const ofertasDoDoador = z.array(ofertaDoDoador)
+
+export type SituacaoDaOferta = z.infer<typeof situacaoDaOferta>
+export type OfertaDoDoador = z.infer<typeof ofertaDoDoador>
 export type CategoriaDaOferta = z.infer<typeof categoriaDaOferta>
 export type ModoDaOferta = z.infer<typeof modoDaOferta>
 export type ItemDaOferta = z.infer<typeof itemDaOferta>

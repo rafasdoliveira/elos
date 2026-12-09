@@ -32,13 +32,14 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 
 import { usePublicarOferta } from './consultas'
+import { ROTULOS_DAS_CATEGORIAS, ROTULOS_DOS_MODOS } from './formato'
 import type { EstadoDoPainel } from './PainelDoDoador'
 
-const CATEGORIAS: { valor: Exclude<CategoriaDaOferta, 'medicamentos'>; rotulo: string }[] = [
-  { valor: 'alimentos', rotulo: 'Alimentos' },
-  { valor: 'higiene', rotulo: 'Produtos de higiene' },
-  { valor: 'limpeza', rotulo: 'Materiais de limpeza' },
-  { valor: 'outros', rotulo: 'Outros' },
+const CATEGORIAS: Exclude<CategoriaDaOferta, 'medicamentos'>[] = [
+  'alimentos',
+  'higiene',
+  'limpeza',
+  'outros',
 ]
 const MEDICAMENTOS_EM_BREVE = 'Em breve: medicamentos dependem de regra sanitária própria.'
 const LEGENDA_DAS_CONDICOES =
@@ -111,13 +112,13 @@ export function PaginaNovaOferta() {
                       onChange={(evento) => field.onChange(evento.target.value || undefined)}
                     >
                       <NativeSelectOption value="">Escolha a categoria</NativeSelectOption>
-                      {CATEGORIAS.map(({ valor, rotulo }) => (
+                      {CATEGORIAS.map((valor) => (
                         <NativeSelectOption key={valor} value={valor}>
-                          {rotulo}
+                          {ROTULOS_DAS_CATEGORIAS[valor]}
                         </NativeSelectOption>
                       ))}
                       <NativeSelectOption value="medicamentos" disabled>
-                        Medicamentos
+                        {ROTULOS_DAS_CATEGORIAS.medicamentos}
                       </NativeSelectOption>
                     </NativeSelect>
                   </FormControl>
@@ -239,8 +240,8 @@ function PreviaDoVeiculo({ control }: { control: Control<Entrada, unknown, Saida
   const completos = itens.map((item) => itemDaOferta.safeParse(item))
   if (!completos.every((item) => item.success)) return null
   const modo = modoDaEntrega(completos.map((item) => item.data))
-  if (modo === 'moto') return <Aviso>Entrega de moto</Aviso>
-  if (modo === 'carro') return <Aviso>Entrega de carro</Aviso>
+  if (modo === 'moto') return <Aviso>{ROTULOS_DOS_MODOS.moto}</Aviso>
+  if (modo === 'carro') return <Aviso>{ROTULOS_DOS_MODOS.carro}</Aviso>
   return <Aviso>Só retirada: a oferta passa do limite de entrega.</Aviso>
 }
 

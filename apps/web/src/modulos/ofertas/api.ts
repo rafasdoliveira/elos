@@ -1,9 +1,23 @@
-import { respostaDaOferta, type NovaOferta, type RespostaDaOferta } from '@elos/contratos'
+import {
+  ofertasDoDoador,
+  respostaDaOferta,
+  type NovaOferta,
+  type OfertaDoDoador,
+  type RespostaDaOferta,
+} from '@elos/contratos'
 
-import { enviar } from '@/compartilhado/api'
+import { buscar, enviar, enviarSemResposta } from '@/compartilhado/api'
 
-// Rota do doador da SPEC-007
+// Rotas do doador da SPEC-007 e da SPEC-008
 
 export function publicarOferta(oferta: NovaOferta): Promise<RespostaDaOferta> {
   return enviar('/ofertas', oferta, respostaDaOferta)
+}
+
+export function buscarOfertas(signal?: AbortSignal): Promise<OfertaDoDoador[]> {
+  return buscar('/ofertas', ofertasDoDoador, { signal })
+}
+
+export function cancelarOferta(id: string): Promise<void> {
+  return enviarSemResposta(`/ofertas/${encodeURIComponent(id)}/cancelamento`, undefined)
 }

@@ -1,5 +1,18 @@
-import { Body, Controller, Post, StandardSchemaValidationPipe } from '@nestjs/common'
-import { novaOferta, type NovaOferta, type RespostaDaOferta } from '@elos/contratos'
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common'
+import {
+  novaOferta,
+  type NovaOferta,
+  type OfertaDoDoador,
+  type RespostaDaOferta,
+} from '@elos/contratos'
 
 import { Perfis, SessaoAtual } from '../../compartilhado/sessao/decoradores.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
@@ -7,7 +20,7 @@ import { OfertasService } from './ofertas.service.js'
 
 const validar = new StandardSchemaValidationPipe({ transform: true })
 
-// Só o estabelecimento doador publica oferta (SPEC-007, CA-17)
+// Só o estabelecimento doador publica e acompanha as próprias ofertas (SPEC-007 e SPEC-008)
 @Controller('ofertas')
 @Perfis('empresa')
 export class OfertasController {
@@ -19,5 +32,16 @@ export class OfertasController {
     @SessaoAtual() sessao: Sessao,
   ): Promise<RespostaDaOferta> {
     return this.ofertas.publicar(oferta, sessao)
+  }
+
+  @Get()
+  listar(@SessaoAtual() sessao: Sessao): Promise<OfertaDoDoador[]> {
+    return this.ofertas.listar(sessao)
+  }
+
+  @Post(':id/cancelamento')
+  @HttpCode(204)
+  cancelar(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.ofertas.cancelar(id, sessao)
   }
 }
