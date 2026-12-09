@@ -82,7 +82,7 @@ describe('fila de cadastros', () => {
     renderizarRotas(rotas, '/admin')
 
     // Assert
-    const linhas = await screen.findAllByRole('listitem')
+    const linhas = await within(screen.getByRole('main')).findAllByRole('listitem')
     expect(within(linhas[0] as HTMLElement).getByText('PADARIA EXEMPLO LTDA')).toBeInTheDocument()
     expect(within(linhas[0] as HTMLElement).getByText('11.222.333/0001-81')).toBeInTheDocument()
     expect(within(linhas[0] as HTMLElement).getByText('08/12/2026 09:00')).toBeInTheDocument()

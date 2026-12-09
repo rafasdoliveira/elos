@@ -1,6 +1,6 @@
 {
   "name": "@elos/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Aplicação web do Elos (React + Vite)",
   "type": "module",
@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@elos/contratos": "workspace:*",
+    "@fontsource-variable/inter": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.108.6",
     "axios": "^1.22.0",

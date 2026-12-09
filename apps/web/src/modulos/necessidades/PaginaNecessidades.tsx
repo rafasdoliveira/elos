@@ -8,9 +8,11 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { mensagemDoErro } from '@/compartilhado/api'
+import { useGuardadoSemConexao } from '@/compartilhado/guardados'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import {
   Dialog,
   DialogContent,
@@ -63,14 +65,14 @@ export function PaginaNecessidades() {
   }
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Necessidades</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Necessidades</h1>
         <Link to="/instituicao" className="text-sm underline underline-offset-4">
           Voltar ao painel
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         {encerrada && <Aviso>Necessidade encerrada.</Aviso>}
         {encerrar.isError && <Recusa>{mensagemDoErro(encerrar.error)}</Recusa>}
@@ -94,7 +96,7 @@ export function PaginaNecessidades() {
           </Button>
         )}
         <Lista situacao={situacao} aoEncerrar={setEncerrando} />
-      </CardContent>
+      </ConteudoDaPagina>
 
       <Dialog
         open={encerrando !== undefined}
@@ -127,7 +129,7 @@ export function PaginaNecessidades() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Pagina>
   )
 }
 
@@ -139,14 +141,35 @@ function Lista({
   aoEncerrar: (necessidade: NecessidadeDaInstituicao) => void
 }) {
   const necessidades = useNecessidades(situacao)
+  // Sem conexão, a última lista guardada desta aba, com a hora (SPEC-018, CA-4)
+  const semConexao = useGuardadoSemConexao(`necessidades:${situacao}`, necessidades)
+  if (semConexao && !semConexao.em) return <SemDadosGuardados />
+  if (semConexao?.em) {
+    return (
+      <>
+        <AvisoSemConexao em={semConexao.em} />
+        <Itens necessidades={semConexao.dados} aoEncerrar={aoEncerrar} />
+      </>
+    )
+  }
   if (necessidades.isPending) return <Carregando />
   if (necessidades.isError) return <Recusa>{mensagemDoErro(necessidades.error)}</Recusa>
-  if (necessidades.data.length === 0) {
+  return <Itens necessidades={necessidades.data} aoEncerrar={aoEncerrar} />
+}
+
+function Itens({
+  necessidades,
+  aoEncerrar,
+}: {
+  necessidades: NecessidadeDaInstituicao[]
+  aoEncerrar: (necessidade: NecessidadeDaInstituicao) => void
+}) {
+  if (necessidades.length === 0) {
     return <p className="text-muted-foreground text-sm">Nenhuma necessidade aqui.</p>
   }
   return (
     <ul className="divide-y">
-      {necessidades.data.map((necessidade) => (
+      {necessidades.map((necessidade) => (
         <Item key={necessidade.id} necessidade={necessidade} aoEncerrar={aoEncerrar} />
       ))}
     </ul>

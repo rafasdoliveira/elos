@@ -188,3 +188,83 @@ describe('Nosso impacto (SPEC-015)', () => {
     expect(within(cartao).getByText('2 doações concluídas')).toBeInTheDocument()
   })
 })
+
+function daInstituicao(mes: unknown, total: unknown) {
+  rotear({
+    'GET /auth/sessao': [{ corpo: { perfil: 'instituicao' } }],
+    'GET /propostas': [{ corpo: [] }],
+    'GET /impacto': [{ status: 500, corpo: {} }],
+    'GET /impacto/instituicao': [{ corpo: { mes, total } }],
+  })
+  renderizarRotas(rotas, '/instituicao')
+}
+
+describe('O que recebemos (SPEC-016)', () => {
+  it('CA-1 · mostra as doações recebidas e os kg de cada categoria no mês e no total', async () => {
+    // Act
+    daInstituicao(
+      {
+        doacoes: 3,
+        categorias: [
+          { categoria: 'alimentos', kg: 25 },
+          { categoria: 'higiene', kg: 2.5 },
+        ],
+      },
+      {
+        doacoes: 4,
+        categorias: [
+          { categoria: 'alimentos', kg: 30 },
+          { categoria: 'higiene', kg: 2.5 },
+        ],
+      },
+    )
+
+    // Assert
+    const cartao = await screen.findByRole('region', { name: 'O que recebemos' })
+    for (const texto of [
+      'Este mês',
+      'Desde o início',
+      '3 doações recebidas',
+      '4 doações recebidas',
+      'Alimentos · 25,0 kg',
+      'Alimentos · 30,0 kg',
+    ]) {
+      expect(within(cartao).getByText(texto)).toBeInTheDocument()
+    }
+    expect(within(cartao).getAllByText('Produtos de higiene · 2,5 kg')).toHaveLength(2)
+  })
+
+  it('CA-2 · uma doação fica no singular', async () => {
+    // Act
+    const um = { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 10 }] }
+    daInstituicao(um, um)
+
+    // Assert
+    const cartao = await screen.findByRole('region', { name: 'O que recebemos' })
+    expect(within(cartao).getAllByText('1 doação recebida')).toHaveLength(2)
+  })
+
+  it('CA-3 · sem doação recebida, explica quando os números aparecem', async () => {
+    // Act
+    const zero = { doacoes: 0, categorias: [] }
+    daInstituicao(zero, zero)
+
+    // Assert
+    expect(
+      await screen.findByText('Seus números aparecem depois da primeira doação recebida.'),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-4 · só com doações de meses anteriores, o mês avisa e o total mostra', async () => {
+    // Act
+    daInstituicao(
+      { doacoes: 0, categorias: [] },
+      { doacoes: 2, categorias: [{ categoria: 'alimentos', kg: 8 }] },
+    )
+
+    // Assert
+    const cartao = await screen.findByRole('region', { name: 'O que recebemos' })
+    expect(within(cartao).getByText('Nenhuma doação recebida este mês.')).toBeInTheDocument()
+    expect(within(cartao).getByText('2 doações recebidas')).toBeInTheDocument()
+  })
+})

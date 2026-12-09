@@ -1,12 +1,12 @@
 # SPEC-016 · Ver o que a instituição recebeu
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #49
-- **Issue:** —
+- **Issue:** #179
 - **Tipo:** feat
 - **Área:** api e web, módulo `impacto` (o mesmo das SPEC-014 e SPEC-015); painel da instituição `/instituicao`
 - **Origem:** HU #49 (os dois últimos critérios); protótipo (#42), telas 2.1 e 5.2, ajuste D14; fora de escopo da SPEC-006
@@ -63,3 +63,24 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `179-ver-o-que-a-instituicao-recebeu`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/api/src/modulos/impacto/impacto.service.spec.ts` (3 no mês, de duas categorias, e 1 em outubro); `apps/web/src/modulos/impacto/impacto.test.tsx` | ✅ |
+| CA-2 | `apps/api/test/propostas.e2e-spec.ts` (uma retirada, com os kg); web | ✅ |
+| CA-3 | e2e (proposta aceita e não retirada); web | ✅ |
+| CA-4 | web (o caso de outubro também está no CA-1 do service) | ✅ |
+| CA-5 | service (filtro pela retirada e pela instituição da necessidade); e2e (outra instituição, proposta recusada e proposta expirada) | ✅ |
+| CA-6 | `packages/contratos/src/impacto.test.ts`; e2e (só os dois períodos, sem nada do doador) | ✅ |
+| CA-7 | e2e (doador, admin e sem sessão) | ✅ |
+| CA-8 | 👁 uma coluna abaixo de `sm`; conferir em 360 px na homologação | 👁 |
+
+Notas:
+
+- O cartão do doador (SPEC-015) e o da instituição usam o mesmo componente, `ImpactoProprio`, só com textos diferentes; o cálculo `periodoDoDoador` passou a se chamar `periodoProprio`, porque serve aos dois.
+- No contrato, `periodoProprio` e `impactoProprio` são os schemas comuns; `impactoDoDoador` e `impactoDaInstituicao` são nomes deles.
+

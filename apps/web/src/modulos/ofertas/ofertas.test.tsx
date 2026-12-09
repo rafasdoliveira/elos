@@ -321,7 +321,9 @@ describe('painel do doador', () => {
     renderizarRotas(rotas, '/doador')
 
     // Act
-    fireEvent.click(await screen.findByRole('link', { name: 'Nova oferta' }))
+    fireEvent.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Nova oferta' }),
+    )
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Nova oferta' })).toBeInTheDocument()
@@ -407,7 +409,9 @@ describe('minhas ofertas (SPEC-008)', () => {
 
     // Assert
     expect(await screen.findByText('Você ainda não publicou ofertas.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Nova oferta' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Nova oferta' }),
+    ).toBeInTheDocument()
   })
 
   it('CA-6 · cancela pelo diálogo, mostra "Oferta cancelada." e a lista atualizada', async () => {

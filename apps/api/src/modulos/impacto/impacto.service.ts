@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common'
-import { hojeEmFortaleza, type ImpactoDaPlataforma, type ImpactoDoDoador } from '@elos/contratos'
+import {
+  hojeEmFortaleza,
+  type ImpactoDaInstituicao,
+  type ImpactoDaPlataforma,
+  type ImpactoDoDoador,
+  type ImpactoProprio,
+} from '@elos/contratos'
 
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
-import { periodoDaPlataforma, periodoDoDoador, type DoacaoConcluida } from './calculo.js'
+import { periodoDaPlataforma, periodoProprio, type DoacaoConcluida } from './calculo.js'
 
 const UMA_HORA = 60 * 60 * 1000
 
@@ -39,11 +45,28 @@ export class ImpactoService {
 
   // Calculado a cada chamada, só com as ofertas do próprio doador (SPEC-015, CA-5)
   async doDoador(sessao: Sessao, agora = new Date()): Promise<ImpactoDoDoador> {
-    const doacoes = await this.concluidas({ doador: { contaId: sessao.contaId } })
+    return this.proprio(await this.concluidas({ doador: { contaId: sessao.contaId } }), agora)
+  }
+
+  // Calculado a cada chamada, só com o que foi retirado por uma necessidade da própria
+  // instituição: a proposta recusada ou expirada não tem retirada (SPEC-016, CA-5)
+  async daInstituicao(sessao: Sessao, agora = new Date()): Promise<ImpactoDaInstituicao> {
+    const filtro: Prisma.OfertaWhereInput = {
+      propostas: {
+        some: {
+          retiradaEm: { not: null },
+          necessidade: { instituicao: { contaId: sessao.contaId } },
+        },
+      },
+    }
+    return this.proprio(await this.concluidas(filtro), agora)
+  }
+
+  private proprio(doacoes: DoacaoConcluida[], agora: Date): ImpactoProprio {
     const mes = mesEmFortaleza(agora)
     return {
-      mes: periodoDoDoador(doacoes.filter((d) => d.mes === mes)),
-      total: periodoDoDoador(doacoes),
+      mes: periodoProprio(doacoes.filter((d) => d.mes === mes)),
+      total: periodoProprio(doacoes),
     }
   }
 
