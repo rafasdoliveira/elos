@@ -7,18 +7,26 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import type {
-  CadastroDeDoador,
-  RespostaDaConsultaDoCnpj,
-  RespostaDoCadastroDeDoador,
+import {
+  naturezaAceita,
+  type CadastroDeDoador,
+  type RespostaDaConsultaDoCnpj,
+  type RespostaDoCadastroDeDoador,
 } from '@elos/contratos'
 import { argon2id, hash } from 'argon2'
 import { PinoLogger } from 'nestjs-pino'
 
+import { ConsultaDeCnpj } from '../../compartilhado/cnpj/consulta-de-cnpj.js'
 import {
-  ConsultaDeCnpj,
-  type ResultadoDaConsulta,
-} from '../../compartilhado/cnpj/consulta-de-cnpj.js'
+  MENSAGEM_DE_CNPJ_INEXISTENTE,
+  MENSAGEM_DE_CNPJ_JA_CADASTRADO,
+  MENSAGEM_DE_EMAIL_EM_USO,
+  ativo,
+  cnpjJaCadastrado,
+  erroDeUnicidade,
+  mensagemDeCnpjInativo,
+  motivoDaRecusa,
+} from '../../compartilhado/cnpj/situacao-do-cnpj.js'
 import { EnvioDeEmail } from '../../compartilhado/email/envio-de-email.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
@@ -28,27 +36,6 @@ const TRINTA_MINUTOS_MS = 30 * 60 * 1000
 const VALIDADE_DO_LINK_MS = 24 * 60 * 60 * 1000
 // PENDENTE: versão dos termos de uso quando o texto existir (SPEC-001, "Pendências de outros times")
 const VERSAO_DOS_TERMOS = 'rascunho'
-
-const MENSAGEM_CNPJ_JA_CADASTRADO =
-  'Este CNPJ já tem cadastro. Entre com o e-mail de acesso ou recupere a senha.'
-const MENSAGEM_EMAIL_EM_USO =
-  'Não foi possível usar este e-mail. Se ele já tem conta, entre ou recupere a senha.'
-
-function ativo(consulta: ResultadoDaConsulta): boolean {
-  return consulta.tipo === 'encontrado' && consulta.situacao.toUpperCase() === 'ATIVA'
-}
-
-function motivoDaRecusa(consulta: ResultadoDaConsulta): string | null {
-  if (consulta.tipo === 'inexistente') return 'CNPJ inexistente na Receita Federal'
-  if (consulta.tipo === 'encontrado' && !ativo(consulta)) {
-    return `CNPJ ${consulta.situacao.toLowerCase()} na Receita Federal`
-  }
-  return null
-}
-
-function erroDeUnicidade(erro: unknown): boolean {
-  return typeof erro === 'object' && erro !== null && 'code' in erro && erro.code === 'P2002'
-}
 
 @Injectable()
 export class DoadoresService {
@@ -65,39 +52,33 @@ export class DoadoresService {
     this.logger.setContext(DoadoresService.name)
   }
 
-  async consultarCnpj(cnpj: string): Promise<RespostaDaConsultaDoCnpj> {
-    if (await this.prisma.doador.findUnique({ where: { cnpj } })) {
-      return { resultado: 'ja-cadastrado' }
-    }
+  // Com "para instituição", confere também a natureza jurídica (SPEC-004, CA-3)
+  async consultarCnpj(cnpj: string, para?: 'instituicao'): Promise<RespostaDaConsultaDoCnpj> {
+    if (await cnpjJaCadastrado(this.prisma, cnpj)) return { resultado: 'ja-cadastrado' }
     const consulta = await this.consultaDeCnpj.consultar(cnpj)
     if (consulta.tipo !== 'encontrado') return { resultado: consulta.tipo }
     if (!ativo(consulta)) return { resultado: 'inativo', situacao: consulta.situacao }
+    if (para === 'instituicao' && !naturezaAceita(consulta.codigoNaturezaJuridica)) {
+      return { resultado: 'natureza-recusada' }
+    }
     return { resultado: 'ativo', razaoSocial: consulta.razaoSocial, endereco: consulta.endereco }
   }
 
   async cadastrar(dados: CadastroDeDoador): Promise<RespostaDoCadastroDeDoador> {
     const email = dados.email.toLowerCase()
-    if (await this.prisma.doador.findUnique({ where: { cnpj: dados.cnpj } })) {
-      throw paraQuemUsa(new ConflictException(MENSAGEM_CNPJ_JA_CADASTRADO))
+    if (await cnpjJaCadastrado(this.prisma, dados.cnpj)) {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_CNPJ_JA_CADASTRADO))
     }
     if (await this.prisma.conta.findUnique({ where: { email } })) {
-      throw paraQuemUsa(new ConflictException(MENSAGEM_EMAIL_EM_USO))
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_EMAIL_EM_USO))
     }
 
     const consulta = await this.consultaDeCnpj.consultar(dados.cnpj)
     if (consulta.tipo === 'inexistente') {
-      throw paraQuemUsa(
-        new UnprocessableEntityException(
-          'Não encontramos este CNPJ na Receita Federal. Confira os números.',
-        ),
-      )
+      throw paraQuemUsa(new UnprocessableEntityException(MENSAGEM_DE_CNPJ_INEXISTENTE))
     }
     if (consulta.tipo === 'encontrado' && !ativo(consulta)) {
-      throw paraQuemUsa(
-        new UnprocessableEntityException(
-          `Este CNPJ está ${consulta.situacao.toLowerCase()} na Receita Federal. Só CNPJ ativo pode se cadastrar.`,
-        ),
-      )
+      throw paraQuemUsa(new UnprocessableEntityException(mensagemDeCnpjInativo(consulta.situacao)))
     }
     if (consulta.tipo === 'indisponivel' && (!dados.razaoSocial || !dados.endereco)) {
       throw paraQuemUsa(new BadRequestException('Preencha a razão social e o endereço.'))
@@ -148,9 +129,11 @@ export class DoadoresService {
     } catch (erro) {
       // Dois envios ao mesmo tempo passam pelas conferências acima; o índice único decide
       if (!erroDeUnicidade(erro)) throw erro
-      const cnpjEmUso = await this.prisma.doador.findUnique({ where: { cnpj: dados.cnpj } })
+      const cnpjEmUso = await cnpjJaCadastrado(this.prisma, dados.cnpj)
       throw paraQuemUsa(
-        new ConflictException(cnpjEmUso ? MENSAGEM_CNPJ_JA_CADASTRADO : MENSAGEM_EMAIL_EM_USO),
+        new ConflictException(
+          cnpjEmUso ? MENSAGEM_DE_CNPJ_JA_CADASTRADO : MENSAGEM_DE_EMAIL_EM_USO,
+        ),
       )
     }
 
@@ -185,6 +168,7 @@ export class DoadoresService {
         continue
       }
 
+      const encontrado = ativo(consulta)
       await this.prisma.doador.update({
         where: { id: doador.id },
         data: {
@@ -195,12 +179,11 @@ export class DoadoresService {
             situacaoCadastral: consulta.situacao,
             codigoNaturezaJuridica: consulta.codigoNaturezaJuridica,
           }),
-          ...(ativo(consulta) &&
-            consulta.tipo === 'encontrado' && {
-              razaoSocial: consulta.razaoSocial,
-              endereco: consulta.endereco,
-              cep: consulta.cep,
-            }),
+          ...(encontrado && {
+            razaoSocial: encontrado.razaoSocial,
+            endereco: encontrado.endereco,
+            cep: encontrado.cep,
+          }),
         },
       })
 

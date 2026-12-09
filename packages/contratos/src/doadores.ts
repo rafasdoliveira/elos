@@ -45,11 +45,16 @@ export const cadastroDeDoador = z.object({
   endereco: obrigatorio.optional(),
 })
 
+// GET /cnpj/{cnpj}?para=instituicao confere também a natureza jurídica (SPEC-004, CA-3)
+export const destinoDaConsulta = z.enum(['instituicao']).optional()
+
 export const respostaDaConsultaDoCnpj = z.discriminatedUnion('resultado', [
   z.object({ resultado: z.literal('ativo'), razaoSocial: z.string(), endereco: z.string() }),
   z.object({ resultado: z.literal('inativo'), situacao: z.string() }),
   z.object({ resultado: z.literal('inexistente') }),
   z.object({ resultado: z.literal('ja-cadastrado') }),
+  // Só na consulta para instituição: natureza jurídica fora da tabela da SPEC-004 (CA-3)
+  z.object({ resultado: z.literal('natureza-recusada') }),
   z.object({ resultado: z.literal('indisponivel') }),
 ])
 

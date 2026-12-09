@@ -46,6 +46,7 @@ model Conta {
   versaoDosTermos     String
   criadaEm            DateTime             @default(now())
   doador              Doador?
+  instituicao         Instituicao?
   tokensDeConfirmacao TokenDeConfirmacao[]
   tokensDeRenovacao   TokenDeRenovacao[]
   tokensDeNovaSenha   TokenDeNovaSenha[]
@@ -165,4 +166,31 @@ model ItemDaOferta {
   refrigerado   Boolean
 
   @@index([ofertaId])
+}
+
+enum FrenteDeAtuacao {
+  alimentacao
+  saude
+  assistencia_social
+}
+
+// Instituição (SPEC-004). O CNPJ é único também entre os doadores: o service confere as duas tabelas
+// (CA-8 e CA-9). O responsável técnico só existe na frente de saúde (ADR-020)
+model Instituicao {
+  id                     String             @id @default(uuid()) @db.Uuid
+  contaId                String             @unique @db.Uuid
+  conta                  Conta              @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cnpj                   String             @unique
+  razaoSocial            String
+  responsavel            String
+  endereco               String
+  cep                    String?
+  frente                 FrenteDeAtuacao
+  responsavelTecnico     String?
+  registroNoConselho     String?
+  consulta               SituacaoDaConsulta
+  situacaoCadastral      String?
+  codigoNaturezaJuridica String?
+  consultadoEm           DateTime?
+  proximaTentativa       DateTime?
 }

@@ -9,7 +9,7 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | implementada | #75, #125 |
 | [SPEC-002](SPEC-002-entrar-e-recuperar-o-acesso.md) | Entrar e recuperar o acesso | #48 | implementada | #109 |
 | [SPEC-003](SPEC-003-aprovar-ou-recusar-cadastros-de-doador.md) | Aprovar ou recusar cadastros de doador | #47 | implementada | #124 |
-| [SPEC-004](SPEC-004-cadastrar-instituicao-pelo-cnpj.md) | Cadastrar instituição pelo CNPJ | #46 | aprovada | — |
+| [SPEC-004](SPEC-004-cadastrar-instituicao-pelo-cnpj.md) | Cadastrar instituição pelo CNPJ | #46 | aprovada | #130 |
 | [SPEC-005](SPEC-005-aprovar-ou-recusar-cadastros-de-instituicao.md) | Aprovar ou recusar cadastros de instituição | #47 | aprovada | — |
 | [SPEC-006](SPEC-006-registrar-e-acompanhar-necessidades.md) | Registrar e acompanhar necessidades | #49 | aprovada | — |
 | [SPEC-007](SPEC-007-publicar-oferta-de-excedente.md) | Publicar oferta de excedente | #50 | implementada | #139 |
