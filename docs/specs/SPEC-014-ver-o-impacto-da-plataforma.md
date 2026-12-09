@@ -1,9 +1,9 @@
 # SPEC-014 · Ver o impacto da plataforma
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #63
 - **Issue:** —
