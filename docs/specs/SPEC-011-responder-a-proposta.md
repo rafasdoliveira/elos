@@ -1,9 +1,9 @@
 # SPEC-011 · Ver, aceitar ou recusar a proposta de doação
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
-- **Aprovada por:** —
+- **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #52
 - **Issue:** —
