@@ -36,10 +36,12 @@ import { ImpactoDoElos, NossoImpacto } from '@/modulos/impacto'
 
 import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
 import {
+  DESTINO_ANONIMO,
   ROTULOS_DAS_SITUACOES,
   ROTULOS_DOS_MODOS,
   dataDaValidade,
   itensPorExtenso,
+  temDestino,
 } from './formato'
 
 // O aviso da oferta publicada chega no state da navegação
@@ -269,6 +271,9 @@ function LinhaDaOferta({
         <span>{itensPorExtenso(oferta.itens)}</span>
         <span>{ROTULOS_DOS_MODOS[oferta.modo]}</span>
       </div>
+      {temDestino(oferta.situacao) && (
+        <p className="text-muted-foreground text-sm break-words">{DESTINO_ANONIMO}</p>
+      )}
       {oferta.situacao === 'disponivel' && (
         <div>
           <Button variant="outline" size="sm" onClick={() => aoCancelar(oferta)}>
