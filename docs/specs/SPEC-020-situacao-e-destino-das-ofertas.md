@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #51
-- **Issue:** —
+- **Issue:** #197
 - **Tipo:** feat
 - **Área:** web, módulo `ofertas` (lista "Minhas ofertas" do painel `/doador`); api, `GET /api/ofertas` (só o teste do anonimato)
 - **Origem:** HU #51 (critérios que a SPEC-008 deixou para depois das conexões); protótipo (#42), telas 3.1 e 5.6

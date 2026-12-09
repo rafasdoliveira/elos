@@ -24,4 +24,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-016](SPEC-016-ver-o-que-a-instituicao-recebeu.md) | Ver o que a instituição recebeu | #49 | implementada | #179 |
 | [SPEC-017](SPEC-017-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | implementada | #184 |
 | [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | implementada | #190 |
-| [SPEC-020](SPEC-020-situacao-e-destino-das-ofertas.md) | Ver a situação e o destino anônimo das minhas ofertas | #51 | aprovada | — |
+| [SPEC-020](SPEC-020-situacao-e-destino-das-ofertas.md) | Ver a situação e o destino anônimo das minhas ofertas | #51 | aprovada | #197 |
