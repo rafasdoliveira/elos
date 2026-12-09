@@ -59,6 +59,27 @@ export const respostaDaOferta = z.object({
 
 // Ofertas do próprio doador (SPEC-008): sem dados do doador nem as condições (CA-5)
 export const MENSAGEM_DE_OFERTA_NAO_ENCONTRADA = 'Oferta não encontrada.'
+
+// Retirada pelo código (SPEC-012). Sem 0, O, 1, I e L, que se confundem ao ler em voz alta
+export const ALFABETO_DO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const MENSAGEM_DO_CODIGO = 'Informe o código de 6 caracteres.'
+export const MENSAGEM_DE_CODIGO_ERRADO = 'Código não confere. Confira com quem veio buscar.'
+export const MENSAGEM_DE_OFERTA_SEM_RETIRADA = 'Esta oferta não está aguardando retirada.'
+
+// Maiúsculas e minúsculas e os espaços nas pontas não contam (CA-6, CA-8)
+export const corpoDaRetirada = z.object({
+  codigo: z
+    .string({ error: MENSAGEM_DO_CODIGO })
+    .trim()
+    .toUpperCase()
+    .length(6, { error: MENSAGEM_DO_CODIGO }),
+})
+
+export type CorpoDaRetirada = z.infer<typeof corpoDaRetirada>
+
+// Na api, o formato é conferido no service, para o 400 levar a mesma mensagem do web (CA-8)
+export const corpoDaRetiradaNaApi = z.object({ codigo: z.unknown() })
+export type CorpoDaRetiradaNaApi = z.infer<typeof corpoDaRetiradaNaApi>
 export const MENSAGEM_DE_OFERTA_NAO_CANCELAVEL =
   'Só ofertas aguardando conexão podem ser canceladas.'
 
@@ -67,6 +88,8 @@ export const situacaoDaOferta = z.enum([
   'disponivel',
   'em-proposta',
   'conectada',
+  // Retirada confirmada pelo código (SPEC-012)
+  'concluida',
   'expirada',
   'cancelada',
 ])

@@ -6,8 +6,13 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common'
+import { ThrottlerException } from '@nestjs/throttler'
 import {
   MENSAGEM_DE_CATEGORIA_FECHADA,
+  MENSAGEM_DE_CODIGO_ERRADO,
+  MENSAGEM_DO_CODIGO,
+  corpoDaRetirada,
+  MENSAGEM_DE_OFERTA_SEM_RETIRADA,
   MENSAGEM_DE_OFERTA_NAO_CANCELAVEL,
   MENSAGEM_DE_OFERTA_NAO_ENCONTRADA,
   MENSAGEM_DE_VALIDADE_VENCIDA,
@@ -32,9 +37,13 @@ const SITUACAO_DO_CONTRATO = {
   disponivel: 'disponivel',
   em_proposta: 'em-proposta',
   conectada: 'conectada',
+  concluida: 'concluida',
   expirada: 'expirada',
   cancelada: 'cancelada',
 } as const satisfies Record<SituacaoDaOfertaNoBanco, SituacaoDaOferta>
+
+const UMA_HORA = 60 * 60 * 1000
+const LIMITE_DE_ERROS = 5
 
 @Injectable()
 export class OfertasService {
@@ -99,6 +108,78 @@ export class OfertasService {
       validade: validade.toISOString().slice(0, 10),
       itens: _count.itens,
     }))
+  }
+
+  // O doador digita o código que a instituição mostra; certo, a doação fica concluída para os dois
+  // lados (SPEC-012, CA-6 a CA-15). O código não vai ao log nem à resposta
+  async confirmarRetirada(
+    id: string,
+    codigoEnviado: unknown,
+    sessao: Sessao,
+    agora = new Date(),
+  ): Promise<void> {
+    const naoEncontrada = paraQuemUsa(new NotFoundException(MENSAGEM_DE_OFERTA_NAO_ENCONTRADA))
+    if (!FORMATO_DE_UUID.test(id)) throw naoEncontrada
+    const lido = corpoDaRetirada.safeParse({ codigo: codigoEnviado })
+    if (!lido.success) throw paraQuemUsa(new BadRequestException(MENSAGEM_DO_CODIGO))
+    const { codigo } = lido.data
+    const oferta = await this.prisma.oferta.findFirst({
+      where: { id, doador: { contaId: sessao.contaId } },
+      select: {
+        situacao: true,
+        propostas: {
+          where: { situacao: 'aceita', retiradaEm: null },
+          select: {
+            id: true,
+            codigoDeRetirada: true,
+            errosDeRetirada: true,
+            errosDeRetiradaDesde: true,
+          },
+        },
+      },
+    })
+    if (!oferta) throw naoEncontrada
+    const [proposta] = oferta.propostas
+    if (oferta.situacao !== 'conectada' || !proposta) {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_OFERTA_SEM_RETIRADA))
+    }
+
+    // 5 erros na última hora bloqueiam a sexta tentativa, certa ou errada (CA-9)
+    const janelaAberta =
+      proposta.errosDeRetiradaDesde !== null &&
+      agora.getTime() - proposta.errosDeRetiradaDesde.getTime() < UMA_HORA
+    if (janelaAberta && proposta.errosDeRetirada >= LIMITE_DE_ERROS) throw new ThrottlerException()
+
+    if (codigo !== proposta.codigoDeRetirada) {
+      await this.prisma.proposta.update({
+        where: { id: proposta.id },
+        data: janelaAberta
+          ? { errosDeRetirada: { increment: 1 } }
+          : { errosDeRetirada: 1, errosDeRetiradaDesde: agora },
+      })
+      this.registro.registrar({
+        acao: 'oferta.retirada-recusada',
+        contaId: sessao.contaId,
+        perfil: sessao.perfil,
+      })
+      throw paraQuemUsa(new UnprocessableEntityException(MENSAGEM_DE_CODIGO_ERRADO))
+    }
+
+    const concluida = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.oferta.updateMany({
+        where: { id, situacao: 'conectada' },
+        data: { situacao: 'concluida' },
+      })
+      if (count === 0) return false
+      await tx.proposta.update({ where: { id: proposta.id }, data: { retiradaEm: agora } })
+      return true
+    })
+    if (!concluida) throw paraQuemUsa(new ConflictException(MENSAGEM_DE_OFERTA_SEM_RETIRADA))
+    this.registro.registrar({
+      acao: 'oferta.retirada',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+    })
   }
 
   async cancelar(id: string, sessao: Sessao): Promise<void> {

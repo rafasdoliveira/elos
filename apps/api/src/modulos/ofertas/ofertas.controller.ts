@@ -8,7 +8,9 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common'
 import {
+  corpoDaRetiradaNaApi,
   novaOferta,
+  type CorpoDaRetiradaNaApi,
   type NovaOferta,
   type OfertaDoDoador,
   type RespostaDaOferta,
@@ -37,6 +39,16 @@ export class OfertasController {
   @Get()
   listar(@SessaoAtual() sessao: Sessao): Promise<OfertaDoDoador[]> {
     return this.ofertas.listar(sessao)
+  }
+
+  @Post(':id/retirada')
+  @HttpCode(204)
+  confirmarRetirada(
+    @Param('id') id: string,
+    @Body({ schema: corpoDaRetiradaNaApi, pipes: [validar] }) corpo: CorpoDaRetiradaNaApi,
+    @SessaoAtual() sessao: Sessao,
+  ): Promise<void> {
+    return this.ofertas.confirmarRetirada(id, corpo.codigo, sessao)
   }
 
   @Post(':id/cancelamento')
