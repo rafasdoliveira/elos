@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #49
-- **Issue:** —
+- **Issue:** #179
 - **Tipo:** feat
 - **Área:** api e web, módulo `impacto` (o mesmo das SPEC-014 e SPEC-015); painel da instituição `/instituicao`
 - **Origem:** HU #49 (os dois últimos critérios); protótipo (#42), telas 2.1 e 5.2, ajuste D14; fora de escopo da SPEC-006
