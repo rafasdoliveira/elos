@@ -1,9 +1,9 @@
 # SPEC-016 · Cotar, pedir e acompanhar entregas no provedor simulado
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #60
 - **Issue:** —
