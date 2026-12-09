@@ -20,7 +20,7 @@ import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import {
   Form,
   FormControl,
@@ -144,15 +144,15 @@ export function PaginaEditarNecessidade() {
 
 function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
+    <Pagina estreita>
+      <CabecalhoDaPagina>
         <Link to="/instituicao/necessidades" className="text-sm underline underline-offset-4">
           Voltar para as necessidades
         </Link>
-        <h1 className="text-2xl leading-none font-semibold">{titulo}</h1>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+        <h1 className="text-3xl font-semibold tracking-tight">{titulo}</h1>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina>{children}</ConteudoDaPagina>
+    </Pagina>
   )
 }
 

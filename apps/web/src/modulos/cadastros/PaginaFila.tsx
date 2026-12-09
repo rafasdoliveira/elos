@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina, Secao } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { BotaoSair } from '@/modulos/auth'
 import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
 import { ImpactoDoElos } from '@/modulos/impacto'
 
@@ -29,17 +28,16 @@ export function PaginaFila() {
   }, [location.state, navegar])
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Aprovações de cadastro</h1>
+    <Pagina>
+      <CabecalhoDaPagina className="flex flex-row items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Aprovações de cadastro</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline">
             <Link to="/admin/administradores">Administradores</Link>
           </Button>
-          <BotaoSair />
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         {estado?.recusa && <Recusa>{estado.recusa}</Recusa>}
         {fila.isPending && <Carregando />}
@@ -76,8 +74,10 @@ export function PaginaFila() {
             ))}
           </ul>
         )}
-        <ImpactoDoElos />
-      </CardContent>
-    </Card>
+        <Secao>
+          <ImpactoDoElos />
+        </Secao>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }

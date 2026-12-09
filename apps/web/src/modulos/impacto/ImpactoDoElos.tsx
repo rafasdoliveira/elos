@@ -11,7 +11,7 @@ export function ImpactoDoElos() {
   if (!impacto.isSuccess) return null
   const { mes, total, atualizadoEm } = impacto.data
   return (
-    <section aria-labelledby="impacto-do-elos" className="space-y-3 border-t pt-4">
+    <section aria-labelledby="impacto-do-elos" className="space-y-3">
       <h2 id="impacto-do-elos" className="font-semibold">
         Impacto do Elos
       </h2>

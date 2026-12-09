@@ -10,6 +10,19 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 }
 
+// O jsdom também não tem matchMedia, que a barra lateral usa para saber se a tela é estreita
+window.matchMedia ??= (consulta: string) =>
+  ({
+    matches: false,
+    media: consulta,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList
+
 afterEach(() => {
   cleanup()
   restaurarApi()
