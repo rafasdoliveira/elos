@@ -49,7 +49,7 @@ Regras deste arquivo:
 ## Cadastro
 
 - CNPJ ativo na BrasilAPI e aprovação do admin (ADR-021); a lista de naturezas jurídicas aceitas para instituições fica na spec do cadastro.
-- Fila e decisão do admin prontas só para doadores (SPEC-003, #124): só entra na fila quem confirmou o e-mail, e a decisão grava quem decidiu e quando na `Conta`. O cadastro de instituição já existe (SPEC-004, #130). A regra de um cadastro por CNPJ, de doador ou de instituição, é conferida pela api, porque o índice único vale só dentro de cada tabela: dois envios simultâneos do mesmo CNPJ, um de cada tipo, ainda podem gravar os dois cadastros. As instituições e o responsável técnico ainda não entram na fila: isso é a SPEC-005 (#134), e a HU #47 só fecha com ela.
+- Fila e decisão do admin para doadores (SPEC-003, #124) e instituições (SPEC-005, #134): só entra na fila quem confirmou o e-mail, e a decisão grava quem decidiu e quando na `Conta`. A regra de um cadastro por CNPJ, de doador ou de instituição, é conferida pela api, porque o índice único vale só dentro de cada tabela: dois envios simultâneos do mesmo CNPJ, um de cada tipo, ainda podem gravar os dois cadastros (SPEC-004). O responsável técnico da saúde é conferido pelo admin, sem base externa.
 
 ## Revisão do protótipo (#42)
 

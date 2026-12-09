@@ -1,5 +1,7 @@
 import {
   MENSAGEM_DE_CADASTRO_JA_ANALISADO,
+  NATUREZAS_JURIDICAS_ACEITAS,
+  naturezaAceita,
   recusaDeCadastro,
   type DetalheDoCadastro,
   type RecusaDeCadastro,
@@ -11,7 +13,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza, horaEmFortaleza } from '@/compartilhado/horario'
-import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { Alerta, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
@@ -30,12 +32,20 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
+import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
 
 import { useAprovar, useCadastro, useRecusar } from './consultas'
 import { cnpjComMascara } from './formato'
 import type { EstadoDaFila } from './PaginaFila'
 
-// Telas 4.1 (conferência) e 4.4 (diálogo "Recusar cadastro") da SPEC-003
+// "3999 · Associação Privada"; um código fora da tabela aparece sozinho (SPEC-005, CA-4)
+function naturezaComNome(codigo: string | null): string {
+  if (!codigo) return '—'
+  return naturezaAceita(codigo) ? `${codigo} · ${NATUREZAS_JURIDICAS_ACEITAS[codigo]}` : codigo
+}
+
+// Telas 4.1 (conferência) e 4.4 (diálogo "Recusar cadastro") da SPEC-003; a 4.5, com os dados da
+// instituição, da SPEC-005
 export function PaginaDoCadastro() {
   const id = useParams().id ?? ''
   const cadastro = useCadastro(id)
@@ -75,7 +85,12 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
     }
   }
 
+  const instituicao = cadastro.tipo === 'instituicao'
   const dados: [string, string][] = [
+    ['Tipo', instituicao ? 'Instituição' : 'Doador'],
+    ...(cadastro.frente
+      ? [['Frente', ROTULOS_DAS_FRENTES[cadastro.frente]] as [string, string]]
+      : []),
     ['Razão social', cadastro.razaoSocial],
     ['CNPJ', cnpjComMascara(cadastro.cnpj)],
     ['Endereço', cadastro.endereco],
@@ -83,8 +98,17 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
     ['Responsável', cadastro.responsavel],
     ['E-mail de acesso', cadastro.email],
     ['Situação cadastral na Receita Federal', cadastro.situacaoCadastral ?? '—'],
-    ['Natureza jurídica (código)', cadastro.codigoNaturezaJuridica ?? '—'],
+    instituicao
+      ? ['Natureza jurídica', naturezaComNome(cadastro.codigoNaturezaJuridica)]
+      : ['Natureza jurídica (código)', cadastro.codigoNaturezaJuridica ?? '—'],
     ['Data da consulta', cadastro.consultadoEm ? dataEHoraEmFortaleza(cadastro.consultadoEm) : '—'],
+    // Só a instituição da saúde tem o responsável técnico (SPEC-005, CA-4 e CA-5)
+    ...(cadastro.frente === 'saude'
+      ? ([
+          ['Responsável técnico', cadastro.responsavelTecnico ?? '—'],
+          ['Registro no conselho', cadastro.registroNoConselho ?? '—'],
+        ] as [string, string][])
+      : []),
   ]
 
   return (
@@ -97,6 +121,12 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
           </div>
         ))}
       </dl>
+      {cadastro.frente === 'saude' && (
+        <Alerta tom="atencao">
+          Confira o registro no conselho antes de aprovar: a instituição só recebe medicamentos com
+          o responsável técnico conferido.
+        </Alerta>
+      )}
       {pendente && cadastro.proximaTentativa && (
         <p className="text-sm">
           {`Consulta do CNPJ pendente. Nova tentativa às ${horaEmFortaleza(cadastro.proximaTentativa)}.`}

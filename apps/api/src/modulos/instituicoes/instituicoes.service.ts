@@ -11,7 +11,6 @@ import {
   MENSAGEM_DE_NATUREZA_RECUSADA,
   naturezaAceita,
   type CadastroDeInstituicao,
-  type FrenteDeAtuacao,
   type RespostaDoCadastroDeInstituicao,
 } from '@elos/contratos'
 import { argon2id, hash } from 'argon2'
@@ -32,6 +31,7 @@ import {
   motivoDaRecusa,
 } from '../../compartilhado/cnpj/situacao-do-cnpj.js'
 import { EnvioDeEmail } from '../../compartilhado/email/envio-de-email.js'
+import { FRENTE_NO_BANCO } from '../../compartilhado/frentes.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
@@ -42,13 +42,6 @@ const VALIDADE_DO_LINK_MS = 24 * 60 * 60 * 1000
 const VERSAO_DOS_TERMOS = 'rascunho'
 
 const MOTIVO_DE_NATUREZA_RECUSADA = 'CNPJ não é de associação, fundação ou organização religiosa'
-
-// O enum do banco não aceita hífen
-const FRENTE_NO_BANCO = {
-  alimentacao: 'alimentacao',
-  saude: 'saude',
-  'assistencia-social': 'assistencia_social',
-} as const satisfies Record<FrenteDeAtuacao, string>
 
 // A natureza jurídica só recusa o CNPJ ativo; inexistente e inativo têm motivo próprio (CA-24)
 function motivoDaRecusaDaInstituicao(consulta: ResultadoDaConsulta): string | null {

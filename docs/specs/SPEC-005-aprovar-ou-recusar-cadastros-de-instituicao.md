@@ -1,12 +1,12 @@
 # SPEC-005 · Aprovar ou recusar cadastros de instituição
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #47
-- **Issue:** —
+- **Issue:** #134
 - **Tipo:** feat
 - **Área:** api e web, módulo `cadastros` (SPEC-003), que passa a ler também as instituições do módulo `instituicoes` (SPEC-004)
 - **Origem:** HU #47, segunda spec, como combinado na SPEC-003 ("Fora de escopo"); protótipo (#42), telas 4.1, 4.4 e 4.5 e o ajuste D5
@@ -87,3 +87,26 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `134-aprovar-ou-recusar-cadastros-de-instituicao`. Arquivos de teste: api em `apps/api/src/modulos/cadastros/cadastros.instituicoes.spec.ts` (service) e `apps/api/test/cadastros-de-instituicao.e2e-spec.ts` (rotas); web em `apps/web/src/modulos/cadastros/cadastros.instituicoes.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | service; e2e (ordem e tipo); web | ✅ |
+| CA-2 | service (formato da frente); e2e; web | ✅ |
+| CA-3 | service; e2e (fora da fila e 404 pelo id) | ✅ |
+| CA-4 | service; web (tipo, frente, natureza com o nome e sem o responsável técnico) | ✅ |
+| CA-5 | service; e2e; web (responsável técnico, registro e aviso) | ✅ |
+| CA-6 | service; e2e | ✅ |
+| CA-7 | e2e (entrar responde 200 com o perfil `instituicao`); o destino `/instituicao` é o teste da SPEC-002 em `PaginaEntrar.test.tsx` | ✅ |
+| CA-8 | service; e2e; web | ✅ |
+| CA-9 | service; e2e; web | ✅ |
+| CA-10 | e2e (403 com o motivo); a mensagem na tela é o teste da SPEC-002 em `PaginaEntrar.test.tsx` | ✅ |
+| CA-11 | service | ✅ |
+| CA-12 | service; e2e | ✅ |
+| CA-13 | e2e: a nova tentativa não consulta o CNPJ recusado e mantém a decisão do admin | ✅ |
+
+- **Textos das telas:** seguem a spec. A conferência com as telas 4.1 e 4.5 do Figma, citada em "Riscos e perguntas", continua por fazer.
+- **Natureza jurídica:** a tela mostra o código e o nome pela tabela de `@elos/contratos` (SPEC-004). Um código fora da tabela aparece sozinho.

@@ -30,6 +30,7 @@ function contaPendente(consulta: 'feita' | 'pendente' = 'feita') {
       consultadoEm: consulta === 'feita' ? new Date('2026-12-08T12:00:01.000Z') : null,
       proximaTentativa: consulta === 'pendente' ? new Date('2026-12-08T12:30:00.000Z') : null,
     },
+    instituicao: null,
   }
 }
 
@@ -85,6 +86,8 @@ describe('CadastrosService.fila', () => {
         cnpj: '11222333000181',
         enviadoEm: '2026-12-08T12:00:00.000Z',
         consulta: 'pendente',
+        tipo: 'doador',
+        frente: null,
       },
     ])
   })
@@ -104,7 +107,7 @@ describe('CadastrosService.fila', () => {
     )
   })
 
-  it('CA-3 · busca só contas de doador na situação pendente', async () => {
+  it('CA-3 · busca só contas na situação pendente', async () => {
     // Arrange
     const { service, prisma } = montar()
 
@@ -114,7 +117,13 @@ describe('CadastrosService.fila', () => {
     // Assert
     expect(prisma.conta.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ perfil: 'empresa', situacao: 'pendente' }),
+        where: expect.objectContaining({
+          situacao: 'pendente',
+          OR: [
+            { perfil: 'empresa', doador: { isNot: null } },
+            { perfil: 'instituicao', instituicao: { isNot: null } },
+          ],
+        }),
       }),
     )
   })
@@ -143,6 +152,10 @@ describe('CadastrosService.detalhe', () => {
       codigoNaturezaJuridica: '2062',
       consultadoEm: '2026-12-08T12:00:01.000Z',
       proximaTentativa: null,
+      tipo: 'doador',
+      frente: null,
+      responsavelTecnico: null,
+      registroNoConselho: null,
     })
   })
 
@@ -207,7 +220,14 @@ describe('CadastrosService.aprovar', () => {
 
     // Assert
     expect(prisma.conta.updateMany).toHaveBeenCalledWith({
-      where: { id: ID, situacao: 'pendente', doador: { is: { consulta: 'feita' } } },
+      where: {
+        id: ID,
+        situacao: 'pendente',
+        OR: [
+          { doador: { is: { consulta: 'feita' } } },
+          { instituicao: { is: { consulta: 'feita' } } },
+        ],
+      },
       data: { situacao: 'aprovada', decididaPor: ADMIN.contaId, decididaEm: expect.any(Date) },
     })
   })

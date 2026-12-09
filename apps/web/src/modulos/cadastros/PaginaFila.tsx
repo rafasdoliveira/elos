@@ -6,6 +6,7 @@ import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { BotaoSair } from '@/modulos/auth'
+import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
 
 import { useFila } from './consultas'
 import { cnpjComMascara } from './formato'
@@ -13,7 +14,8 @@ import { cnpjComMascara } from './formato'
 // O resultado da última decisão chega no state da navegação, vindo da conferência
 export type EstadoDaFila = { aviso?: string; recusa?: string } | null
 
-// Tela 4.1, "Aprovações de cadastro" (SPEC-003, CA-1 a CA-4)
+// Tela 4.1, "Aprovações de cadastro" (SPEC-003, CA-1 a CA-4), com doadores e instituições
+// (SPEC-005, CA-1 e CA-2)
 export function PaginaFila() {
   const fila = useFila()
   const navegar = useNavigate()
@@ -49,6 +51,12 @@ export function PaginaFila() {
                   className="hover:bg-muted flex flex-wrap items-center justify-between gap-2 rounded-md p-3"
                 >
                   <span className="font-medium">{cadastro.razaoSocial}</span>
+                  <span className="text-sm">
+                    {cadastro.tipo === 'instituicao' ? 'Instituição' : 'Doador'}
+                  </span>
+                  {cadastro.frente && (
+                    <span className="text-sm">{ROTULOS_DAS_FRENTES[cadastro.frente]}</span>
+                  )}
                   <span className="text-muted-foreground text-sm">
                     {cnpjComMascara(cadastro.cnpj)}
                   </span>
