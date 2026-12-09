@@ -21,3 +21,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-013](SPEC-013-combinar-a-retirada-por-mensagens.md) | Combinar a retirada por mensagens anônimas | #57 | implementada | #162 |
 | [SPEC-014](SPEC-014-ver-o-impacto-da-plataforma.md) | Ver o impacto da plataforma | #63 | implementada | #164 |
 | [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | implementada | #165 |
+| [SPEC-016](SPEC-016-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | rascunho | — |
