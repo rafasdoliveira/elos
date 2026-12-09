@@ -31,7 +31,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { useCadastrarInstituicao } from '@/modulos/instituicoes'
+import { ROTULOS_DAS_FRENTES, useCadastrarInstituicao } from '@/modulos/instituicoes'
 
 import type { TipoDeCadastro } from './api'
 import { useCadastrarDoador, useConsultarCnpj } from './consultas'
@@ -42,11 +42,7 @@ const LEGENDAS_DO_ENDERECO: Record<TipoDeCadastro, string> = {
     'Usado para calcular a distância. Só a instituição que combinar uma retirada vê este endereço, até a retirada terminar.',
   instituicao: 'Usado só para calcular a distância e para a entrega; nunca aparece para doadores.',
 }
-const FRENTES: { valor: FrenteDeAtuacao; rotulo: string }[] = [
-  { valor: 'alimentacao', rotulo: 'Alimentação' },
-  { valor: 'saude', rotulo: 'Saúde' },
-  { valor: 'assistencia-social', rotulo: 'Assistência social' },
-]
+const FRENTES = Object.entries(ROTULOS_DAS_FRENTES) as [FrenteDeAtuacao, string][]
 const ROTULO_DO_ACEITE = 'Li e aceito os termos de uso e a política de privacidade (LGPD)'
 const OBRIGATORIO = 'Campo obrigatório.'
 
@@ -445,7 +441,7 @@ function CamposDaFrente({
                 ref={field.ref}
                 className="flex flex-wrap gap-4"
               >
-                {FRENTES.map(({ valor, rotulo }) => (
+                {FRENTES.map(([valor, rotulo]) => (
                   <Label key={valor} className="font-normal">
                     <RadioGroupItem value={valor} />
                     {rotulo}

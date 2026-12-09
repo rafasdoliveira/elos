@@ -7,7 +7,9 @@ import {
 } from '@elos/contratos'
 import { PinoLogger } from 'nestjs-pino'
 
+import type { Prisma } from '../../generated/prisma/client.js'
 import { EnvioDeEmail, type MensagemDeEmail } from '../../compartilhado/email/envio-de-email.js'
+import { FRENTE_DO_CONTRATO, type FrenteNoBanco } from '../../compartilhado/frentes.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
@@ -16,16 +18,18 @@ import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 // Um id fora do formato faria o PostgreSQL recusar a consulta com erro 500
 const FORMATO_DE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// Só contas de doador com o e-mail confirmado: admin e instituição não entram nesta spec, e um
-// cadastro aprovado sem o e-mail confirmado nunca receberia o aviso (CA-2). O que fica fora da
+// Só contas de doador (SPEC-003) e de instituição (SPEC-005) com o e-mail confirmado: um cadastro
+// aprovado sem o e-mail confirmado nunca receberia o aviso (SPEC-003, CA-2). O que fica fora da
 // fila também não abre nem é decidido pelo id
-const DE_DOADOR = {
-  perfil: 'empresa',
-  doador: { isNot: null },
+const NA_FILA = {
   emailConfirmadoEm: { not: null },
-} as const
+  OR: [
+    { perfil: 'empresa', doador: { isNot: null } },
+    { perfil: 'instituicao', instituicao: { isNot: null } },
+  ],
+} satisfies Prisma.ContaWhereInput
 
-const DADOS_DO_DOADOR = {
+const DADOS_DO_CADASTRO = {
   razaoSocial: true,
   cnpj: true,
   endereco: true,
@@ -37,6 +41,42 @@ const DADOS_DO_DOADOR = {
   consultadoEm: true,
   proximaTentativa: true,
 } as const
+
+const DADOS_DA_INSTITUICAO = {
+  ...DADOS_DO_CADASTRO,
+  frente: true,
+  responsavelTecnico: true,
+  registroNoConselho: true,
+} as const
+
+// A fila não lê o responsável técnico: só o detalhe o mostra (CA-5)
+type Instituicao = {
+  frente: FrenteNoBanco
+  responsavelTecnico?: string | null
+  registroNoConselho?: string | null
+}
+
+// A conta tem o cadastro de doador ou o de instituição: a fila e o detalhe tratam os dois iguais
+function cadastroDa<D>(conta: { doador: D | null; instituicao: (D & Instituicao) | null }) {
+  const { instituicao } = conta
+  if (instituicao) {
+    return {
+      tipo: 'instituicao' as const,
+      dados: instituicao,
+      frente: FRENTE_DO_CONTRATO[instituicao.frente],
+      responsavelTecnico: instituicao.responsavelTecnico ?? null,
+      registroNoConselho: instituicao.registroNoConselho ?? null,
+    }
+  }
+  if (!conta.doador) return null
+  return {
+    tipo: 'doador' as const,
+    dados: conta.doador,
+    frente: null,
+    responsavelTecnico: null,
+    registroNoConselho: null,
+  }
+}
 
 @Injectable()
 export class CadastrosService {
@@ -52,60 +92,77 @@ export class CadastrosService {
   }
 
   async fila(): Promise<CadastroNaFila[]> {
+    const resumo = { razaoSocial: true, cnpj: true, consulta: true } as const
     const contas = await this.prisma.conta.findMany({
-      where: { ...DE_DOADOR, situacao: 'pendente' },
+      where: { ...NA_FILA, situacao: 'pendente' },
       orderBy: { criadaEm: 'asc' },
       select: {
         id: true,
         criadaEm: true,
-        doador: { select: { razaoSocial: true, cnpj: true, consulta: true } },
+        doador: { select: resumo },
+        instituicao: { select: { ...resumo, frente: true } },
       },
     })
-    return contas.flatMap(({ id, criadaEm, doador }) =>
-      doador
-        ? [
-            {
-              id,
-              razaoSocial: doador.razaoSocial,
-              cnpj: doador.cnpj,
-              enviadoEm: criadaEm.toISOString(),
-              consulta: doador.consulta,
-            },
-          ]
-        : [],
-    )
+    return contas.flatMap((conta) => {
+      const cadastro = cadastroDa(conta)
+      if (!cadastro) return []
+      return [
+        {
+          id: conta.id,
+          razaoSocial: cadastro.dados.razaoSocial,
+          cnpj: cadastro.dados.cnpj,
+          enviadoEm: conta.criadaEm.toISOString(),
+          consulta: cadastro.dados.consulta,
+          tipo: cadastro.tipo,
+          frente: cadastro.frente,
+        },
+      ]
+    })
   }
 
   async detalhe(id: string): Promise<DetalheDoCadastro> {
-    const { email, criadaEm, doador } = await this.buscar(id)
+    const { email, criadaEm, cadastro } = await this.buscar(id)
+    const dados = cadastro.dados
     return {
       id,
-      razaoSocial: doador.razaoSocial,
-      cnpj: doador.cnpj,
+      tipo: cadastro.tipo,
+      frente: cadastro.frente,
+      responsavelTecnico: cadastro.responsavelTecnico,
+      registroNoConselho: cadastro.registroNoConselho,
+      razaoSocial: dados.razaoSocial,
+      cnpj: dados.cnpj,
       enviadoEm: criadaEm.toISOString(),
-      consulta: doador.consulta,
-      endereco: doador.endereco,
-      cep: doador.cep,
-      responsavel: doador.responsavel,
+      consulta: dados.consulta,
+      endereco: dados.endereco,
+      cep: dados.cep,
+      responsavel: dados.responsavel,
       email,
-      situacaoCadastral: doador.situacaoCadastral,
-      codigoNaturezaJuridica: doador.codigoNaturezaJuridica,
-      consultadoEm: doador.consultadoEm?.toISOString() ?? null,
-      proximaTentativa: doador.proximaTentativa?.toISOString() ?? null,
+      situacaoCadastral: dados.situacaoCadastral,
+      codigoNaturezaJuridica: dados.codigoNaturezaJuridica,
+      consultadoEm: dados.consultadoEm?.toISOString() ?? null,
+      proximaTentativa: dados.proximaTentativa?.toISOString() ?? null,
     }
   }
 
   async aprovar(id: string, admin: Sessao): Promise<void> {
     const conta = await this.buscarPendente(id)
-    if (conta.doador.consulta === 'pendente') {
+    if (conta.cadastro.dados.consulta === 'pendente') {
       throw paraQuemUsa(
         new ConflictException('A consulta do CNPJ ainda não foi feita. Aprove depois dela.'),
       )
     }
 
-    // A condição na gravação decide entre dois admins ao mesmo tempo (CA-16)
+    // A condição na gravação decide entre dois admins ao mesmo tempo (SPEC-003, CA-16; SPEC-005,
+    // CA-12)
     await this.gravar(
-      { id, situacao: 'pendente', doador: { is: { consulta: 'feita' } } },
+      {
+        id,
+        situacao: 'pendente',
+        OR: [
+          { doador: { is: { consulta: 'feita' } } },
+          { instituicao: { is: { consulta: 'feita' } } },
+        ],
+      },
       { situacao: 'aprovada', decididaPor: admin.contaId, decididaEm: new Date() },
     )
     this.registro.registrar({ acao: 'cadastro.aprovado', contaId: admin.contaId, perfil: 'admin' })
@@ -144,18 +201,20 @@ export class CadastrosService {
   private async buscar(id: string) {
     const conta = FORMATO_DE_UUID.test(id)
       ? await this.prisma.conta.findFirst({
-          where: { id, ...DE_DOADOR },
+          where: { id, ...NA_FILA },
           select: {
             id: true,
             email: true,
             situacao: true,
             criadaEm: true,
-            doador: { select: DADOS_DO_DOADOR },
+            doador: { select: DADOS_DO_CADASTRO },
+            instituicao: { select: DADOS_DA_INSTITUICAO },
           },
         })
       : null
-    if (!conta?.doador) throw paraQuemUsa(new NotFoundException('Cadastro não encontrado.'))
-    return { ...conta, doador: conta.doador }
+    const cadastro = conta && cadastroDa(conta)
+    if (!conta || !cadastro) throw paraQuemUsa(new NotFoundException('Cadastro não encontrado.'))
+    return { email: conta.email, situacao: conta.situacao, criadaEm: conta.criadaEm, cadastro }
   }
 
   private async buscarPendente(id: string) {

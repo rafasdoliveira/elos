@@ -48,6 +48,8 @@ describe('filaDeCadastros', () => {
         cnpj: '11222333000181',
         enviadoEm: '2026-12-08T12:00:00.000Z',
         consulta: 'feita',
+        tipo: 'doador',
+        frente: null,
       },
       {
         id: ID,
@@ -55,6 +57,8 @@ describe('filaDeCadastros', () => {
         cnpj: '12ABC34501DE35',
         enviadoEm: '2026-12-08T13:00:00.000Z',
         consulta: 'pendente',
+        tipo: 'doador',
+        frente: null,
       },
     ])
 
@@ -80,6 +84,58 @@ describe('detalheDoCadastro', () => {
       consultadoEm: null,
       proximaTentativa: '2026-12-08T12:30:00.000Z',
       enviadoEm: '2026-12-08T12:00:00.000Z',
+      tipo: 'doador',
+      frente: null,
+      responsavelTecnico: null,
+      registroNoConselho: null,
+    })
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+})
+
+describe('cadastros de instituição (SPEC-005)', () => {
+  const instituicao = {
+    id: ID,
+    razaoSocial: 'Associação Exemplo',
+    cnpj: '11222333000181',
+    enviadoEm: '2026-12-08T12:00:00.000Z',
+    consulta: 'feita',
+    tipo: 'instituicao',
+    frente: 'saude',
+  }
+
+  it('CA-1 · a linha da fila exige o tipo do cadastro', () => {
+    // Act
+    const resultado = filaDeCadastros.safeParse([{ ...instituicao, tipo: undefined }])
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+
+  it('CA-2 · a linha da fila aceita a frente da instituição', () => {
+    // Act
+    const resultado = filaDeCadastros.safeParse([{ ...instituicao, frente: 'assistencia-social' }])
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it('CA-5 · o detalhe aceita o responsável técnico e o registro no conselho', () => {
+    // Act
+    const resultado = detalheDoCadastro.safeParse({
+      ...instituicao,
+      endereco: 'Rua Exemplo, 200, Centro, Fortaleza/CE',
+      cep: '60000000',
+      responsavel: 'Maria Exemplo',
+      email: 'contato@ong-exemplo.org.br',
+      situacaoCadastral: 'ATIVA',
+      codigoNaturezaJuridica: '3999',
+      consultadoEm: '2026-12-08T12:00:01.000Z',
+      proximaTentativa: null,
+      responsavelTecnico: 'Joana Exemplo',
+      registroNoConselho: 'CRF-CE 12345',
     })
 
     // Assert

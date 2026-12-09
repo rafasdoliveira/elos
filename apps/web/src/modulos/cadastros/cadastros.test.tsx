@@ -16,6 +16,8 @@ const ANTIGO = {
   cnpj: '11222333000181',
   enviadoEm: '2026-12-08T12:00:00.000Z',
   consulta: 'feita',
+  tipo: 'doador',
+  frente: null,
 }
 
 const NOVO = {
@@ -24,6 +26,8 @@ const NOVO = {
   cnpj: '12ABC34501DE35',
   enviadoEm: '2026-12-08T13:30:00.000Z',
   consulta: 'pendente',
+  tipo: 'doador',
+  frente: null,
 }
 
 function detalhe(consulta: 'feita' | 'pendente' = 'feita') {
@@ -38,6 +42,8 @@ function detalhe(consulta: 'feita' | 'pendente' = 'feita') {
     codigoNaturezaJuridica: consulta === 'feita' ? '2062' : null,
     consultadoEm: consulta === 'feita' ? '2026-12-08T12:00:01.000Z' : null,
     proximaTentativa: consulta === 'pendente' ? '2026-12-08T12:30:00.000Z' : null,
+    responsavelTecnico: null,
+    registroNoConselho: null,
   }
 }
 

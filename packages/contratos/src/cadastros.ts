@@ -1,11 +1,16 @@
 import { z } from 'zod'
 
-// Fila e decisão do admin sobre os cadastros de doador (SPEC-003, ADR-021)
+import { frenteDeAtuacao } from './instituicoes.js'
+
+// Fila e decisão do admin sobre os cadastros de doador (SPEC-003) e de instituição (SPEC-005),
+// ADR-021
 
 // A tela reconhece por ela o cadastro que outro admin decidiu antes (CA-16)
 export const MENSAGEM_DE_CADASTRO_JA_ANALISADO = 'Este cadastro já foi analisado.'
 
 const consulta = z.enum(['feita', 'pendente'])
+
+export const tipoDeCadastro = z.enum(['doador', 'instituicao'])
 
 export const cadastroNaFila = z.object({
   // Id opaco da conta (ADR-008)
@@ -16,6 +21,9 @@ export const cadastroNaFila = z.object({
   // ISO 8601
   enviadoEm: z.iso.datetime(),
   consulta,
+  tipo: tipoDeCadastro,
+  // Só da instituição (SPEC-005, CA-2)
+  frente: frenteDeAtuacao.nullable(),
 })
 
 export const filaDeCadastros = z.array(cadastroNaFila)
@@ -30,6 +38,9 @@ export const detalheDoCadastro = cadastroNaFila.extend({
   consultadoEm: z.iso.datetime().nullable(),
   // Só com a consulta pendente (CA-9)
   proximaTentativa: z.iso.datetime().nullable(),
+  // Só da instituição da frente de saúde (SPEC-005, CA-5; ADR-020)
+  responsavelTecnico: z.string().nullable(),
+  registroNoConselho: z.string().nullable(),
 })
 
 export const recusaDeCadastro = z.object({
@@ -40,6 +51,7 @@ export const recusaDeCadastro = z.object({
     .max(500, { error: 'O motivo pode ter até 500 caracteres.' }),
 })
 
+export type TipoDeCadastro = z.infer<typeof tipoDeCadastro>
 export type CadastroNaFila = z.infer<typeof cadastroNaFila>
 export type DetalheDoCadastro = z.infer<typeof detalheDoCadastro>
 export type RecusaDeCadastro = z.infer<typeof recusaDeCadastro>
