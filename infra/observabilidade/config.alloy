@@ -1,5 +1,6 @@
-// Alloy do Elos (ADR-014): lê os logs dos containers pelo socket do Docker e os envia ao Loki.
-// Mesmo arquivo no compose e no servidor.
+// Alloy do Elos: lê os logs dos containers pelo socket do Docker e os envia ao Loki (ADR-014), e é
+// o coletor das métricas (ADR-024): recebe o OTLP da api, coleta o servidor e os containers e
+// entrega tudo ao Prometheus por remote write. Mesmo arquivo no compose e no servidor.
 
 // Só os containers do Elos: os que têm a label elos.servico (docker-compose.yml e Terraform)
 discovery.docker "containers" {
@@ -59,5 +60,113 @@ loki.process "elos" {
 loki.write "loki" {
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---- Métricas (ADR-024) ----
+
+// A api manda por OTLP/HTTP (src/instrumentacao.ts), pela rede elos-telemetria
+otelcol.receiver.otlp "elos" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.transform.elos.input]
+  }
+}
+
+// O ambiente e o serviço vêm nos atributos do recurso; viram as labels "ambiente" e "servico" de
+// cada ponto, as mesmas dos logs. Os demais atributos do recurso (host, processo) ficam de fora
+otelcol.processor.transform "elos" {
+  error_mode = "ignore"
+
+  metric_statements {
+    context    = "datapoint"
+    statements = [
+      `set(attributes["ambiente"], resource.attributes["deployment.environment.name"])`,
+      `set(attributes["servico"], resource.attributes["service.name"])`,
+    ]
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.elos.input]
+  }
+}
+
+otelcol.processor.batch "elos" {
+  output {
+    metrics = [otelcol.exporter.prometheus.elos.input]
+  }
+}
+
+otelcol.exporter.prometheus "elos" {
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+// Servidor: CPU, memória, disco e rede, pelo /proc, /sys e / do servidor montados só leitura
+prometheus.exporter.unix "servidor" {
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/host/root"
+}
+
+prometheus.scrape "servidor" {
+  targets         = prometheus.exporter.unix.servidor.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.servidor.receiver]
+}
+
+prometheus.relabel "servidor" {
+  rule {
+    target_label = "servico"
+    replacement  = "servidor"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+// Containers: CPU, memória e início (o reinício aparece como mudança do container_start_time)
+prometheus.exporter.cadvisor "containers" {
+  docker_host      = "unix:///var/run/docker.sock"
+  docker_only      = true
+  storage_duration = "5m"
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.containers.receiver]
+}
+
+// Só os containers do Elos, com o ambiente e o serviço das labels deles; os demais são descartados
+prometheus.relabel "containers" {
+  rule {
+    source_labels = ["container_label_elos_servico"]
+    regex         = ""
+    action        = "drop"
+  }
+
+  rule {
+    source_labels = ["container_label_elos_ambiente"]
+    target_label  = "ambiente"
+  }
+
+  rule {
+    source_labels = ["container_label_elos_servico"]
+    target_label  = "servico"
+  }
+
+  rule {
+    regex  = "container_label_.*|id|image"
+    action = "labeldrop"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.remote_write "prometheus" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
   }
 }
