@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #53
-- **Issue:** —
+- **Issue:** #201
 - **Tipo:** feat
 - **Área:** api, módulo `conexoes` (configuração usada pela rodada da SPEC-010) e rotas novas de `/pontuacao`; web, tela nova do admin e item na barra lateral; `packages/contratos` (`pontuacao.ts`)
 - **Origem:** HU #53; protótipo (#42), tela 4.2; fora de escopo da SPEC-010

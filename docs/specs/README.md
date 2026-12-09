@@ -26,4 +26,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | implementada | #190 |
 | [SPEC-019](SPEC-019-escolher-entre-entrega-e-retirada.md) | Escolher entre entrega e retirada | #54 | aprovada | — |
 | [SPEC-020](SPEC-020-situacao-e-destino-das-ofertas.md) | Ver a situação e o destino anônimo das minhas ofertas | #51 | implementada | #197 |
-| [SPEC-021](SPEC-021-ajustar-pesos-e-prazos.md) | Ajustar pesos e prazos da pontuação | #53 | aprovada | — |
+| [SPEC-021](SPEC-021-ajustar-pesos-e-prazos.md) | Ajustar pesos e prazos da pontuação | #53 | aprovada | #201 |
