@@ -1,12 +1,4 @@
-import type { CategoriaDaOferta, ModoDaOferta, SituacaoDaOferta } from '@elos/contratos'
-
-export const ROTULOS_DAS_CATEGORIAS: Record<CategoriaDaOferta, string> = {
-  alimentos: 'Alimentos',
-  higiene: 'Produtos de higiene',
-  limpeza: 'Materiais de limpeza',
-  outros: 'Outros',
-  medicamentos: 'Medicamentos',
-}
+import type { ModoDaOferta, SituacaoDaOferta } from '@elos/contratos'
 
 export const ROTULOS_DOS_MODOS: Record<ModoDaOferta, string> = {
   moto: 'Entrega de moto',

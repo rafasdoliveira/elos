@@ -19,6 +19,11 @@ export function horaEmFortaleza(iso: string): string {
   return HORA.format(new Date(iso))
 }
 
+// "dd/mm/aaaa"
+export function dataEmFortaleza(iso: string): string {
+  return DATA.format(new Date(iso))
+}
+
 // "dd/mm/aaaa HH:MM"
 export function dataEHoraEmFortaleza(iso: string): string {
   return `${DATA.format(new Date(iso))} ${horaEmFortaleza(iso)}`

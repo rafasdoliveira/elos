@@ -1,6 +1,6 @@
 import type { Perfil } from '@elos/contratos'
 import type { ReactNode } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
@@ -53,6 +53,9 @@ export function PainelDaInstituicao() {
   return (
     <ComPerfil perfil="instituicao">
       <Moldura titulo="Painel da instituição">
+        <Button asChild className="w-full">
+          <Link to="/instituicao/necessidades">Necessidades</Link>
+        </Button>
         <BotaoSair />
       </Moldura>
     </ComPerfil>

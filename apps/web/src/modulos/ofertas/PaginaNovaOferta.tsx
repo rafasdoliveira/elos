@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router'
 import { z } from 'zod'
 
 import { mensagemDoErro } from '@/compartilhado/api'
+import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { Aviso, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
@@ -32,7 +33,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 
 import { usePublicarOferta } from './consultas'
-import { ROTULOS_DAS_CATEGORIAS, ROTULOS_DOS_MODOS } from './formato'
+import { ROTULOS_DOS_MODOS } from './formato'
 import type { EstadoDoPainel } from './PainelDoDoador'
 
 const CATEGORIAS: Exclude<CategoriaDaOferta, 'medicamentos'>[] = [

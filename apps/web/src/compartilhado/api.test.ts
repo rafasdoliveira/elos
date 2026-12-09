@@ -3,7 +3,14 @@ import { z } from 'zod'
 
 import { cancelar, chamadasA, falharSemResposta, responder, rotear } from '@/testes/api-falsa'
 
-import { buscar, definirAoTerminarSessao, enviar, enviarSemResposta, ErroDaApi } from './api'
+import {
+  buscar,
+  definirAoTerminarSessao,
+  enviar,
+  enviarSemResposta,
+  ErroDaApi,
+  substituir,
+} from './api'
 
 const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736'
 const schema = z.object({ ok: z.boolean() })
@@ -168,6 +175,26 @@ describe('enviar', () => {
 
     // Assert
     expect(erro).toMatchObject({ status: 409, message: 'Este CNPJ já tem cadastro.' })
+  })
+})
+
+describe('substituir', () => {
+  it('envia o corpo em JSON pelo PUT e devolve a resposta validada', async () => {
+    // Arrange
+    const adaptador = responder({ status: 200, corpo: { ok: true } })
+
+    // Act
+    const resposta = await substituir('/necessidades/1', { quantidade: 80 }, schema)
+
+    // Assert
+    expect(resposta).toEqual({ ok: true })
+    expect(adaptador).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'put',
+        url: '/necessidades/1',
+        data: JSON.stringify({ quantidade: 80 }),
+      }),
+    )
   })
 })
 
