@@ -1,4 +1,4 @@
-import { dataDaValidade, itensPorExtenso } from './formato'
+import { dataDaValidade, itensPorExtenso, temDestino } from './formato'
 
 describe('formato das ofertas (SPEC-008)', () => {
   it('CA-1 · mostra a validade como dd/mm/aaaa', () => {
@@ -24,4 +24,28 @@ describe('formato das ofertas (SPEC-008)', () => {
     // Assert
     expect(texto).toBe('3 itens')
   })
+})
+
+describe('destino das ofertas (SPEC-020)', () => {
+  it.each([
+    ['CA-1', 'conectada'],
+    ['CA-2', 'concluida'],
+  ] as const)('%s · a oferta %s tem destino', (_criterio, situacao) => {
+    // Act
+    const resultado = temDestino(situacao)
+
+    // Assert
+    expect(resultado).toBe(true)
+  })
+
+  it.each(['disponivel', 'em-proposta', 'expirada', 'cancelada'] as const)(
+    'CA-3 · a oferta %s não tem destino',
+    (situacao) => {
+      // Act
+      const resultado = temDestino(situacao)
+
+      // Assert
+      expect(resultado).toBe(false)
+    },
+  )
 })
