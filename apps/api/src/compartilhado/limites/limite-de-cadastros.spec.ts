@@ -1,5 +1,6 @@
 import type { ExecutionContext } from '@nestjs/common'
-import { ThrottlerException, type ThrottlerStorage } from '@nestjs/throttler'
+import { SELF_DECLARED_DEPS_METADATA } from '@nestjs/common/constants.js'
+import { ThrottlerException, ThrottlerStorage } from '@nestjs/throttler'
 
 import { LimiteDeCadastros } from './limite-de-cadastros.js'
 
@@ -52,5 +53,16 @@ describe('LimiteDeCadastros', () => {
 
     // Assert
     await expect(tentativa).rejects.toThrow(ThrottlerException)
+  })
+
+  // O build (tsc) grava Object no design:paramtypes, porque ThrottlerStorage também é uma interface;
+  // sem o token declarado, o Nest não acha a dependência na imagem, embora o Vitest passe (#158)
+  it('recebe o armazenamento pelo token do throttler, e não pelo tipo do parâmetro', () => {
+    // Act
+    const dependencias: { index: number; param: unknown }[] =
+      Reflect.getMetadata(SELF_DECLARED_DEPS_METADATA, LimiteDeCadastros) ?? []
+
+    // Assert
+    expect(dependencias).toContainEqual({ index: 0, param: ThrottlerStorage })
   })
 })

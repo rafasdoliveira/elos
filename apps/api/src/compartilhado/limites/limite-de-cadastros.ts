@@ -1,5 +1,5 @@
 import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common'
-import { ThrottlerException, ThrottlerStorage } from '@nestjs/throttler'
+import { InjectThrottlerStorage, ThrottlerException, ThrottlerStorage } from '@nestjs/throttler'
 import type { Request } from 'express'
 
 const UMA_HORA_MS = 60 * 60 * 1000
@@ -9,7 +9,8 @@ const LIMITE_POR_HORA = 5
 // cada rota à parte, e trocar o tipo de cadastro dobraria as tentativas de abuso
 @Injectable()
 export class LimiteDeCadastros implements CanActivate {
-  constructor(private readonly armazenamento: ThrottlerStorage) {}
+  // ThrottlerStorage é também uma interface: sem o token, o tsc grava Object e o Nest não a acha
+  constructor(@InjectThrottlerStorage() private readonly armazenamento: ThrottlerStorage) {}
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
     const requisicao = contexto.switchToHttp().getRequest<Request>()
