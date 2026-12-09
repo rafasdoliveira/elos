@@ -4,6 +4,12 @@
   "private": true,
   "description": "Serviço de entregas: cotação, pedido e acompanhamento pelo provedor simulado (ADR-018)",
   "type": "module",
+  "files": [
+    "dist",
+    "iniciar.mjs",
+    "prisma",
+    "prisma.config.ts"
+  ],
   "scripts": {
     "prebuild": "pnpm prisma:gerar",
     "build": "nest build",

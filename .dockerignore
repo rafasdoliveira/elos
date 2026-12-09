@@ -1,10 +1,11 @@
-# Contexto do build das imagens (apps/api/Dockerfile e apps/web/Dockerfile): só o código-fonte
+# Contexto do build das imagens (apps/*/Dockerfile): só o código-fonte
 **/node_modules
 **/dist
 **/coverage
 **/*.tsbuildinfo
 apps/api/src/generated
 apps/simulador-entregas/src/generated
+apps/entregas/src/generated
 **/.env
 **/.env.*
 !**/.env.example

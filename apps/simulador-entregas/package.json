@@ -4,6 +4,12 @@
   "private": true,
   "description": "Plataforma de entrega simulada, tratada como sistema externo (ADR-022)",
   "type": "module",
+  "files": [
+    "dist",
+    "iniciar.mjs",
+    "prisma",
+    "prisma.config.ts"
+  ],
   "scripts": {
     "prebuild": "pnpm prisma:gerar",
     "build": "nest build",

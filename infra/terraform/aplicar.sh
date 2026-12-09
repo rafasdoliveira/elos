@@ -18,6 +18,7 @@ terraform() {
     -e HOME=/tmp -e TF_IN_AUTOMATION=1 \
     -e TF_PLUGIN_CACHE_DIR="$pasta_do_projeto/terraform/plugins" \
     -e TF_VAR_cloudflare_tunnel_token -e TF_VAR_imagem_da_api -e TF_VAR_imagem_do_web \
+    -e TF_VAR_imagem_das_entregas -e TF_VAR_imagem_do_simulador \
     -e TF_VAR_senha_do_postgres \
     -e TF_VAR_senha_do_grafana -e TF_VAR_chave_do_resend -e TF_VAR_email_dos_alertas \
     -e TF_VAR_destinos_permitidos \

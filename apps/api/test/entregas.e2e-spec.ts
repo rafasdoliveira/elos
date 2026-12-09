@@ -512,6 +512,14 @@ describe('Entrega ou retirada (e2e, SPEC-019)', () => {
     expect(oferta.situacao).toBe('conectada')
   })
 
+  it('CA-15 · o aviso sem token e com o corpo inválido responde 401, não 400', async () => {
+    // Act
+    const resposta = await avisar({}, '')
+
+    // Assert
+    expect(resposta.status).toBe(401)
+  })
+
   it('CA-15 · o aviso com outro token responde 401', async () => {
     // Act
     const resposta = await avisar(
@@ -526,6 +534,69 @@ describe('Entrega ou retirada (e2e, SPEC-019)', () => {
 
     // Assert
     expect(resposta.status).toBe(401)
+  })
+
+  it('CA-16 · a equidade é a mesma para quem recebeu por entrega e por retirada', async () => {
+    // Arrange
+    const porEntrega = await comEntrega()
+    const porRetirada = await aceita()
+    await escolherRetirada(porRetirada)
+    const instituicoes = await prisma.proposta.findMany({
+      where: { id: { in: [porEntrega.propostaId, porRetirada.propostaId] } },
+      select: {
+        necessidade: { select: { instituicaoId: true } },
+        oferta: { select: { doadorId: true } },
+      },
+    })
+    const doadorId = instituicoes[0]?.oferta.doadorId ?? ''
+    for (const { necessidade } of instituicoes) {
+      await prisma.necessidade.create({
+        data: {
+          instituicaoId: necessidade.instituicaoId,
+          descricao: 'Feijão',
+          categoria: 'alimentos',
+          quantidade: 10,
+          unidade: 'pacotes',
+          prioridade: 'alta',
+        },
+      })
+    }
+    const { id: novaOferta } = await prisma.oferta.create({
+      data: {
+        doadorId,
+        produto: 'Feijão',
+        categoria: 'alimentos',
+        validade: new Date(`${dia(1)}T00:00:00Z`),
+        modo: 'moto',
+        itens: {
+          create: {
+            quantidade: 1,
+            pesoDaUnidade: 1,
+            comprimento: 10,
+            largura: 10,
+            altura: 10,
+            fragil: false,
+            refrigerado: false,
+          },
+        },
+      },
+      select: { id: true },
+    })
+    // A primeira proposta, recusada, faz a oferta ir para a outra instituição
+    const primeira = (await conexoes.propor(novaOferta, new Date())) ?? ''
+    await prisma.proposta.update({ where: { id: primeira }, data: { situacao: 'recusada' } })
+    await prisma.oferta.update({ where: { id: novaOferta }, data: { situacao: 'disponivel' } })
+
+    // Act
+    const segunda = (await conexoes.propor(novaOferta, new Date())) ?? ''
+
+    // Assert
+    const notas = await prisma.proposta.findMany({
+      where: { id: { in: [primeira, segunda] } },
+      select: { equidade: true, necessidade: { select: { instituicaoId: true } } },
+    })
+    expect(new Set(notas.map((nota) => nota.necessidade.instituicaoId)).size).toBe(2)
+    expect(notas[0]?.equidade).toBe(notas[1]?.equidade)
   })
 
   it('CA-17 · a cotação da proposta de outra instituição responde 404', async () => {

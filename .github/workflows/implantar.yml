@@ -47,6 +47,8 @@ jobs:
       DOMINIO: ${{ inputs.ambiente == 'producao' && 'elos.amorlin.dev' || 'elos-homolog.amorlin.dev' }}
       TF_VAR_imagem_da_api: ghcr.io/${{ github.repository_owner }}/elos-api:${{ inputs.tag }}
       TF_VAR_imagem_do_web: ghcr.io/${{ github.repository_owner }}/elos-web:${{ inputs.tag }}
+      TF_VAR_imagem_das_entregas: ghcr.io/${{ github.repository_owner }}/elos-entregas:${{ inputs.tag }}
+      TF_VAR_imagem_do_simulador: ghcr.io/${{ github.repository_owner }}/elos-simulador:${{ inputs.tag }}
     steps:
       - name: Conferir o ambiente e a tag
         run: |
@@ -69,6 +71,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull "$TF_VAR_imagem_da_api"
           docker pull "$TF_VAR_imagem_do_web"
+          docker pull "$TF_VAR_imagem_das_entregas"
+          docker pull "$TF_VAR_imagem_do_simulador"
           docker logout ghcr.io
 
       # A borda (rede, nginx e cloudflared) só é aplicada quando o código dela muda: a impressão

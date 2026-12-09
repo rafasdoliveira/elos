@@ -35,9 +35,9 @@ C4Context
   Rel(elos, brasilapi, "Confere CNPJ ativo e natureza jurídica no cadastro")
 
   Person(operador, "Operador da simulação", "Quem demonstra e testa as entregas")
-  System_Ext(simulador, "Simulador de entregas (planejado)", "Faz o papel da plataforma de entrega, como Uber ou 99 (ADR-022)")
+  System_Ext(simulador, "Simulador de entregas", "Faz o papel da plataforma de entrega, como Uber ou 99 (ADR-022)")
   Rel(elos, simulador, "Pede cotação e entrega, com endereços e contatos só depois do aceite")
-  Rel(simulador, elos, "Avisa a situação da entrega por webhook assinado")
+  Rel(elos, simulador, "Consulta a situação da entrega (webhook assinado planejado)")
   Rel(operador, simulador, "Avança as entregas e provoca falhas")
 ```
 
@@ -50,7 +50,7 @@ C4Context
 | Administrador | Pessoa        | —          | Perfil `admin`: administra cadastros (ADR-012)                               | —         |
 | Resend       | Sistema externo | API HTTP  | Entrega os e-mails da plataforma (ADR-015)                                   | resend.com |
 | BrasilAPI    | Sistema externo | API HTTP  | Situação e natureza jurídica do CNPJ (ADR-021)                               | brasilapi.com.br |
-| Simulador de entregas | Sistema externo (simulado) | NestJS, React | Plataforma de entrega simulada, com painel do operador (planejado) (ADR-022) | `apps/simulador-entregas` (implantação planejada) |
+| Simulador de entregas | Sistema externo (simulado) | NestJS, React | Plataforma de entrega simulada, com painel do operador (planejado) (ADR-022) | `apps/simulador-entregas` |
 | Operador da simulação | Pessoa | — | Avança as entregas e provoca falhas no painel do simulador | — |
 | Elos  | Sistema        | ver C2     | Cadastros, ofertas, necessidades e conexões, com anonimato entre as partes (ADR-008) | este repositório (planejado) |
 

@@ -55,6 +55,10 @@ jobs:
           - elos-api:develop
           - elos-web:latest
           - elos-web:develop
+          - elos-entregas:latest
+          - elos-entregas:develop
+          - elos-simulador:latest
+          - elos-simulador:develop
           - nginxinc/nginx-unprivileged:1.29-alpine
           - cloudflare/cloudflared:2026.12.0
           - postgres:17-alpine

@@ -25,8 +25,8 @@ C4Container
     Container(web, "Aplicação web", "React, React Router, TanStack Query, shadcn/ui", "Telas por perfil; valida respostas e formulários pelos contratos")
     Container(api, "API", "NestJS, Prisma", "Regras de negócio, sessão por cookie JWT, conexões e anonimato (ADR-008, ADR-012)")
     ContainerDb(banco, "Banco de dados", "PostgreSQL 17", "Cadastros, ofertas, necessidades e conexões")
-    Container(entregas, "Entregas (planejado)", "NestJS, Prisma", "Cotação, veículo e acompanhamento, com provedor simulado")
-    ContainerDb(bancoEntregas, "Banco de entregas (planejado)", "PostgreSQL 17, database entregas", "Entregas e eventos dos provedores")
+    Container(entregas, "Entregas", "NestJS, Prisma", "Cotação, pedido e acompanhamento, com provedor simulado")
+    ContainerDb(bancoEntregas, "Banco de entregas", "PostgreSQL 17, database entregas", "Entregas e a última situação avisada")
   }
 
   Rel(doador, web, "Usa", "HTTPS")
@@ -53,7 +53,7 @@ C4Container
   Rel(operador, painel, "Usa", "HTTPS")
   Rel(painel, simulador, "Chama", "HTTP/JSON")
   Rel(entregas, simulador, "Cota, pede e cancela", "HTTP/JSON, rede interna, chave de API")
-  Rel(simulador, entregas, "Avisa a situação", "webhook HMAC, rede interna")
+  Rel(entregas, simulador, "Consulta a situação a cada 15 s (webhook HMAC planejado)", "HTTP/JSON, rede interna")
   Rel(simulador, bancoSimulador, "Lê e grava", "SQL")
 ```
 
@@ -65,9 +65,9 @@ C4Container
 | API             | Container | NestJS 12, Prisma 7               | Regras de negócio, conexões e anonimato                           | `apps/api`           |
 | Banco de dados  | Container | PostgreSQL 17                     | Dados do domínio; só a api acessa                                 | `docker-compose.yml` (local), service do CI |
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
-| Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
+| Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018, SPEC-019) | `apps/entregas` |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
-| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks (planejados) e painel do operador (planejado) (ADR-022) | `apps/simulador-entregas` (implantação planejada) |
+| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks (planejados) e painel do operador (planejado) (ADR-022) | `apps/simulador-entregas` |
 | Banco do simulador | Container do simulador | PostgreSQL 17           | Database `simulador_entregas`, separado dos outros                | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota

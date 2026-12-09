@@ -1,12 +1,16 @@
 import {
   Body,
+  type CanActivate,
   Controller,
-  Headers,
+  type ExecutionContext,
   HttpCode,
+  Injectable,
   Post,
   StandardSchemaValidationPipe,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common'
+import type { Request } from 'express'
 import {
   MENSAGEM_DE_TOKEN_DE_SERVICO_INVALIDO,
   eventoDaEntrega,
@@ -20,26 +24,33 @@ import { PropostasService } from './propostas.service.js'
 
 const validar = new StandardSchemaValidationPipe({ transform: true })
 
+// Guard, e não conferência no handler: roda antes da validação do corpo, e o aviso sem o token
+// responde 401 mesmo com o corpo inválido (CA-15)
+@Injectable()
+export class TokenDoServicoDeEntregas implements CanActivate {
+  constructor(private readonly entregas: ServicoDeEntregas) {}
+
+  canActivate(contexto: ExecutionContext): boolean {
+    const requisicao = contexto.switchToHttp().getRequest<Request>()
+    if (this.entregas.tokenConfere(requisicao.headers.authorization)) return true
+    throw paraQuemUsa(new UnauthorizedException(MENSAGEM_DE_TOKEN_DE_SERVICO_INVALIDO))
+  }
+}
+
 // Só o serviço de entregas, pela rede interna e com o token de serviço do ambiente (ADR-018,
 // SPEC-019 CA-14 e CA-15). Sem sessão de pessoa: o token é a autorização. O nginx da borda não
 // encaminha /api/interno
 @Controller('interno/entregas')
 @Publica()
+@UseGuards(TokenDoServicoDeEntregas)
 export class EventosDaEntregaController {
-  constructor(
-    private readonly entregas: ServicoDeEntregas,
-    private readonly propostas: PropostasService,
-  ) {}
+  constructor(private readonly propostas: PropostasService) {}
 
   @Post('eventos')
   @HttpCode(204)
-  async receber(
-    @Headers('authorization') authorization: string | undefined,
+  receber(
     @Body({ schema: eventoDaEntrega, pipes: [validar] }) evento: EventoDaEntrega,
   ): Promise<void> {
-    if (!this.entregas.tokenConfere(authorization)) {
-      throw paraQuemUsa(new UnauthorizedException(MENSAGEM_DE_TOKEN_DE_SERVICO_INVALIDO))
-    }
-    await this.propostas.registrarEvento(evento)
+    return this.propostas.registrarEvento(evento)
   }
 }

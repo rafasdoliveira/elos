@@ -1,11 +1,11 @@
 # Um ambiente do Elos no servidor (ADR-010, ADR-032): PostgreSQL 17 com um database e um usuário
-# por serviço, api e web. O banco fica numa rede interna, sem saída; a api e o web também entram
-# na rede de borda, onde o nginx os encontra por <ambiente>-api e <ambiente>-web.
+# por serviço, api, web, serviço de entregas e simulador. O banco, as entregas e o simulador ficam
+# só na rede interna, sem saída; a api e o web também entram na rede de borda, onde o nginx os
+# encontra por <ambiente>-api e <ambiente>-web.
 
 locals {
   prefixo = "elos-${var.nome}"
-  # Um database e um usuário por serviço. entregas e simulador_entregas ficam prontos para
-  # quando esses apps existirem
+  # Um database e um usuário por serviço (ADR-018, ADR-022)
   databases = ["elos", "entregas", "simulador_entregas"]
 }
 
@@ -18,6 +18,18 @@ resource "random_password" "database" {
 # Assina o JWT do cookie de acesso (ADR-012). Trocá-lo encerra todas as sessões do ambiente
 resource "random_password" "jwt" {
   length  = 64
+  special = false
+}
+
+# Token de serviço entre a api e o serviço de entregas, nos dois sentidos (ADR-018)
+resource "random_password" "token_das_entregas" {
+  length  = 48
+  special = false
+}
+
+# Chave de API do simulador, que só o serviço de entregas usa (ADR-022)
+resource "random_password" "chave_do_simulador" {
+  length  = 48
   special = false
 }
 
@@ -46,6 +58,16 @@ resource "docker_image" "api" {
 
 resource "docker_image" "web" {
   name         = var.imagem_do_web
+  keep_locally = true
+}
+
+resource "docker_image" "entregas" {
+  name         = var.imagem_das_entregas
+  keep_locally = true
+}
+
+resource "docker_image" "simulador" {
+  name         = var.imagem_do_simulador
   keep_locally = true
 }
 
@@ -129,10 +151,15 @@ resource "docker_container" "api" {
     "EMAIL_DESTINOS_PERMITIDOS=${var.nome == "homologacao" ? var.destinos_permitidos : ""}",
     # Métricas por OTLP ao Alloy, pela rede de telemetria (ADR-024)
     "OTEL_EXPORTER_OTLP_ENDPOINT=${var.rede_de_telemetria != "" ? "http://alloy:4318" : ""}",
+    # Serviço de entregas pela rede interna (ADR-018, SPEC-019)
+    "ENTREGAS_URL=http://entregas:3001",
+    "ENTREGAS_TOKEN=${random_password.token_das_entregas.result}",
   ]
 
+  # O serviço de entregas avisa a api por "api", na rede interna
   networks_advanced {
-    name = docker_network.interna.name
+    name    = docker_network.interna.name
+    aliases = ["api"]
   }
 
   networks_advanced {
@@ -150,6 +177,92 @@ resource "docker_container" "api" {
 
   healthcheck {
     test         = ["CMD", "node", "-e", "fetch('http://localhost:3000/saude').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+    interval     = "10s"
+    timeout      = "3s"
+    retries      = 6
+    start_period = "30s"
+  }
+
+  depends_on = [docker_container.banco]
+}
+
+# Serviço de entregas (ADR-018): só na rede interna, com a api, o banco e o simulador
+resource "docker_container" "entregas" {
+  name      = "${local.prefixo}-entregas"
+  image     = docker_image.entregas.image_id
+  restart   = "unless-stopped"
+  read_only = true
+  tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
+
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "entregas"
+  }
+
+  env = [
+    "ENTREGAS_DATABASE_URL=postgresql://entregas:${random_password.database["entregas"].result}@banco:5432/entregas",
+    "ENTREGAS_PORTA=3001",
+    "ENTREGAS_TOKEN=${random_password.token_das_entregas.result}",
+    "API_URL=http://api:3000",
+    "SIMULADOR_URL=http://simulador:3002",
+    "SIMULADOR_CHAVE_DE_API=${random_password.chave_do_simulador.result}",
+    "AMBIENTE=${var.nome}",
+  ]
+
+  networks_advanced {
+    name    = docker_network.interna.name
+    aliases = ["entregas"]
+  }
+
+  healthcheck {
+    test         = ["CMD", "node", "-e", "fetch('http://localhost:3001/saude').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+    interval     = "10s"
+    timeout      = "3s"
+    retries      = 6
+    start_period = "30s"
+  }
+
+  depends_on = [docker_container.banco]
+}
+
+# Plataforma de entrega simulada (ADR-022), tratada como sistema externo: só na rede interna
+resource "docker_container" "simulador" {
+  name      = "${local.prefixo}-simulador"
+  image     = docker_image.simulador.image_id
+  restart   = "unless-stopped"
+  read_only = true
+  tmpfs     = { "/tmp" = "rw,noexec,nosuid" }
+
+  labels {
+    label = "elos.ambiente"
+    value = var.nome
+  }
+
+  labels {
+    label = "elos.servico"
+    value = "simulador"
+  }
+
+  env = [
+    "SIMULADOR_DATABASE_URL=postgresql://simulador_entregas:${random_password.database["simulador_entregas"].result}@banco:5432/simulador_entregas",
+    "SIMULADOR_PORTA=3002",
+    "SIMULADOR_CHAVE_DE_API=${random_password.chave_do_simulador.result}",
+    "AMBIENTE=${var.nome}",
+  ]
+
+  networks_advanced {
+    name    = docker_network.interna.name
+    aliases = ["simulador"]
+  }
+
+  # Sem rota de saúde no simulador: basta a porta aceitar conexão
+  healthcheck {
+    test         = ["CMD", "node", "-e", "require('node:net').connect(3002, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
     interval     = "10s"
     timeout      = "3s"
     retries      = 6
