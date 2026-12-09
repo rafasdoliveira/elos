@@ -1,10 +1,10 @@
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import { ImpactoService } from './impacto.service.js'
 
-function concluida(i: number, retiradaEm: string) {
+function concluida(i: number, retiradaEm: string, categoria = 'alimentos') {
   return {
     doadorId: `d${i}`,
-    categoria: 'alimentos',
+    categoria,
     itens: [
       { quantidade: 10, pesoDaUnidade: 0.5 },
       { quantidade: 4, pesoDaUnidade: 2.25 },
@@ -84,5 +84,64 @@ describe('ImpactoService (SPEC-014)', () => {
     // Assert
     expect(novo.atualizadoEm).toBe('2026-12-09T16:00:00.000Z')
     expect(prisma.oferta.findMany).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ImpactoService (SPEC-016)', () => {
+  it('CA-1 · 3 doações no mês, 2 de alimentos e 1 de higiene, e 1 em outubro', async () => {
+    // Arrange
+    const { service } = montar([
+      concluida(1, '2026-12-02T15:00:00.000Z'),
+      concluida(2, '2026-12-05T15:00:00.000Z'),
+      concluida(3, '2026-12-07T15:00:00.000Z', 'higiene'),
+      concluida(4, '2026-10-05T15:00:00.000Z'),
+    ])
+
+    // Act
+    const impacto = await service.daInstituicao(
+      { contaId: 'conta-da-instituicao', perfil: 'instituicao' },
+      new Date('2026-12-09T15:00:00.000Z'),
+    )
+
+    // Assert
+    expect(impacto).toEqual({
+      mes: {
+        doacoes: 3,
+        categorias: [
+          { categoria: 'alimentos', kg: 28 },
+          { categoria: 'higiene', kg: 14 },
+        ],
+      },
+      total: {
+        doacoes: 4,
+        categorias: [
+          { categoria: 'alimentos', kg: 42 },
+          { categoria: 'higiene', kg: 14 },
+        ],
+      },
+    })
+  })
+
+  it('CA-5 · busca só as ofertas retiradas por uma necessidade da própria instituição', async () => {
+    // Arrange
+    const { service, prisma } = montar([])
+
+    // Act
+    await service.daInstituicao({ contaId: 'conta-da-instituicao', perfil: 'instituicao' })
+
+    // Assert
+    expect(prisma.oferta.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          propostas: {
+            some: {
+              retiradaEm: { not: null },
+              necessidade: { instituicao: { contaId: 'conta-da-instituicao' } },
+            },
+          },
+          situacao: 'concluida',
+        },
+      }),
+    )
   })
 })

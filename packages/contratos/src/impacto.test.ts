@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { arredondarKg, impactoDaPlataforma, impactoDoDoador } from './impacto.js'
+import {
+  arredondarKg,
+  impactoDaInstituicao,
+  impactoDaPlataforma,
+  impactoDoDoador,
+} from './impacto.js'
 
-describe('impacto (SPEC-014 e SPEC-015)', () => {
+describe('impacto (SPEC-014, SPEC-015 e SPEC-016)', () => {
   it('CA-9 (SPEC-014) · 10 × 0,5 + 4 × 2,25 dá 14,0 kg', () => {
     // Act
     const kg = arredondarKg(10 * 0.5 + 4 * 2.25)
@@ -36,6 +41,20 @@ describe('impacto (SPEC-014 e SPEC-015)', () => {
     const resultado = impactoDoDoador.parse({
       mes: { doacoes: 1, categorias: [], instituicoes: 1 },
       total: { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 5, instituicaoId: 'x' }] },
+    })
+
+    // Assert
+    expect(resultado).toEqual({
+      mes: { doacoes: 1, categorias: [] },
+      total: { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 5 }] },
+    })
+  })
+
+  it('CA-6 (SPEC-016) · descarta qualquer campo além das doações e dos kg', () => {
+    // Act
+    const resultado = impactoDaInstituicao.parse({
+      mes: { doacoes: 1, categorias: [], doadores: 1 },
+      total: { doacoes: 1, categorias: [{ categoria: 'alimentos', kg: 5, doadorId: 'x' }] },
     })
 
     // Assert

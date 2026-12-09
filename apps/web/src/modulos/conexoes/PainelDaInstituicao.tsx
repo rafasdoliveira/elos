@@ -10,7 +10,7 @@ import {
   TituloDaPagina,
 } from '@/compartilhado/paginas/Pagina'
 import { Button } from '@/components/ui/button'
-import { ImpactoDoElos } from '@/modulos/impacto'
+import { ImpactoDoElos, OQueRecebemos } from '@/modulos/impacto'
 
 import { usePropostasPendentes } from './consultas'
 
@@ -63,6 +63,10 @@ export function PainelDaInstituicao() {
           </Link>
         </Atalho>
       </div>
+
+      <Secao>
+        <OQueRecebemos />
+      </Secao>
 
       <Secao>
         <ImpactoDoElos />

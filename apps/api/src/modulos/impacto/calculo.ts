@@ -3,7 +3,7 @@ import {
   arredondarKg,
   type CategoriaDaOferta,
   type PeriodoDaPlataforma,
-  type PeriodoDoDoador,
+  type PeriodoProprio,
 } from '@elos/contratos'
 
 // Uma oferta concluída, já com o mês da retirada em Fortaleza ("AAAA-MM")
@@ -48,8 +48,8 @@ export function periodoDaPlataforma(doacoes: DoacaoConcluida[]): PeriodoDaPlataf
   }
 }
 
-// Os números do próprio doador, sem agregação mínima (SPEC-015)
-export function periodoDoDoador(doacoes: DoacaoConcluida[]): PeriodoDoDoador {
+// Os números da própria organização, doador ou instituição, sem agregação mínima (SPEC-015, SPEC-016)
+export function periodoProprio(doacoes: DoacaoConcluida[]): PeriodoProprio {
   return {
     doacoes: doacoes.length,
     categorias: [...kgPorCategoria(doacoes)].map(([categoria, daCategoria]) => ({

@@ -1,6 +1,8 @@
 import {
+  impactoDaInstituicao,
   impactoDaPlataforma,
   impactoDoDoador,
+  type ImpactoDaInstituicao,
   type ImpactoDaPlataforma,
   type ImpactoDoDoador,
 } from '@elos/contratos'
@@ -13,4 +15,8 @@ export function buscarImpactoDaPlataforma(signal?: AbortSignal): Promise<Impacto
 
 export function buscarImpactoDoDoador(signal?: AbortSignal): Promise<ImpactoDoDoador> {
   return buscar('/impacto/doador', impactoDoDoador, { signal })
+}
+
+export function buscarImpactoDaInstituicao(signal?: AbortSignal): Promise<ImpactoDaInstituicao> {
+  return buscar('/impacto/instituicao', impactoDaInstituicao, { signal })
 }
