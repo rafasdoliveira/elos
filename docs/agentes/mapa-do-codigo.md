@@ -122,6 +122,19 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
 | `components.json`               | Configuração do CLI do shadcn/ui                               |
 
+### `apps/simulador-entregas` (NestJS)
+
+| Caminho                         | O que é                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `prisma/`                       | Schema e migrations do banco do simulador, com a configuração inicial da SPEC-017 |
+| `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
+| `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
+| `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
+| `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
+| `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
+| `test/`                         | E2e por critério da SPEC-017; `apoio.ts` sobe o app e captura o log |
+
 ### `packages/contratos`
 
 | Caminho          | O que é                                              |
@@ -136,4 +149,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 e SPEC-015) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
+| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017) |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

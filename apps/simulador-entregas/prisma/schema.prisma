@@ -1,0 +1,90 @@
+// Banco do simulador de entregas (ADR-022), separado do da api: só este app o lê. Muda por
+// migration (pnpm --filter @elos/simulador-entregas prisma:migrar)
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Veiculo {
+  moto
+  carro
+}
+
+enum MotivoDoCancelamento {
+  cliente
+  entregador
+}
+
+// Uma linha só, criada pela migration com os valores da SPEC-017
+model Configuracao {
+  id                 Int     @id @default(1)
+  modoManual         Boolean @default(false)
+  minutosAteDesignar Int     @default(2)
+  minutosAteColeta   Int     @default(10)
+  minutosAteEntrega  Int     @default(30)
+  // Chance de 0 a 100
+  falhaSemEntregador Int     @default(10)
+  falhaCancelamento  Int     @default(5)
+}
+
+model Tarifa {
+  veiculo         Veiculo @id
+  baseEmCentavos  Int
+  porKmEmCentavos Int
+  prazoEmMinutos  Int
+}
+
+model Cotacao {
+  id                 String   @id @default(uuid())
+  veiculo            Veiculo
+  // Vazios depois da limpeza de 30 dias
+  cepDeColeta        String?
+  cepDeEntrega       String?
+  // Em décimos de km: a conta do valor não passa por decimal
+  distanciaEmDecimos Int
+  valorEmCentavos    Int
+  prazoEmMinutos     Int
+  validaAte          DateTime @db.Timestamptz(3)
+  pedidos            Pedido[]
+}
+
+model Pedido {
+  id                   String                @id
+  referencia           String                @unique
+  cotacaoId            String
+  cotacao              Cotacao               @relation(fields: [cotacaoId], references: [id])
+  // Vazios depois da limpeza de 30 dias (ADR-022)
+  enderecoDeColeta     String?
+  contatoDeColeta      String?
+  enderecoDeEntrega    String?
+  contatoDeEntrega     String?
+  volumes              Int
+  pesoEmKg             Float
+  volumeEmM3           Float
+  // Valores de situacaoDoPedidoDeEntrega dos contratos
+  situacao             String
+  situacaoDesde        DateTime              @db.Timestamptz(3)
+  coletadoEm           DateTime?             @db.Timestamptz(3)
+  finalizadoEm         DateTime?             @db.Timestamptz(3)
+  motivoDoCancelamento MotivoDoCancelamento?
+  historico            MudancaDeSituacao[]
+
+  @@index([cotacaoId])
+  @@index([finalizadoEm])
+}
+
+model MudancaDeSituacao {
+  id       Int      @id @default(autoincrement())
+  pedidoId String
+  pedido   Pedido   @relation(fields: [pedidoId], references: [id])
+  situacao String
+  em       DateTime @db.Timestamptz(3)
+
+  @@index([pedidoId])
+}

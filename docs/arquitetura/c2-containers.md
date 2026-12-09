@@ -45,9 +45,9 @@ C4Container
   Rel(api, brasilapi, "Consulta CNPJ", "HTTPS")
 
   Person(operador, "Operador da simulação", "Demonstra e testa as entregas")
-  System_Boundary(simuladorEntregas, "Simulador de entregas (planejado, sistema externo)") {
-    Container(painel, "Painel do operador", "React, Vite, shadcn/ui", "Pedidos, controles da simulação, falhas e configuração")
-    Container(simulador, "Servidor do simulador", "NestJS, Prisma", "API do provedor e webhooks assinados")
+  System_Boundary(simuladorEntregas, "Simulador de entregas (sistema externo)") {
+    Container(painel, "Painel do operador (planejado)", "React, Vite, shadcn/ui", "Pedidos, controles da simulação, falhas e configuração")
+    Container(simulador, "Servidor do simulador", "NestJS, Prisma", "API do provedor; webhooks assinados (planejados)")
     ContainerDb(bancoSimulador, "Banco do simulador", "PostgreSQL 17, database simulador_entregas", "Pedidos, tarifas e eventos enviados")
   }
   Rel(operador, painel, "Usa", "HTTPS")
@@ -67,7 +67,7 @@ C4Container
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
 | Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018)     | `apps/entregas` (planejado) |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
-| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks e painel do operador (ADR-022) | `apps/simulador-entregas` (planejado) |
+| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks (planejados) e painel do operador (planejado) (ADR-022) | `apps/simulador-entregas` (implantação planejada) |
 | Banco do simulador | Container do simulador | PostgreSQL 17           | Database `simulador_entregas`, separado dos outros                | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota

@@ -1,6 +1,6 @@
 # SPEC-017 · Cotar, pedir e acompanhar entregas no provedor simulado
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
 - **Aprovada por:** @rafasdoliveira, 2026-12-09
@@ -39,7 +39,7 @@ Os endpoints nascem com esta spec, no servidor do simulador. Os schemas ficam em
 - uma parte inteira pela quantidade de dígitos iguais no começo dos dois CEPs: 8 iguais → 1 km; 5 a 7 → 3 km; 4 → 6 km; 3 → 12 km; 2 → 25 km; 0 ou 1 → 50 km;
 - mais uma casa decimal: a soma dos 16 dígitos dos dois CEPs, módulo 10, em décimos de km.
 
-Exemplo: `60110-000` e `60115-160` têm 4 dígitos iguais no começo (6 km). A soma dos dígitos é 8 + 19 = 27, então o decimal é 0,7. O resultado é 6,7 km.
+Exemplo: `60110-000` e `60115-150` têm 4 dígitos iguais no começo (6 km). A soma dos dígitos é 8 + 19 = 27, então o decimal é 0,7. O resultado é 6,7 km.
 
 **Valor:** tarifa base + distância × tarifa por km do veículo. A conta é em centavos e décimos de km, e o resultado é arredondado ao centavo, com meio para cima. O prazo é o prazo médio do veículo. Valores iniciais da configuração, os mesmos da tela 6.4:
 
@@ -78,7 +78,7 @@ A resposta não traz endereço nem contato. Quem os tem é o serviço de entrega
 
 **Cotação**
 
-- **CA-1** · Dado a configuração inicial, quando o cliente chama `POST /cotacoes` com `veiculo: 'carro'`, coleta `60110-000` e entrega `60115-160`, então a api responde 201 com `distanciaEmKm: 6.7`, `valorEmCentavos: 3257`, `prazoEmMinutos: 70` e `validaAte` 15 minutos depois de agora.
+- **CA-1** · Dado a configuração inicial, quando o cliente chama `POST /cotacoes` com `veiculo: 'carro'`, coleta `60110-000` e entrega `60115-150`, então a api responde 201 com `distanciaEmKm: 6.7`, `valorEmCentavos: 3257`, `prazoEmMinutos: 70` e `validaAte` 15 minutos depois de agora.
 - **CA-2** · Dado o mesmo par de CEPs com `veiculo: 'moto'`, quando o cliente cota, então a resposta traz `valorEmCentavos: 1417` e `prazoEmMinutos: 40`.
 - **CA-3** · Dado dois CEPs iguais (`60110-000` e `60110000`), quando o cliente cota, então `distanciaEmKm` é `1.6`. Dado os CEPs trocados de lugar no exemplo do CA-1, então a distância e o valor são os mesmos.
 - **CA-4** · Dado um CEP que não tem 8 dígitos, ou um veículo fora de `moto` e `carro`, quando o cliente cota, então a api responde 400 com "Dados da cotação inválidos." e não grava nada.
@@ -137,3 +137,34 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `184-api-do-provedor-simulado`. Os e2e ficam em `apps/simulador-entregas/test/`; o `calculo.spec.ts`, em `src/modulos/cotacoes/`; e os testes dos contratos, em `packages/contratos/src/simulador-entregas.test.ts`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `calculo.spec.ts`; `cotacoes.e2e-spec.ts` | ✅ |
+| CA-2 | `calculo.spec.ts`; `cotacoes.e2e-spec.ts` | ✅ |
+| CA-3 | contratos; `calculo.spec.ts`; `cotacoes.e2e-spec.ts` | ✅ |
+| CA-4 | contratos; `cotacoes.e2e-spec.ts` | ✅ |
+| CA-5 | contratos; `pedidos.e2e-spec.ts` | ✅ |
+| CA-6 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-7 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-8 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-9 | contratos; `pedidos.e2e-spec.ts` | ✅ |
+| CA-10 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-11 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-12 | `pedidos.e2e-spec.ts` | ✅ |
+| CA-13 | `avanco.e2e-spec.ts` | ✅ |
+| CA-14 | `avanco.e2e-spec.ts` | ✅ |
+| CA-15 | `avanco.e2e-spec.ts` | ✅ |
+| CA-16 | `avanco.e2e-spec.ts` | ✅ |
+| CA-17 | `avanco.e2e-spec.ts` | ✅ |
+| CA-18 | `acesso-e-logs.e2e-spec.ts` | ✅ |
+| CA-19 | `avanco.e2e-spec.ts` | ✅ |
+| CA-20 | `acesso-e-logs.e2e-spec.ts` | ✅ |
+
+- **Correção do exemplo da distância:** o CEP de entrega do exemplo e do CA-1 era `60115-160`, cujos dígitos somam 20, e não os 19 da conta. Passou a `60115-150`. A regra e os valores aprovados não mudaram.
+- O CA-19 apaga também os CEPs da cotação, que fazem parte do endereço.
+- O telefone de contato aceita de 10 a 13 dígitos, para um CNPJ não passar por contato.

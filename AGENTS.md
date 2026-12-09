@@ -58,7 +58,7 @@ apps/
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService; logs com trace id, filtro de exceções e RegistroDeAcoes)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
-  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com painel do operador (ADR-022; planejado)
+  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com banco próprio (ADR-022); webhooks e painel do operador planejados
   web/                    React + Vite
     src/rotas.tsx         junta as rotas dos módulos, com as páginas de "não encontrado" e de erro
     src/modulos/<modulo>/ telas e componentes de um assunto, com rotas.tsx, api.ts (chamadas à api) e consultas.ts (hooks do TanStack Query)
@@ -90,8 +90,9 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | Subir o PostgreSQL         | `pnpm banco` (Docker; credenciais no `.env.example`)                    |
 | Sistema inteiro pelas imagens | `pnpm completo` (web, api e banco em `http://localhost:8080`; ADR-032) |
 | Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
+| Simulador de entregas      | `pnpm simulador` (porta 3002; fora do `pnpm dev`, ver `docs/agentes/estado-atual.md`) |
 | Testes (execução única)    | `pnpm test`                                                             |
-| Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`)                               |
+| Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`; inclui o simulador)           |
 | Um arquivo de teste        | `pnpm --filter @elos/<web\|api\|contratos> exec vitest run <arquivo>` |
 | Lint                       | `pnpm lint`                                                             |
 | Checagem de tipos          | `pnpm typecheck`                                                        |
