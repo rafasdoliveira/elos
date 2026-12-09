@@ -1,6 +1,6 @@
 # SPEC-021 · Ajustar pesos e prazos da pontuação
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
@@ -97,3 +97,34 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `201-ajustar-pesos-e-prazos`. Arquivos de teste: contrato em `packages/contratos/src/pontuacao.test.ts`; regras em `apps/api/src/modulos/conexoes/pontuacao.spec.ts`; service em `apps/api/src/modulos/pontuacao/pontuacao.service.spec.ts`; banco real em `apps/api/test/pontuacao.e2e-spec.ts`; web em `apps/web/src/modulos/pontuacao/pontuacao.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | contrato (valores iniciais); service; e2e; web (pelo item da barra lateral) | ✅ |
+| CA-2 | contrato (números vindos como texto); service (os mesmos valores não gravam versão); e2e (quem e quando); web | ✅ |
+| CA-3 | contrato; e2e (400); web | ✅ |
+| CA-4 | contrato; web (vazio, negativo, decimal e acima de 100) | ✅ |
+| CA-5 | contrato; e2e; web | ✅ |
+| CA-6 | contrato; e2e; web | ✅ |
+| CA-7 | service; e2e (409); web (o aviso e os valores do outro admin) | ✅ |
+| CA-8 | regras (pontuação com os pesos salvos); e2e (a seguinte com os pesos novos; a pendente com a pontuação, os pesos e o prazo de antes) | ✅ |
+| CA-9 | regras; e2e (6 horas na seguinte, 2 na pendente). O lembrete é calculado sobre o `prazo` e o `criadaEm` gravados na proposta, coberto pelos testes da SPEC-010 | ✅ |
+| CA-10 | regras (2 e 3 dígitos); e2e | ✅ |
+| CA-11 | contrato; service (só os campos mudados, da mais recente à mais antiga); e2e; web (hora em Fortaleza) | ✅ |
+| CA-12 | service; e2e; web | ✅ |
+| CA-13 | service (`pontuacao.alterada`, sem os valores) | ✅ |
+| CA-14 | e2e (doador e instituição nas três rotas, e sem sessão) | ✅ |
+| CA-15 | 👁 uma coluna abaixo de `sm`; conferir em 360 px na homologação | 👁 |
+
+Notas:
+
+- **Busca da configuração:** a tela não busca de novo ao voltar para a aba; os campos só trocam depois de salvar, para o aviso do CA-7 aparecer.
+- **Mesmos valores:** salvar sem mudar nada não grava versão nem log, para o histórico não ganhar uma linha vazia; a tela mostra "Configuração salva." do mesmo jeito.
+- **Regras puras:** `escolher`, `pontuacao` e `prazoParaResponder` recebem a configuração, com os valores iniciais como padrão; a rodada passa sempre a atual. O `PESOS` virou o nome dos pesos iniciais.
+- **Código compartilhado:** a trava de transação do PostgreSQL saiu do `AdminsService` para `compartilhado/prisma/travas.ts`, porque a pontuação também a usa.
+- **e2e:** a configuração vale para o banco inteiro; o `pontuacao.e2e-spec.ts` a apaga antes de cada teste e no fim, para não mudar os outros e2e.
+

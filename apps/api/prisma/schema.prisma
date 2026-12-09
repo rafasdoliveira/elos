@@ -34,27 +34,29 @@ enum SituacaoDaConsulta {
 
 model Conta {
   // Id opaco: é o que aparece em log e em URL (ADR-008, ADR-014)
-  id                  String               @id @default(uuid()) @db.Uuid
-  email               String               @unique
-  senhaHash           String
-  perfil              Perfil
-  situacao            SituacaoDaConta      @default(pendente)
-  motivoDaRecusa      String?
+  id                       String                    @id @default(uuid()) @db.Uuid
+  email                    String                    @unique
+  senhaHash                String
+  perfil                   Perfil
+  situacao                 SituacaoDaConta           @default(pendente)
+  motivoDaRecusa           String?
   // Decisão do admin sobre o cadastro (SPEC-003): o id opaco do admin, nunca o nome nem o e-mail
-  decididaPor         String?              @db.Uuid
-  decididaEm          DateTime?
+  decididaPor              String?                   @db.Uuid
+  decididaEm               DateTime?
   // Desativação do admin (SPEC-009): o id opaco de quem desativou, nunca o nome nem o e-mail
-  desativadaPor       String?              @db.Uuid
-  desativadaEm        DateTime?
-  emailConfirmadoEm   DateTime?
-  termosAceitosEm     DateTime
-  versaoDosTermos     String
-  criadaEm            DateTime             @default(now())
-  doador              Doador?
-  instituicao         Instituicao?
-  tokensDeConfirmacao TokenDeConfirmacao[]
-  tokensDeRenovacao   TokenDeRenovacao[]
-  tokensDeNovaSenha   TokenDeNovaSenha[]
+  desativadaPor            String?                   @db.Uuid
+  desativadaEm             DateTime?
+  emailConfirmadoEm        DateTime?
+  termosAceitosEm          DateTime
+  versaoDosTermos          String
+  criadaEm                 DateTime                  @default(now())
+  doador                   Doador?
+  instituicao              Instituicao?
+  tokensDeConfirmacao      TokenDeConfirmacao[]
+  tokensDeRenovacao        TokenDeRenovacao[]
+  tokensDeNovaSenha        TokenDeNovaSenha[]
+  // As versões da configuração da pontuação que este admin salvou (SPEC-021)
+  configuracoesDaPontuacao ConfiguracaoDaPontuacao[]
 }
 
 model Doador {
@@ -342,4 +344,24 @@ model Mensagem {
   enviadaEm  DateTime        @default(now())
 
   @@index([propostaId, enviadaEm])
+}
+
+// Pesos, prazos e distância da conexão (SPEC-021). Cada salvamento é uma versão nova; a atual é a
+// mais recente, e sem nenhuma valem os valores iniciais da SPEC-010. Nunca muda nem é apagada: é o
+// histórico de quem mudou e quando (ADR-019)
+model ConfiguracaoDaPontuacao {
+  id                   String   @id @default(uuid()) @db.Uuid
+  pesoPrioridade       Int
+  pesoUrgencia         Int
+  pesoProximidade      Int
+  pesoEquidade         Int
+  prazoPereciveisHoras Int
+  prazoDemaisHoras     Int
+  digitosDoCep         Int
+  alteradaPorId        String   @db.Uuid
+  // Restrict: a conta do admin é desativada, nunca apagada (SPEC-009)
+  alteradaPor          Conta    @relation(fields: [alteradaPorId], references: [id], onDelete: Restrict)
+  criadaEm             DateTime @default(now())
+
+  @@index([criadaEm])
 }
