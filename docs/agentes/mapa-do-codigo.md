@@ -56,9 +56,11 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                              | O que é                                                           |
 | ------------------------------------ | ----------------------------------------------------------------- |
 | `Dockerfile`                         | Imagem da api: roda as migrations e sobe a api, sem root          |
+| `src/instrumentacao.ts`              | Carregado antes do Nest (`iniciar.mjs` e `pnpm start`): registra o gancho ESM e sobe o OpenTelemetry, só com `OTEL_EXPORTER_OTLP_ENDPOINT` (ADR-024) |
 | `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
 | `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
+| `src/compartilhado/metricas/`        | `contar()` e os contadores `prato_cheio_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021); `situacao-do-cnpj.ts`, com as mensagens e a regra de um cadastro por CNPJ, de doador ou de instituição (SPEC-004) |
 | `src/compartilhado/formatos.ts`      | `FORMATO_DE_UUID` e `inicioDoDia`, usados por ofertas e necessidades |

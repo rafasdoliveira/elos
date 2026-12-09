@@ -11,6 +11,7 @@ import type { Prisma } from '../../generated/prisma/client.js'
 import { EnvioDeEmail, type MensagemDeEmail } from '../../compartilhado/email/envio-de-email.js'
 import { FRENTE_DO_CONTRATO, type FrenteNoBanco } from '../../compartilhado/frentes.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
+import { contar } from '../../compartilhado/metricas/metricas.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
@@ -165,6 +166,7 @@ export class CadastrosService {
       },
       { situacao: 'aprovada', decididaPor: admin.contaId, decididaEm: new Date() },
     )
+    contar('cadastros_decididos', { resultado: 'aprovado' })
     this.registro.registrar({ acao: 'cadastro.aprovado', contaId: admin.contaId, perfil: 'admin' })
 
     // || e não ??: WEB_URL vazio no ambiente também usa o padrão, como no AuthService
@@ -189,6 +191,7 @@ export class CadastrosService {
       },
     )
     // O motivo é texto livre e pode citar alguém: fica no banco e no e-mail, nunca no log (CA-14)
+    contar('cadastros_decididos', { resultado: 'recusado' })
     this.registro.registrar({ acao: 'cadastro.recusado', contaId: admin.contaId, perfil: 'admin' })
 
     await this.enviar(id, 'email.recusa.falhou', {

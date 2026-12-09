@@ -18,6 +18,7 @@ import { randomInt } from 'node:crypto'
 
 import { FORMATO_DE_UUID } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
+import { contar } from '../../compartilhado/metricas/metricas.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
@@ -202,6 +203,7 @@ export class PropostasService {
         data: { situacao: 'conectada' },
       })
     })
+    contar('propostas_respondidas', { situacao: 'aceita' })
     this.registro.registrar({
       acao: 'proposta.aceita',
       contaId: sessao.contaId,
@@ -233,6 +235,7 @@ export class PropostasService {
         data: { situacao: 'disponivel' },
       })
     })
+    contar('propostas_respondidas', { situacao: 'recusada' })
     this.registro.registrar({
       acao: 'proposta.recusada',
       contaId: sessao.contaId,
