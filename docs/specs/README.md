@@ -22,3 +22,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-014](SPEC-014-ver-o-impacto-da-plataforma.md) | Ver o impacto da plataforma | #63 | implementada | #164 |
 | [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | implementada | #165 |
 | [SPEC-016](SPEC-016-ver-o-que-a-instituicao-recebeu.md) | Ver o que a instituição recebeu | #49 | implementada | #179 |
+| [SPEC-017](SPEC-017-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | aprovada | — |

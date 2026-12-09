@@ -5,13 +5,13 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -33,19 +33,19 @@ export function PaginaProposta() {
   const proposta = useProposta(id)
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Proposta de doação</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Proposta de doação</h1>
         <Link to="/instituicao/propostas" className="text-sm underline underline-offset-4">
           Voltar às propostas
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-6">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-6">
         {proposta.isPending && <Carregando />}
         {proposta.isError && <Recusa>{mensagemDoErro(proposta.error)}</Recusa>}
         {proposta.isSuccess && <Detalhe proposta={proposta.data} />}
-      </CardContent>
-    </Card>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }
 

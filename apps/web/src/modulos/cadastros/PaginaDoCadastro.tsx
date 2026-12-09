@@ -11,11 +11,11 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza, horaEmFortaleza } from '@/compartilhado/horario'
 import { Alerta, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -51,19 +51,19 @@ export function PaginaDoCadastro() {
   const cadastro = useCadastro(id)
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader>
+    <Pagina>
+      <CabecalhoDaPagina>
         <Link to="/admin" className="text-sm underline underline-offset-4">
           Voltar para a fila
         </Link>
-        <h1 className="text-2xl leading-none font-semibold">Conferir cadastro</h1>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Conferir cadastro</h1>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {cadastro.isPending && <Carregando />}
         {cadastro.isError && <Recusa>{mensagemDoErro(cadastro.error)}</Recusa>}
         {cadastro.isSuccess && <Conferencia cadastro={cadastro.data} />}
-      </CardContent>
-    </Card>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }
 

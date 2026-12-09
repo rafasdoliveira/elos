@@ -10,7 +10,7 @@ import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import {
   Dialog,
   DialogContent,
@@ -63,14 +63,14 @@ export function PaginaNecessidades() {
   }
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Necessidades</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Necessidades</h1>
         <Link to="/instituicao" className="text-sm underline underline-offset-4">
           Voltar ao painel
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         {encerrada && <Aviso>Necessidade encerrada.</Aviso>}
         {encerrar.isError && <Recusa>{mensagemDoErro(encerrar.error)}</Recusa>}
@@ -94,7 +94,7 @@ export function PaginaNecessidades() {
           </Button>
         )}
         <Lista situacao={situacao} aoEncerrar={setEncerrando} />
-      </CardContent>
+      </ConteudoDaPagina>
 
       <Dialog
         open={encerrando !== undefined}
@@ -127,7 +127,7 @@ export function PaginaNecessidades() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Pagina>
   )
 }
 

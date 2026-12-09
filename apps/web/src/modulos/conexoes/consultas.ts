@@ -21,6 +21,12 @@ export function usePropostas() {
   })
 }
 
+// Contador do item "Propostas" da barra lateral (ADR-026); mesma consulta da lista, sem chamada a mais
+export function usePropostasPendentes(): number {
+  const propostas = usePropostas()
+  return propostas.data?.filter((p) => p.situacao === 'pendente').length ?? 0
+}
+
 export function useProposta(id: string) {
   return useQuery({
     queryKey: chavesDasPropostas.uma(id),

@@ -1,7 +1,6 @@
 import type { RouteObject } from 'react-router'
 
 import { ErroNaPagina } from '@/compartilhado/paginas/ErroNaPagina'
-import { Layout } from '@/compartilhado/paginas/Layout'
 import { NaoEncontrado } from '@/compartilhado/paginas/NaoEncontrado'
 import { Termos } from '@/compartilhado/paginas/Termos'
 import { rotasDosAdmins } from '@/modulos/admins'
@@ -10,6 +9,7 @@ import { rotasDosCadastros } from '@/modulos/cadastros'
 import { rotasDasConexoes } from '@/modulos/conexoes'
 import { rotasDosDoadores } from '@/modulos/doadores'
 import { rotasDasMensagens } from '@/modulos/mensagens'
+import { Raiz } from '@/modulos/navegacao'
 import { rotasDasNecessidades } from '@/modulos/necessidades'
 import { rotasDasOfertas } from '@/modulos/ofertas'
 import { rotasDaSaude } from '@/modulos/saude/rotas'
@@ -18,7 +18,7 @@ import { rotasDaSaude } from '@/modulos/saude/rotas'
 export const rotas: RouteObject[] = [
   {
     path: '/',
-    element: <Layout />,
+    element: <Raiz />,
     errorElement: <ErroNaPagina />,
     children: [
       ...rotasDaAuth,
