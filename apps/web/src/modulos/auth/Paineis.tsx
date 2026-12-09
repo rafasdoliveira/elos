@@ -29,7 +29,7 @@ export function ComPerfil({ perfil, children }: { perfil: Perfil; children: Reac
   return children
 }
 
-export function BotaoSair() {
+export function BotaoSair({ className }: { className?: string }) {
   const sair = useSair()
   const navegar = useNavigate()
   return (
@@ -37,6 +37,7 @@ export function BotaoSair() {
       {sair.isError && <Recusa>{mensagemDoErro(sair.error)}</Recusa>}
       <Button
         variant="outline"
+        className={className}
         disabled={sair.isPending}
         onClick={() =>
           sair.mutate(undefined, { onSuccess: () => void navegar('/entrar', { replace: true }) })

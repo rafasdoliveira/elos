@@ -81,7 +81,9 @@ describe('Administradores', () => {
     renderizarRotas(rotas, '/admin')
 
     // Act
-    fireEvent.click(await screen.findByRole('link', { name: 'Administradores' }))
+    fireEvent.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Administradores' }),
+    )
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Administradores' })).toBeInTheDocument()

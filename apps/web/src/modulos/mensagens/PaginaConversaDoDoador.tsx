@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router'
 
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 
 import { Conversa } from './Conversa'
 
@@ -8,16 +8,16 @@ import { Conversa } from './Conversa'
 export function PaginaConversaDoDoador() {
   const { id = '' } = useParams()
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Retirada da doação</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Retirada da doação</h1>
         <Link to="/doador" className="text-sm underline underline-offset-4">
           Voltar ao painel
         </Link>
-      </CardHeader>
-      <CardContent>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina>
         <Conversa lado={{ tipo: 'oferta', id }} />
-      </CardContent>
-    </Card>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }

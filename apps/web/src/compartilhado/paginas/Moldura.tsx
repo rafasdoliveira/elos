@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 
-// Cartão de uma coluna, que ocupa a largura da tela estreita sem rolagem horizontal (CA-28)
+// Coluna estreita, como o formulário do protótipo (1.1 · Entrar), que ocupa a largura da tela
+// estreita sem rolagem horizontal (CA-28)
 export function Moldura({
   titulo,
   descricao,
@@ -14,13 +14,13 @@ export function Moldura({
   children: ReactNode
 }) {
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <h1 className="text-2xl leading-none font-semibold">{titulo}</h1>
-        {descricao && <CardDescription>{descricao}</CardDescription>}
-      </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
-    </Card>
+    <div className="w-full max-w-md space-y-5">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+        {descricao && <p className="text-muted-foreground text-sm">{descricao}</p>}
+      </header>
+      <div className="space-y-4">{children}</div>
+    </div>
   )
 }
 

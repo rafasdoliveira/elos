@@ -56,3 +56,4 @@ Regras deste arquivo:
 ## Revisão do protótipo (#42)
 
 - O Figma tem todos os ajustes da revisão do protótipo (#43 e #67).
+- O web segue o visual do protótipo desde a #178: tema verde da página Fundamentos (claro e escuro, com os tons `sucesso`, `alerta`, `info` e `destructive-suave`), entrada em duas colunas e barra lateral por perfil, só com os itens das telas que existem. A fonte é a Inter quando o aparelho a tem; empacotá-la (`@fontsource-variable/inter`) depende de confirmar a dependência. Os painéis ainda não têm os cartões de métrica nem as tabelas do protótipo: precisam de números que a api não devolve (necessidades abertas, doações recebidas), e isso pede mudança de contrato.

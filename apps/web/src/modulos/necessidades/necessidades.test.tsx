@@ -83,7 +83,9 @@ describe('Nova necessidade', () => {
     renderizarRotas(rotas, '/instituicao')
 
     // Act
-    fireEvent.click(await screen.findByRole('link', { name: 'Necessidades' }))
+    fireEvent.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Necessidades' }),
+    )
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Necessidades' })).toBeInTheDocument()

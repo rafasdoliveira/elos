@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { corpoDaRetirada, type CorpoDaRetirada, type OfertaDoDoador } from '@elos/contratos'
 import { useForm } from 'react-hook-form'
@@ -9,7 +10,13 @@ import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import {
+  CabecalhoDaPagina,
+  ConteudoDaPagina,
+  DescricaoDaPagina,
+  Pagina,
+  Secao,
+} from '@/compartilhado/paginas/Pagina'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +26,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
-import { BotaoSair } from '@/modulos/auth'
 import { ImpactoDoElos, NossoImpacto } from '@/modulos/impacto'
 
 import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
@@ -60,24 +66,32 @@ export function PainelDoDoador() {
   }
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Painel do doador</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
         <div>
-          <BotaoSair />
+          <h1 className="text-3xl font-semibold tracking-tight">Painel do doador</h1>
+          <DescricaoDaPagina>
+            Publique o que tem para doar; a plataforma conecta cada oferta a uma instituição, sem
+            revelar quem é.
+          </DescricaoDaPagina>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        <Button asChild>
+          <Link to="/doador/ofertas/nova">
+            <Plus aria-hidden />
+            Nova oferta
+          </Link>
+        </Button>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         {cancelada && <Aviso>Oferta cancelada.</Aviso>}
         {retirada && <Aviso>Retirada confirmada. Obrigado pela doação!</Aviso>}
         {cancelar.isError && <Recusa>{mensagemDoErro(cancelar.error)}</Recusa>}
-        <Button asChild>
-          <Link to="/doador/ofertas/nova">Nova oferta</Link>
-        </Button>
-        <NossoImpacto />
+        <Secao>
+          <NossoImpacto />
+        </Secao>
 
-        <section aria-labelledby="minhas-ofertas" className="space-y-2">
+        <Secao aria-labelledby="minhas-ofertas">
           <h2 id="minhas-ofertas" className="text-lg font-semibold">
             Minhas ofertas
           </h2>
@@ -101,9 +115,11 @@ export function PainelDoDoador() {
               ))}
             </ul>
           )}
-        </section>
-        <ImpactoDoElos />
-      </CardContent>
+        </Secao>
+        <Secao>
+          <ImpactoDoElos />
+        </Secao>
+      </ConteudoDaPagina>
 
       <Dialog
         open={cancelando !== undefined}
@@ -148,7 +164,7 @@ export function PainelDoDoador() {
           }}
         />
       )}
-    </Card>
+    </Pagina>
   )
 }
 

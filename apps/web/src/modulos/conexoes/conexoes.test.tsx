@@ -139,7 +139,9 @@ describe('Painel da instituição', () => {
     renderizarRotas(rotas, '/instituicao')
 
     // Assert
-    expect(await screen.findByRole('link', { name: 'Propostas' })).toBeInTheDocument()
+    expect(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Propostas' }),
+    ).toBeInTheDocument()
   })
 })
 

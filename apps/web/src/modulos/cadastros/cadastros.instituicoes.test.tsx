@@ -74,7 +74,7 @@ describe('fila com instituições', () => {
     renderizarRotas(rotas, '/admin')
 
     // Assert
-    const [primeira, segunda] = await screen.findAllByRole('listitem')
+    const [primeira, segunda] = await within(screen.getByRole('main')).findAllByRole('listitem')
     expect(within(primeira as HTMLElement).getByText('Instituição')).toBeInTheDocument()
     expect(within(segunda as HTMLElement).getByText('Doador')).toBeInTheDocument()
   })
@@ -90,7 +90,7 @@ describe('fila com instituições', () => {
     renderizarRotas(rotas, '/admin')
 
     // Assert
-    const [linha] = await screen.findAllByRole('listitem')
+    const [linha] = await within(screen.getByRole('main')).findAllByRole('listitem')
     expect(within(linha as HTMLElement).getByText('Assistência social')).toBeInTheDocument()
   })
 })

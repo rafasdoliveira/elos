@@ -5,11 +5,11 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { z } from 'zod'
 
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -34,18 +34,18 @@ export function PaginaAdministradores() {
   const [desativando, setDesativando] = useState<Administrador>()
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Administradores</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Administradores</h1>
         <Link to="/admin" className="text-sm underline underline-offset-4">
           Voltar às aprovações
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-6">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-6">
         <FormularioDoConvite />
         {desativar.isError && <Recusa>{mensagemDoErro(desativar.error)}</Recusa>}
         <Lista aoDesativar={setDesativando} />
-      </CardContent>
+      </ConteudoDaPagina>
 
       <Dialog
         open={desativando !== undefined}
@@ -81,7 +81,7 @@ export function PaginaAdministradores() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Pagina>
   )
 }
 
