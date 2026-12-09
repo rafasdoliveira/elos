@@ -29,6 +29,16 @@ variable "imagem_do_web" {
   type        = string
 }
 
+variable "imagem_das_entregas" {
+  description = "Imagem completa do serviço de entregas, com a tag (ADR-018)"
+  type        = string
+}
+
+variable "imagem_do_simulador" {
+  description = "Imagem completa do simulador de entregas, com a tag (ADR-022)"
+  type        = string
+}
+
 variable "chave_do_resend" {
   description = "Chave da api no Resend, do secret <AMBIENTE>_RESEND_CHAVE (ADR-015). Vazia, a api só registra o e-mail no log"
   type        = string

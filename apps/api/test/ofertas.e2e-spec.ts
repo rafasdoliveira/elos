@@ -56,6 +56,8 @@ function oferta(dados: Record<string, unknown> = {}) {
     categoria: 'alimentos',
     validade: dia(1),
     itens: [item()],
+    // Vai de moto: o telefone para a coleta é obrigatório (SPEC-019, CA-12)
+    telefoneParaColeta: '(85) 90000-0001',
     ...dados,
   }
 }

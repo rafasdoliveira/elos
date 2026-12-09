@@ -1,11 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { aceitarProposta, buscarProposta, buscarPropostas, recusarProposta } from './api'
+import {
+  aceitarProposta,
+  buscarCotacao,
+  buscarProposta,
+  buscarPropostas,
+  escolherRetirada,
+  pedirEntrega,
+  recusarProposta,
+} from './api'
 
 export const chavesDasPropostas = {
   todas: ['propostas'] as const,
   lista: ['propostas', 'lista'] as const,
   uma: (id: string) => ['propostas', 'uma', id] as const,
+  cotacao: (id: string) => ['propostas', 'cotacao', id] as const,
 }
 
 // Respondida ou recusada pela api (prazo vencido em outra aba), a lista e o detalhe mudaram
@@ -37,6 +46,26 @@ export function useProposta(id: string) {
 export function useAceitarProposta() {
   const invalidar = useInvalidarPropostas()
   return useMutation({ mutationFn: aceitarProposta, onSettled: invalidar })
+}
+
+// Sem nova tentativa sozinha: a tela mostra o erro e o botão "Tentar de novo" (SPEC-019, CA-4)
+export function useCotacao(id: string, habilitada: boolean) {
+  return useQuery({
+    queryKey: chavesDasPropostas.cotacao(id),
+    queryFn: ({ signal }) => buscarCotacao(id, signal),
+    enabled: habilitada,
+    retry: false,
+  })
+}
+
+export function usePedirEntrega() {
+  const invalidar = useInvalidarPropostas()
+  return useMutation({ mutationFn: pedirEntrega, onSettled: invalidar })
+}
+
+export function useEscolherRetirada() {
+  const invalidar = useInvalidarPropostas()
+  return useMutation({ mutationFn: escolherRetirada, onSettled: invalidar })
 }
 
 export function useRecusarProposta() {

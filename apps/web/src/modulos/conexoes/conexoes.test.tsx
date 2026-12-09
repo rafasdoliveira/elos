@@ -175,7 +175,8 @@ describe('Detalhe da proposta', () => {
     ).toBeInTheDocument()
   })
 
-  it('CA-7 · aceitar envia quanto atende e volta às propostas com o aviso', async () => {
+  // Fica na proposta para a escolha entre entrega e retirada (SPEC-019, CA-1)
+  it('CA-7 · aceitar envia quanto atende e mostra o aviso', async () => {
     // Arrange
     const adaptador = await abrirODetalhe(detalhe(), { [ACEITE]: [{ status: 204 }] })
     clicar('Aceitar')
@@ -289,5 +290,214 @@ describe('Retirada (SPEC-012)', () => {
     // Assert
     expect(await screen.findByText('Retirada concluída')).toBeInTheDocument()
     expect(screen.queryByText('Aceita')).not.toBeInTheDocument()
+  })
+})
+
+describe('Entrega ou retirada (SPEC-019)', () => {
+  const COTACAO = `GET /propostas/${ID}/cotacao`
+  const ENTREGA = `POST /propostas/${ID}/entrega`
+  const ESCOLHA = `POST /propostas/${ID}/retirada/escolha`
+  const COTADA = {
+    disponivel: true,
+    cotacao: '3c1f9e7d-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
+    veiculo: 'moto',
+    valorEmCentavos: 1308,
+    prazoEmMinutos: 40,
+  }
+  const aceita = (dados: Record<string, unknown> = {}) => detalhe({ situacao: 'aceita', ...dados })
+
+  it('CA-1 · a proposta aceita mostra a cotação e as duas escolhas, sem endereço nem código', async () => {
+    // Act
+    await abrirODetalhe(aceita(), { [COTACAO]: [{ corpo: COTADA }] })
+
+    // Assert
+    expect(
+      await screen.findByText('Entrega de moto · R$ 13,08 · cerca de 40 min'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Como a doação chega?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pedir entrega' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vou buscar (retirada)' })).toBeInTheDocument()
+    expect(screen.queryByText(/Busque no endereço/)).not.toBeInTheDocument()
+  })
+
+  it('CA-2 · a oferta refrigerada mostra o aviso e a retirada já escolhida', async () => {
+    // Act
+    await abrirODetalhe(
+      aceita({
+        chegada: 'retirada',
+        semEntrega: 'refrigerado',
+        enderecoDeRetirada: 'Rua Exemplo, 100',
+        codigoDeRetirada: 'K7M2QX',
+      }),
+    )
+
+    // Assert
+    expect(screen.getByText('Item refrigerado: a entrega não é oferecida.')).toBeInTheDocument()
+    expect(screen.getByText('K7M2QX')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pedir entrega' })).not.toBeInTheDocument()
+  })
+
+  it('CA-3 · sem os dados para a entrega, só a retirada, sem pedir cotação', async () => {
+    // Act
+    const adaptador = await abrirODetalhe(aceita({ semEntrega: 'dados' }))
+
+    // Assert
+    expect(
+      screen.getByText('Esta doação não tem os dados para a entrega: só a retirada.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vou buscar (retirada)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pedir entrega' })).not.toBeInTheDocument()
+    expect(chamadasA(adaptador, `GET /propostas/${ID}/cotacao`)).toBe(0)
+  })
+
+  it('CA-4 · sem cotação, mostra a mensagem, "Tentar de novo" e a retirada', async () => {
+    // Act
+    await abrirODetalhe(aceita(), {
+      [COTACAO]: [{ status: 503, corpo: { status: 503, mensagem: 'Erro', traceId: TRACE_ID } }],
+    })
+
+    // Assert
+    expect(
+      await screen.findByText(
+        'Não foi possível cotar a entrega agora. Tente de novo ou escolha a retirada.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vou buscar (retirada)' })).toBeInTheDocument()
+  })
+
+  it('CA-5 · "Pedir entrega" abre o diálogo com o valor e o telefone de quem recebe', async () => {
+    // Arrange
+    await abrirODetalhe(aceita(), { [COTACAO]: [{ corpo: COTADA }] })
+    await screen.findByRole('button', { name: 'Pedir entrega' })
+
+    // Act
+    clicar('Pedir entrega')
+
+    // Assert
+    const dialogo = await screen.findByRole('dialog', { name: 'Pedir a entrega?' })
+    expect(within(dialogo).getByText('Valor: R$ 13,08 (pagamento simulado)')).toBeInTheDocument()
+    expect(within(dialogo).getByLabelText('Telefone de quem recebe')).toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'Confirmar entrega' })).toBeInTheDocument()
+  })
+
+  it('CA-6 · confirmar envia a cotação e o telefone', async () => {
+    // Arrange
+    const adaptador = await abrirODetalhe(aceita(), {
+      [COTACAO]: [{ corpo: COTADA }],
+      [ENTREGA]: [{ status: 204 }],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir entrega' }))
+    fireEvent.change(await screen.findByLabelText('Telefone de quem recebe'), {
+      target: { value: '(85) 90000-0002' },
+    })
+
+    // Act
+    clicar('Confirmar entrega')
+
+    // Assert
+    await vi.waitFor(() => expect(chamadasA(adaptador, `POST /propostas/${ID}/entrega`)).toBe(1))
+    const chamada = adaptador.mock.calls.find(
+      ([config]) => config.url === `/propostas/${ID}/entrega`,
+    )
+    expect(JSON.parse(String(chamada?.[0].data))).toEqual({
+      cotacao: COTADA.cotacao,
+      telefone: '(85) 90000-0002',
+    })
+  })
+
+  it('CA-6 · a entrega pedida mostra o código, a situação e o valor, sem endereço nem código', async () => {
+    // Act
+    await abrirODetalhe(
+      aceita({
+        chegada: 'entrega',
+        entrega: { codigo: 'ENT-7K2M', situacao: 'recebido', valorEmCentavos: 1308 },
+      }),
+    )
+
+    // Assert
+    expect(screen.getByRole('heading', { name: 'Entrega ENT-7K2M' })).toBeInTheDocument()
+    expect(screen.getByText('Pedido recebido')).toBeInTheDocument()
+    expect(screen.getByText('Valor: R$ 13,08 (pagamento simulado)')).toBeInTheDocument()
+    expect(screen.queryByText(/Busque no endereço/)).not.toBeInTheDocument()
+  })
+
+  it('CA-7 · telefone sem DDD mostra "Informe um telefone com DDD." e nada é enviado', async () => {
+    // Arrange
+    const adaptador = await abrirODetalhe(aceita(), { [COTACAO]: [{ corpo: COTADA }] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir entrega' }))
+    fireEvent.change(await screen.findByLabelText('Telefone de quem recebe'), {
+      target: { value: '9000-0002' },
+    })
+
+    // Act
+    clicar('Confirmar entrega')
+
+    // Assert
+    expect(await screen.findByText('Informe um telefone com DDD.')).toBeInTheDocument()
+    expect(chamadasA(adaptador, `POST /propostas/${ID}/entrega`)).toBe(0)
+  })
+
+  it('CA-8 · a cotação vencida mostra a mensagem e a cotação nova', async () => {
+    // Arrange
+    await abrirODetalhe(aceita(), {
+      [COTACAO]: [{ corpo: COTADA }, { corpo: { ...COTADA, valorEmCentavos: 1450 } }],
+      [ENTREGA]: [
+        {
+          status: 409,
+          corpo: {
+            status: 409,
+            mensagem: 'A cotação venceu. Confira o novo valor e confirme de novo.',
+            traceId: TRACE_ID,
+          },
+        },
+      ],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir entrega' }))
+    fireEvent.change(await screen.findByLabelText('Telefone de quem recebe'), {
+      target: { value: '(85) 90000-0002' },
+    })
+
+    // Act
+    clicar('Confirmar entrega')
+
+    // Assert
+    expect(
+      await screen.findByText('A cotação venceu. Confira o novo valor e confirme de novo.'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText('Entrega de moto · R$ 14,50 · cerca de 40 min'),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-9 · "Vou buscar (retirada)" escolhe a retirada', async () => {
+    // Arrange
+    const adaptador = await abrirODetalhe(aceita(), {
+      [COTACAO]: [{ corpo: COTADA }],
+      [ESCOLHA]: [{ status: 204 }],
+    })
+    await screen.findByRole('button', { name: 'Pedir entrega' })
+
+    // Act
+    clicar('Vou buscar (retirada)')
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(chamadasA(adaptador, `POST /propostas/${ID}/retirada/escolha`)).toBe(1),
+    )
+  })
+
+  it('CA-14 · a entrega concluída mostra a data e a hora', async () => {
+    // Act
+    await abrirODetalhe(
+      aceita({
+        chegada: 'entrega',
+        entrega: { codigo: 'ENT-7K2M', situacao: 'entregue', valorEmCentavos: 1308 },
+        entregueEm: PRAZO,
+      }),
+    )
+
+    // Assert
+    expect(screen.getByText('Entrega concluída em 09/12/2026 17:00')).toBeInTheDocument()
   })
 })

@@ -9,7 +9,10 @@ import {
 } from '@nestjs/common'
 import {
   corpoDoAceite,
+  pedidoDeEntregaDaProposta,
   type CorpoDoAceite,
+  type CotacaoDaProposta,
+  type PedidoDeEntregaDaProposta,
   type PropostaDaInstituicao,
   type PropostaNaLista,
 } from '@elos/contratos'
@@ -44,6 +47,27 @@ export class PropostasController {
     @SessaoAtual() sessao: Sessao,
   ): Promise<void> {
     return this.propostas.aceitar(id, corpo.atendido, sessao)
+  }
+
+  @Get(':id/cotacao')
+  cotacao(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<CotacaoDaProposta> {
+    return this.propostas.cotacao(id, sessao)
+  }
+
+  @Post(':id/entrega')
+  @HttpCode(204)
+  pedirEntrega(
+    @Param('id') id: string,
+    @Body({ schema: pedidoDeEntregaDaProposta, pipes: [validar] }) corpo: PedidoDeEntregaDaProposta,
+    @SessaoAtual() sessao: Sessao,
+  ): Promise<void> {
+    return this.propostas.pedirEntrega(id, corpo, sessao)
+  }
+
+  @Post(':id/retirada/escolha')
+  @HttpCode(204)
+  escolherRetirada(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.escolherRetirada(id, sessao)
   }
 
   @Post(':id/recusa')

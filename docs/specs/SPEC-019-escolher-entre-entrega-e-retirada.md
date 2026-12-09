@@ -1,12 +1,12 @@
 # SPEC-019 · Escolher entre entrega e retirada
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #54
-- **Issue:** —
+- **Issue:** #199
 - **Tipo:** feat
 - **Área:** novo app `apps/entregas` (ADR-018); api (`conexoes`, `ofertas`, `impacto` e a rota interna de eventos); web (proposta da instituição, nova oferta e painel do doador); `packages/contratos` (`entregas.ts`); implantação do `apps/entregas` e do `apps/simulador-entregas` em homologação e produção
 - **Origem:** HU #54; protótipo (#42), telas 2.3, 2.8 e 5.3; decisão de 2026-12-09 de fazer como o ADR-018, com implantação
@@ -94,3 +94,34 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `199-escolher-entre-entrega-e-retirada`. Testes da api em `apps/api/test/entregas.e2e-spec.ts` (e2e) e `src/modulos/conexoes/propostas.service.spec.ts`; do serviço em `apps/entregas/`; do web em `apps/web/src/modulos/conexoes/conexoes.test.tsx` e `ofertas/ofertas.test.tsx`; dos contratos em `packages/contratos/src/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | e2e (sem endereço nem código; cotação); `propostas.service.spec.ts` (o aceite não sorteia o código); `conexoes.test.tsx` | ✅ |
+| CA-2 | e2e (refrigerada); `propostas.service.spec.ts` (`motivoSemEntrega`, refrigerado e limite); `conexoes.test.tsx` | ✅ |
+| CA-3 | e2e (sem CEP); `propostas.service.spec.ts` (sem telefone); `conexoes.test.tsx` | ✅ |
+| CA-4 | e2e (503); `conexoes.test.tsx` (a mensagem, "Tentar de novo" e a retirada). A api troca a mensagem de todo 5xx pela genérica, por isso o texto da spec é do web | ✅ |
+| CA-5 | `conexoes.test.tsx` | ✅ |
+| CA-6 | e2e; `propostas.service.spec.ts`; `conexoes.test.tsx` (o corpo enviado e a entrega pedida); `apps/entregas` `entregas.service.spec.ts` (pedido e idempotência) | ✅ |
+| CA-7 | e2e (400); `conexoes.test.ts` dos contratos; `conexoes.test.tsx` | ✅ |
+| CA-8 | e2e (409 e nada gravado); `simulador.spec.ts` do serviço (409 repassado); `conexoes.test.tsx` (a cotação nova) | ✅ |
+| CA-9 | e2e; `propostas.service.spec.ts`; `conexoes.test.tsx` | ✅ |
+| CA-10 | e2e; `propostas.service.spec.ts` | ✅ |
+| CA-11 | e2e (o que a api manda ao serviço); `entregas.service.spec.ts` do serviço (o que vai ao simulador) | ✅ |
+| CA-12 | e2e (400); `ofertas.test.ts` dos contratos; `ofertas.test.tsx` (campo, legenda e oferta refrigerada sem o campo) | ✅ |
+| CA-13 | e2e; `ofertas.service.spec.ts`; `ofertas.test.tsx` | ✅ |
+| CA-14 | e2e (oferta concluída, data e impacto); `propostas.service.spec.ts`; `acompanhamento.service.spec.ts` do serviço (aviso com o token); `conexoes.test.tsx` (a data) | ✅ |
+| CA-15 | e2e (sem token, com outro token e sem token com corpo inválido, todos 401); a borda responde 404 em `/api/interno` (conferido no `pnpm completo`) | ✅ |
+| CA-16 | e2e (equidade igual para entrega e retirada) | ✅ |
+| CA-17 | e2e (404 de outra instituição e 403 do doador) | ✅ |
+
+Desvios e decisões:
+
+- Sem os webhooks do simulador (ainda planejados no ADR-022), o serviço de entregas consulta a situação de cada entrega a cada 15 s e avisa a api até a situação final.
+- Depois do aceite, a tela fica na proposta com o aviso "Proposta aceita.", em vez de voltar à lista (SPEC-011, CA-7), para a escolha do CA-1 aparecer em seguida.
+- O simulador roda só na rede interna dos ambientes, sem domínio, enquanto o painel do operador não existe.
+

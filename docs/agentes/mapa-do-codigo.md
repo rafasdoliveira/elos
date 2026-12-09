@@ -38,16 +38,16 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | --------------------- | --------------------------------------------------------------------------- |
 | `package.json`        | Scripts do monorepo (`dev`, `lint`, `typecheck`, `test`, `build`...) e versão do produto |
 | `pnpm-workspace.yaml` | Pacotes do workspace, os que podem rodar script de instalação (`allowBuilds`) e versões forçadas por vulnerabilidade (`overrides`) |
-| `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`) e o perfil `completo` pelas imagens (`pnpm completo`) |
+| `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`) e o perfil `completo` pelas imagens (`pnpm completo`), com o serviço de entregas e o simulador |
 | `.dockerignore`       | O que fica fora do contexto do build das imagens (`node_modules`, `dist`, `.env`, `.git`) |
-| `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web |
+| `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web; `/api/interno` responde 404 |
 | `infra/ansible/servidor.yml` | Playbook que prepara o servidor: Docker em versão fixa, runner self-hosted, `/srv/elos/`, SSH só por chave, atualizações de segurança (como rodar em `docs/agentes/infra.md`) |
 | `infra/ansible/ansible.cfg`, `inventario.exemplo.yml` | Configuração do Ansible e modelo do inventário; o `inventario.yml` real fica fora do Git (ADR-034) |
 | `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
 | `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens; o `producao` tem também o container do backup |
 | `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
 | `infra/backup/` | Imagem e `backup.sh` do backup do banco de produção: pg_dump, restic no R2 e teste de restauração (`docs/agentes/infra.md`, "Backup") |
-| `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api e web de um ambiente |
+| `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api, web, serviço de entregas e simulador de um ambiente, com o token de serviço e a chave do simulador gerados |
 | `infra/terraform/observabilidade/` | Estado `observabilidade`: Loki, Alloy, Prometheus e Grafana, com as redes `elos-observabilidade` e `elos-telemetria` (ADR-014, ADR-024) |
 | `infra/observabilidade/` | Configuração do Loki, do Alloy (`config.alloy`: logs, OTLP, servidor e containers) e do Prometheus, e o provisionamento do Grafana (fontes, painéis em `grafana/paineis/`, alertas), iguais no compose e no servidor |
 | `.env.example`        | Variáveis de ambiente da api e do banco                             |
@@ -64,6 +64,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
 | `src/compartilhado/metricas/`        | `contar()` e os contadores `prato_cheio_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global; `travas.ts`, a trava de transação do PostgreSQL usada pelos admins e pela pontuação |
+| `src/compartilhado/entregas/`        | `ServicoDeEntregas`: cliente HTTP do `apps/entregas` (`ENTREGAS_URL`, `ENTREGAS_TOKEN`) e a conferência do token nos avisos (ADR-018, SPEC-019) |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021); `situacao-do-cnpj.ts`, com as mensagens e a regra de um cadastro por CNPJ, de doador ou de instituição (SPEC-004) |
 | `src/compartilhado/formatos.ts`      | `FORMATO_DE_UUID` e `inicioDoDia`, usados por ofertas e necessidades |
 | `src/compartilhado/frentes.ts`       | Frente de atuação no contrato e no banco, que não aceita hífen (SPEC-004 e SPEC-005) |
@@ -81,7 +82,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
 | `src/modulos/mensagens/`             | Conversa da retirada: `GET` e `POST` de `/propostas/:id/mensagens` (instituição) e de `/ofertas/:id/mensagens` (doador), com o bloqueio de contato (SPEC-013) |
 | `src/modulos/impacto/`               | `GET /impacto` (público, recalculado no máximo por hora, com a agregação mínima de `calculo.ts`; SPEC-014), `GET /impacto/doador` (SPEC-015) e `GET /impacto/instituicao` (SPEC-016) |
-| `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011); o código de retirada sorteado no aceite (SPEC-012) |
+| `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011); o código de retirada sorteado na escolha da retirada (SPEC-012), ou já no aceite da oferta só de retirada; a cotação, o pedido da entrega e a escolha da retirada (SPEC-019); `eventos-da-entrega.controller.ts`, a rota `/interno/entregas/eventos` do serviço de entregas, com o guard do token de serviço |
 | `src/modulos/pontuacao/`             | Só do admin: `GET` e `PUT /pontuacao` e `GET /pontuacao/historico`; o `PontuacaoService` guarda as versões da configuração e é usado pela rodada da conexão (SPEC-021) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
 | `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `Mensagem` (SPEC-013); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009); `ConfiguracaoDaPontuacao` (SPEC-021) |
@@ -116,7 +117,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/necessidades/`     | Tela "Necessidades" em `/instituicao/necessidades`, com as abas e o encerramento, e "Nova necessidade" e a edição, com as categorias da frente (SPEC-006) |
 | `src/modulos/mensagens/`        | `Conversa` (usada na proposta da instituição) e a página do doador em `/doador/ofertas/:id/retirada`, atualizada a cada 10 segundos (SPEC-013) |
 | `src/modulos/impacto/`          | Cartões "Impacto do Elos" (na entrada e nos três painéis; SPEC-014), "Nosso impacto" (painel do doador; SPEC-015) e "O que recebemos" (painel da instituição; SPEC-016), os dois pelo `ImpactoProprio` |
-| `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) e a seção "Retirada" com o endereço e o código (SPEC-012) |
+| `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) e a seção "Retirada" com o endereço e o código (SPEC-012); `ComoChega.tsx`, a seção "Como a doação chega?" com a cotação, o diálogo do pedido e a entrega pedida (SPEC-019) |
 | `src/modulos/pontuacao/`        | Tela "Pontuação e prazos" do admin em `/admin/pontuacao`, com os pesos, os prazos, os dígitos do CEP e o histórico (SPEC-021) |
 | `src/modulos/doadores/`         | Cadastro (`/cadastro`, telas 1.2 a 1.4), de doador e, com "Sou instituição (ONG)", de instituição (SPEC-004): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/instituicoes/`     | `api.ts` e `consultas.ts` do `POST /instituicoes`, usados pela tela de cadastro do módulo doadores (SPEC-004); `formato.ts` com os rótulos das frentes |
@@ -130,6 +131,17 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
 | `components.json`               | Configuração do CLI do shadcn/ui                               |
 
+### `apps/entregas` (NestJS)
+
+| Caminho                         | O que é                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `Dockerfile`, `iniciar.mjs`     | Imagem `elos-entregas`, no molde da api: aplica as migrations e sobe |
+| `prisma/`                       | Schema e migrations do banco `entregas`: uma linha por entrega, pela referência (id da proposta) |
+| `src/modulos/entregas/`         | `POST /cotacoes` e `POST /entregas` (idempotente pela referência); `simulador.ts` é o cliente do provedor; `acompanhamento.service.ts` consulta a situação a cada 15 s e avisa a api |
+| `src/compartilhado/acesso/`     | Guard global do `ENTREGAS_TOKEN`; `/saude` fica aberta |
+| `src/compartilhado/erros/`, `logs/`, `prisma/` | Copiados do simulador, porque os apps não se importam (ADR-018) |
+| `test/`                         | E2e das rotas com o provedor trocado e o banco `entregas_teste` |
+
 ### `apps/simulador-entregas` (NestJS)
 
 | Caminho                         | O que é                                                        |
@@ -138,6 +150,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
 | `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
 | `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `Dockerfile`, `iniciar.mjs`     | Imagem `elos-simulador`, no molde da api (#199)                |
 | `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
 | `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
 | `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
@@ -159,4 +172,5 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
 | `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017) |
+| `src/entregas.ts` | API do serviço de entregas para a api: cotação, pedido com a referência e o evento de situação (ADR-018, SPEC-019) |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

@@ -1,8 +1,8 @@
 # Sistema na máquina local (ADR-032). Credenciais só locais, vindas do .env (valores de exemplo
 # no .env.example).
 # - Sem perfil: só o PostgreSQL, para o desenvolvimento e os testes e2e ("pnpm banco").
-# - Perfil "completo": web, api e banco a partir das imagens, em http://localhost:8080
-#   ("pnpm completo"). As imagens são as mesmas do servidor.
+# - Perfil "completo": web, api, serviço de entregas, simulador e banco a partir das imagens, em
+#   http://localhost:8080 ("pnpm completo"). As imagens são as mesmas do servidor.
 # - Perfil "observabilidade": Loki, Alloy, Prometheus e Grafana (ADR-014, ADR-024), com os arquivos de
 #   infra/observabilidade, os mesmos do servidor. Grafana em http://localhost:3001
 #   ("pnpm observabilidade"); junto do "completo", mostra os logs dele.
@@ -46,6 +46,9 @@ services:
       JWT_SEGREDO: ${JWT_SEGREDO:-segredo-so-do-compose-local-nunca-em-servidor}
       # Métricas para o Alloy do perfil "observabilidade" (ADR-024); sem ele no ar, o envio só falha
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      # Serviço de entregas pela rede interna, com o token de serviço (ADR-018, SPEC-019)
+      ENTREGAS_URL: http://entregas:3001
+      ENTREGAS_TOKEN: ${ENTREGAS_TOKEN:-token-de-servico-so-do-compose-local}
     depends_on:
       banco:
         condition: service_healthy
@@ -64,6 +67,72 @@ services:
       timeout: 3s
       retries: 6
       start_period: 20s
+    restart: unless-stopped
+
+  # Serviço de entregas (ADR-018): banco próprio no mesmo PostgreSQL, sem porta publicada
+  entregas:
+    profiles: [completo]
+    build:
+      context: .
+      dockerfile: apps/entregas/Dockerfile
+      args:
+        VERSAO: ${VERSAO:-local}
+    image: elos-entregas:local
+    labels:
+      elos.ambiente: local
+      elos.servico: entregas
+    environment:
+      ENTREGAS_DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/entregas
+      ENTREGAS_PORTA: 3001
+      ENTREGAS_TOKEN: ${ENTREGAS_TOKEN:-token-de-servico-so-do-compose-local}
+      API_URL: http://api:3000
+      SIMULADOR_URL: http://simulador:3002
+      SIMULADOR_CHAVE_DE_API: ${SIMULADOR_CHAVE_DE_API:-chave-do-simulador-so-do-compose-local}
+      AMBIENTE: local
+    depends_on:
+      banco:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3001/saude').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  # Plataforma de entrega simulada (ADR-022), tratada como sistema externo: só o serviço de entregas
+  # fala com ela
+  simulador:
+    profiles: [completo]
+    build:
+      context: .
+      dockerfile: apps/simulador-entregas/Dockerfile
+      args:
+        VERSAO: ${VERSAO:-local}
+    image: elos-simulador:local
+    labels:
+      elos.ambiente: local
+      elos.servico: simulador
+    environment:
+      SIMULADOR_DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/simulador
+      SIMULADOR_PORTA: 3002
+      SIMULADOR_CHAVE_DE_API: ${SIMULADOR_CHAVE_DE_API:-chave-do-simulador-so-do-compose-local}
+      AMBIENTE: local
+    depends_on:
+      banco:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
     restart: unless-stopped
 
   web:

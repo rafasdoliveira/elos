@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { aceiteDaProposta, type PropostaDaInstituicao } from '@elos/contratos'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
@@ -18,7 +18,7 @@ import {
   useConectado,
   type ChaveGuardada,
 } from '@/compartilhado/guardados'
-import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import {
   AvisoSemConexao,
   PrecisaDeConexao,
@@ -36,6 +36,7 @@ import {
 import { Form } from '@/components/ui/form'
 import { Conversa } from '@/modulos/mensagens'
 
+import { ComoChega } from './ComoChega'
 import { useAceitarProposta, useProposta, useRecusarProposta } from './consultas'
 import { AVISO_DA_RECUSA, AVISO_DO_ACEITE, ROTULOS_DAS_SITUACOES } from './formato'
 import type { EstadoDaLista } from './PaginaPropostas'
@@ -45,6 +46,7 @@ export function PaginaProposta() {
   const { id = '' } = useParams()
   const proposta = useProposta(id)
   const conectado = useConectado()
+  const { state } = useLocation() as { state: EstadoDaLista | null }
   useGuardarRetirada(id, proposta)
 
   return (
@@ -60,6 +62,7 @@ export function PaginaProposta() {
           <RetiradaGuardada id={id} />
         ) : (
           <>
+            {state?.aviso && <Aviso>{state.aviso}</Aviso>}
             {proposta.isPending && <Carregando />}
             {proposta.isError && <Recusa>{mensagemDoErro(proposta.error)}</Recusa>}
             {proposta.isSuccess && <Detalhe proposta={proposta.data} />}
@@ -162,6 +165,7 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
       ) : (
         <p className="font-medium">{ROTULOS_DAS_SITUACOES[proposta.situacao]}</p>
       )}
+      <ComoChega proposta={proposta} />
       <Retirada proposta={proposta} />
       {/* Só entre o aceite e a retirada (SPEC-013, CA-12 e CA-13) */}
       {proposta.codigoDeRetirada && <Conversa lado={{ tipo: 'proposta', id: proposta.id }} />}
@@ -209,10 +213,16 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
     void navegar('/instituicao/propostas', { state: estado })
   }
 
+  // Fica na proposta: a instituição escolhe em seguida como a doação chega (SPEC-019, CA-1)
   function confirmarAceite({ atendido }: z.output<typeof schema>) {
     aceitar.mutate(
       { id: proposta.id, atendido },
-      { onSuccess: () => voltarComAviso(AVISO_DO_ACEITE) },
+      {
+        onSuccess: () => {
+          const estado: EstadoDaLista = { aviso: AVISO_DO_ACEITE }
+          void navegar('.', { replace: true, state: estado })
+        },
+      },
     )
   }
 

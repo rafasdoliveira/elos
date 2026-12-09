@@ -29,6 +29,8 @@ const OFERTA = {
   categoria: 'alimentos',
   validade: '2026-12-09',
   itens: [item({ quantidade: 10, pesoDaUnidade: 0.5, comprimento: 30, largura: 20 })],
+  // Vai de moto: o telefone para a coleta é obrigatório desde a SPEC-019 (CA-12)
+  telefoneParaColeta: '(85) 90000-0001',
 }
 
 function mensagens(entrada: unknown): string[] {
@@ -347,5 +349,38 @@ describe('retirada (SPEC-012)', () => {
 
     // Assert
     expect(resultado.error?.issues[0]?.message).toBe('Informe o código de 6 caracteres.')
+  })
+})
+
+describe('telefone para a coleta (SPEC-019)', () => {
+  it('CA-12 · a oferta de moto sem telefone é recusada com "Informe um telefone com DDD."', () => {
+    // Act
+    const problemas = mensagens({ ...OFERTA, telefoneParaColeta: undefined })
+
+    // Assert
+    expect(problemas).toEqual(['Informe um telefone com DDD.'])
+  })
+
+  it.each([
+    ['9 dígitos', '85 9000-001'],
+    ['os 14 dígitos de um CNPJ', '11.222.333/0001-81'],
+  ])('CA-12 · o telefone com %s é recusado', (_, telefone) => {
+    // Act
+    const problemas = mensagens({ ...OFERTA, telefoneParaColeta: telefone })
+
+    // Assert
+    expect(problemas).toEqual(['Informe um telefone com DDD.'])
+  })
+
+  it('CA-12 · a oferta só de retirada não pede telefone', () => {
+    // Act
+    const problemas = mensagens({
+      ...OFERTA,
+      itens: [item({ refrigerado: true })],
+      telefoneParaColeta: undefined,
+    })
+
+    // Assert
+    expect(problemas).toEqual([])
   })
 })

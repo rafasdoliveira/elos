@@ -2,20 +2,38 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 import {
   ALFABETO_DO_CODIGO,
+  MENSAGEM_DE_CHEGADA_ESCOLHIDA,
+  MENSAGEM_DE_COTACAO_INDISPONIVEL,
+  MENSAGEM_DE_COTACAO_VENCIDA_NA_PROPOSTA,
+  MENSAGEM_DE_PROPOSTA_NAO_ACEITA,
   MENSAGEM_DE_PROPOSTA_NAO_ENCONTRADA,
   MENSAGEM_DE_PROPOSTA_RESPONDIDA,
+  MENSAGEM_DE_SO_RETIRADA,
   hojeEmFortaleza,
   mensagemDoAceite,
+  telefoneValido,
+  type CotacaoDaProposta,
+  type EventoDaEntrega,
+  type MotivoSemEntrega,
+  type PedidoDeEntregaDaProposta,
   type PropostaDaInstituicao,
   type PropostaNaLista,
+  type SituacaoDaEntrega,
 } from '@elos/contratos'
 
 import { randomInt } from 'node:crypto'
 
+import {
+  CotacaoVencida,
+  EntregasIndisponivel,
+  ServicoDeEntregas,
+} from '../../compartilhado/entregas/servico-de-entregas.js'
 import { FORMATO_DE_UUID } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { contar } from '../../compartilhado/metricas/metricas.js'
@@ -37,13 +55,60 @@ export function sortearCodigo(): string {
 // A proposta mudou entre a leitura e a gravação (prazo, rodada ou outra aba)
 class JaRespondida extends Error {}
 
+interface DadosDaChegada {
+  modo: string
+  telefoneParaColeta: string | null
+  itens: { refrigerado: boolean }[]
+  cepDoDoador: string | null
+  cepDaInstituicao: string | null
+}
+
+// Por que a entrega não é oferecida (SPEC-019, CA-2 e CA-3): a oferta só de retirada (refrigerada
+// ou acima do limite do carro, pela regra da SPEC-007), ou o CEP ou o telefone que faltam
+export function motivoSemEntrega(dados: DadosDaChegada): MotivoSemEntrega | undefined {
+  if (dados.modo === 'retirada') {
+    return dados.itens.some((item) => item.refrigerado) ? 'refrigerado' : 'limite'
+  }
+  if (!dados.cepDoDoador || !dados.cepDaInstituicao) return 'dados'
+  if (!telefoneValido(dados.telefoneParaColeta ?? undefined)) return 'dados'
+  return undefined
+}
+
+const SELECAO_DA_CHEGADA = {
+  id: true,
+  situacao: true,
+  chegada: true,
+  entregueEm: true,
+  oferta: {
+    select: {
+      modo: true,
+      telefoneParaColeta: true,
+      itens: {
+        select: {
+          quantidade: true,
+          pesoDaUnidade: true,
+          comprimento: true,
+          largura: true,
+          altura: true,
+          refrigerado: true,
+        },
+      },
+      doador: { select: { endereco: true, cep: true } },
+    },
+  },
+  necessidade: { select: { instituicao: { select: { endereco: true, cep: true } } } },
+} as const
+
 // A instituição vê, aceita e recusa as próprias propostas (SPEC-011). Nada do doador sai daqui:
 // nem nome, CNPJ, endereço, CEP, e-mail, condições nem id (ADR-008, CA-6)
 @Injectable()
 export class PropostasService {
+  private readonly logger = new Logger(PropostasService.name)
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly registro: RegistroDeAcoes,
+    private readonly entregas: ServicoDeEntregas,
   ) {}
 
   async listar(sessao: Sessao): Promise<PropostaNaLista[]> {
@@ -55,15 +120,17 @@ export class PropostasService {
         situacao: true,
         prazo: true,
         retiradaEm: true,
+        entregueEm: true,
         oferta: { select: { produto: true, categoria: true } },
       },
     })
-    return propostas.map(({ oferta, prazo, retiradaEm, ...proposta }) => ({
+    return propostas.map(({ oferta, prazo, retiradaEm, entregueEm, ...proposta }) => ({
       ...proposta,
       produto: oferta.produto,
       categoria: oferta.categoria,
       prazo: prazo.toISOString(),
       ...(retiradaEm && { retiradaEm: retiradaEm.toISOString() }),
+      ...(entregueEm && { entregueEm: entregueEm.toISOString() }),
     }))
   }
 
@@ -83,14 +150,22 @@ export class PropostasService {
         aceitasEm30Dias: true,
         codigoDeRetirada: true,
         retiradaEm: true,
+        chegada: true,
+        codigoDaEntrega: true,
+        valorDaEntregaEmCentavos: true,
+        situacaoDaEntrega: true,
+        entregueEm: true,
         oferta: {
           select: {
             produto: true,
             categoria: true,
             validade: true,
-            _count: { select: { itens: true } },
-            // Só o endereço, e só entre o aceite e a retirada (ADR-018, SPEC-012 CA-2 e CA-3)
-            doador: { select: { endereco: true } },
+            modo: true,
+            telefoneParaColeta: true,
+            itens: { select: { refrigerado: true } },
+            // Só o endereço, e só entre a escolha da retirada e ela (ADR-018, SPEC-012 CA-2 e CA-3);
+            // o CEP só para saber se a entrega é possível (SPEC-019, CA-3)
+            doador: { select: { endereco: true, cep: true } },
           },
         },
         necessidade: {
@@ -100,6 +175,7 @@ export class PropostasService {
             atendido: true,
             unidade: true,
             prioridade: true,
+            instituicao: { select: { cep: true } },
           },
         },
       },
@@ -114,7 +190,7 @@ export class PropostasService {
       categoria: oferta.categoria,
       situacao: proposta.situacao,
       prazo: proposta.prazo.toISOString(),
-      itens: oferta._count.itens,
+      itens: oferta.itens.length,
       validade,
       distancia: fraseDaProximidade(proposta.proximidade),
       necessidade: {
@@ -141,6 +217,44 @@ export class PropostasService {
         proposta.retiradaEm,
         oferta.doador.endereco,
       ),
+      ...this.chegada(proposta, {
+        modo: oferta.modo,
+        telefoneParaColeta: oferta.telefoneParaColeta,
+        itens: oferta.itens,
+        cepDoDoador: oferta.doador.cep,
+        cepDaInstituicao: necessidade.instituicao.cep,
+      }),
+    }
+  }
+
+  // A forma escolhida, o motivo de só haver a retirada e, na entrega, o código, a situação e o
+  // valor (SPEC-019). Nada do endereço nem do telefone de ninguém
+  private chegada(
+    proposta: {
+      situacao: string
+      chegada: 'entrega' | 'retirada' | null
+      codigoDaEntrega: string | null
+      valorDaEntregaEmCentavos: number | null
+      situacaoDaEntrega: string | null
+      entregueEm: Date | null
+    },
+    dados: DadosDaChegada,
+  ): Pick<PropostaDaInstituicao, 'chegada' | 'semEntrega' | 'entrega' | 'entregueEm'> {
+    if (proposta.situacao !== 'aceita') return {}
+    const semEntrega = proposta.chegada === 'entrega' ? undefined : motivoSemEntrega(dados)
+    return {
+      ...(proposta.chegada && { chegada: proposta.chegada }),
+      ...(semEntrega && { semEntrega }),
+      ...(proposta.chegada === 'entrega' &&
+        proposta.codigoDaEntrega &&
+        proposta.valorDaEntregaEmCentavos && {
+          entrega: {
+            codigo: proposta.codigoDaEntrega,
+            situacao: (proposta.situacaoDaEntrega ?? 'recebido') as SituacaoDaEntrega,
+            valorEmCentavos: proposta.valorDaEntregaEmCentavos,
+          },
+        }),
+      ...(proposta.entregueEm && { entregueEm: proposta.entregueEm.toISOString() }),
     }
   }
 
@@ -166,11 +280,15 @@ export class PropostasService {
         situacao: true,
         prazo: true,
         ofertaId: true,
+        oferta: { select: { modo: true } },
         necessidade: { select: { id: true, quantidade: true, atendido: true } },
       },
     })
     if (!proposta) throw this.naoEncontrada()
     if (proposta.situacao !== 'pendente' || proposta.prazo <= agora) throw this.respondida()
+    // A oferta só de retirada já fica com a retirada escolhida; as outras esperam a escolha da
+    // instituição entre entrega e retirada (SPEC-019, CA-1 e CA-2)
+    const soRetirada = proposta.oferta.modo === 'retirada'
 
     const { necessidade } = proposta
     const falta = necessidade.quantidade - necessidade.atendido
@@ -187,7 +305,11 @@ export class PropostasService {
     await this.responder(async (tx) => {
       const { count } = await tx.proposta.updateMany({
         where: { id, situacao: 'pendente', prazo: { gt: agora } },
-        data: { situacao: 'aceita', respondidaEm: agora, codigoDeRetirada: sortearCodigo() },
+        data: {
+          situacao: 'aceita',
+          respondidaEm: agora,
+          ...(soRetirada && { chegada: 'retirada', codigoDeRetirada: sortearCodigo() }),
+        },
       })
       if (count === 0) throw new JaRespondida()
       await tx.necessidade.updateMany({
@@ -209,6 +331,170 @@ export class PropostasService {
       contaId: sessao.contaId,
       perfil: sessao.perfil,
     })
+  }
+
+  // A cotação da entrega da proposta aceita, ainda sem forma escolhida (SPEC-019, CA-1 a CA-4)
+  async cotacao(id: string, sessao: Sessao): Promise<CotacaoDaProposta> {
+    const proposta = await this.paraEscolher(id, sessao)
+    const motivo = motivoSemEntrega(this.dadosDaChegada(proposta))
+    if (motivo) return { disponivel: false, motivo }
+    const { oferta, necessidade } = proposta
+    try {
+      const cotacao = await this.entregas.cotar({
+        veiculo: oferta.modo as 'moto' | 'carro',
+        coleta: { cep: oferta.doador.cep ?? '' },
+        entrega: { cep: necessidade.instituicao.cep ?? '' },
+      })
+      return {
+        disponivel: true,
+        cotacao: cotacao.id,
+        veiculo: cotacao.veiculo,
+        valorEmCentavos: cotacao.valorEmCentavos,
+        prazoEmMinutos: cotacao.prazoEmMinutos,
+      }
+    } catch {
+      throw this.cotacaoIndisponivel()
+    }
+  }
+
+  // Pede a entrega ao serviço de entregas, com o endereço, o CEP e o telefone de cada ponta e mais
+  // nada (ADR-018, SPEC-019 CA-6, CA-8 e CA-11). O id da proposta é a chave de idempotência
+  async pedirEntrega(id: string, corpo: PedidoDeEntregaDaProposta, sessao: Sessao): Promise<void> {
+    const proposta = await this.paraEscolher(id, sessao)
+    if (motivoSemEntrega(this.dadosDaChegada(proposta))) {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_SO_RETIRADA))
+    }
+    const { oferta, necessidade } = proposta
+    let entrega
+    try {
+      entrega = await this.entregas.pedir({
+        referencia: id,
+        cotacao: corpo.cotacao,
+        coleta: {
+          endereco: oferta.doador.endereco,
+          cep: oferta.doador.cep ?? '',
+          contato: oferta.telefoneParaColeta ?? '',
+        },
+        entrega: {
+          endereco: necessidade.instituicao.endereco,
+          cep: necessidade.instituicao.cep ?? '',
+          contato: corpo.telefone,
+        },
+        itens: {
+          volumes: oferta.itens.reduce((soma, item) => soma + item.quantidade, 0),
+          pesoEmKg: oferta.itens.reduce(
+            (soma, item) => soma + item.quantidade * item.pesoDaUnidade,
+            0,
+          ),
+          volumeEmM3: oferta.itens.reduce(
+            (soma, item) =>
+              soma + (item.quantidade * item.comprimento * item.largura * item.altura) / 1_000_000,
+            0,
+          ),
+        },
+      })
+    } catch (erro) {
+      if (erro instanceof CotacaoVencida) {
+        throw paraQuemUsa(new ConflictException(MENSAGEM_DE_COTACAO_VENCIDA_NA_PROPOSTA))
+      }
+      if (erro instanceof EntregasIndisponivel) throw this.cotacaoIndisponivel()
+      throw erro
+    }
+    const { count } = await this.prisma.proposta.updateMany({
+      where: { id, situacao: 'aceita', chegada: null },
+      data: {
+        chegada: 'entrega',
+        codigoDaEntrega: entrega.codigo,
+        valorDaEntregaEmCentavos: entrega.valorEmCentavos,
+        situacaoDaEntrega: entrega.situacao,
+      },
+    })
+    if (count === 0) throw this.chegadaEscolhida()
+    this.registro.registrar({
+      acao: 'proposta.entrega_pedida',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+      propostaId: id,
+    })
+  }
+
+  // A retirada sorteia o código e mostra o endereço, como na SPEC-012 (SPEC-019, CA-9)
+  async escolherRetirada(id: string, sessao: Sessao): Promise<void> {
+    await this.paraEscolher(id, sessao)
+    const { count } = await this.prisma.proposta.updateMany({
+      where: { id, situacao: 'aceita', chegada: null },
+      data: { chegada: 'retirada', codigoDeRetirada: sortearCodigo() },
+    })
+    if (count === 0) throw this.chegadaEscolhida()
+    this.registro.registrar({
+      acao: 'proposta.retirada_escolhida',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+      propostaId: id,
+    })
+  }
+
+  // Aviso do serviço de entregas (SPEC-019, CA-14). Entregue, a proposta e a oferta ficam
+  // concluídas, como na retirada (SPEC-012). Aviso de entrega que a api não conhece é ignorado,
+  // para o serviço não repeti-lo para sempre
+  async registrarEvento(evento: EventoDaEntrega): Promise<void> {
+    const proposta = await this.prisma.proposta.findFirst({
+      where: { id: evento.referencia, codigoDaEntrega: evento.codigo, chegada: 'entrega' },
+      select: { id: true, ofertaId: true, entregueEm: true },
+    })
+    if (!proposta) {
+      this.logger.warn({ codigo: evento.codigo }, 'Aviso de entrega desconhecida')
+      return
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.proposta.update({
+        where: { id: proposta.id },
+        data: {
+          situacaoDaEntrega: evento.situacao,
+          ...(evento.situacao === 'entregue' &&
+            !proposta.entregueEm && { entregueEm: new Date(evento.em) }),
+        },
+      })
+      if (evento.situacao === 'entregue') {
+        await tx.oferta.updateMany({
+          where: { id: proposta.ofertaId, situacao: 'conectada' },
+          data: { situacao: 'concluida' },
+        })
+      }
+    })
+    this.logger.log({ acao: 'entrega.situacao', situacao: evento.situacao }, 'Situação da entrega')
+  }
+
+  // A proposta da instituição, aceita e sem forma escolhida (SPEC-019, CA-10 e CA-17)
+  private async paraEscolher(id: string, sessao: Sessao) {
+    const proposta = await this.prisma.proposta.findFirst({
+      where: this.daSessao(id, sessao),
+      select: SELECAO_DA_CHEGADA,
+    })
+    if (!proposta) throw this.naoEncontrada()
+    if (proposta.situacao !== 'aceita') {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_PROPOSTA_NAO_ACEITA))
+    }
+    if (proposta.chegada) throw this.chegadaEscolhida()
+    return proposta
+  }
+
+  private dadosDaChegada(proposta: Awaited<ReturnType<PropostasService['paraEscolher']>>) {
+    return {
+      modo: proposta.oferta.modo,
+      telefoneParaColeta: proposta.oferta.telefoneParaColeta,
+      itens: proposta.oferta.itens,
+      cepDoDoador: proposta.oferta.doador.cep,
+      cepDaInstituicao: proposta.necessidade.instituicao.cep,
+    }
+  }
+
+  private chegadaEscolhida() {
+    return paraQuemUsa(new ConflictException(MENSAGEM_DE_CHEGADA_ESCOLHIDA))
+  }
+
+  private cotacaoIndisponivel() {
+    return paraQuemUsa(new ServiceUnavailableException(MENSAGEM_DE_COTACAO_INDISPONIVEL))
   }
 
   // A oferta volta a concorrer; quem recusou não a recebe de novo, como no prazo vencido (CA-12)

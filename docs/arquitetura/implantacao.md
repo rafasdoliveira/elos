@@ -14,7 +14,7 @@ Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mu
 | Comando                                     | O que sobe                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
 | `pnpm banco`                                | Só o PostgreSQL, para o `pnpm dev` e os testes e2e                             |
-| `pnpm completo` (perfil `completo`)         | Web, api e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor; entregas, simulador e os outros dois databases entram com os seus apps |
+| `pnpm completo` (perfil `completo`)         | Web, api, entregas, simulador e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor |
 | `pnpm observabilidade` (perfil `observabilidade`) | Alloy, Loki, Prometheus e Grafana (em `http://localhost:3001`), com a configuração do servidor |
 
 As imagens são as mesmas do servidor, construídas na máquina ou baixadas do GHCR.
@@ -77,12 +77,12 @@ C4Deployment
   Rel(cloudflared, nginx, "Encaminha", "HTTP")
   Rel(nginx, webP, "Encaminha", "HTTP")
   Rel(nginx, apiP, "Encaminha /api", "HTTP")
-  Rel(nginx, simuladorP, "Encaminha o painel", "HTTP")
+  Rel(nginx, simuladorP, "Encaminha o painel (planejado)", "HTTP")
   Rel(nginx, grafana, "Encaminha", "HTTP")
   Rel(apiP, bancoP, "Lê e grava", "SQL")
   Rel(apiP, entregasP, "Pede entregas", "HTTP interno")
   Rel(entregasP, simuladorP, "Cota e pede", "HTTP interno")
-  Rel(simuladorP, entregasP, "Webhook assinado", "HTTP interno")
+  Rel(entregasP, simuladorP, "Consulta a situação a cada 15 s (webhook planejado)", "HTTP interno")
   Rel(apiP, alloy, "Envia métricas", "OTLP/HTTP")
   Rel(alloy, loki, "Envia logs", "HTTP")
   Rel(alloy, prometheus, "Envia métricas", "remote write")
@@ -134,7 +134,7 @@ flowchart LR
 | Terraform                 | Infraestrutura como código | provider Docker         | Containers, redes e volumes de cada ambiente e da observabilidade      | `infra/terraform/`              |
 | Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-034)                        | `infra/terraform/`              |
 | nginx de borda            | Borda           | nginx                              | Rotas por domínio e caminho, trace id e IP real pelo `CF-Connecting-IP` | `infra/terraform/`             |
-| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (web e api; entregas e simulador planejados)              |
+| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/`              |
 | PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/`              |
 | Alloy, Loki, Grafana      | Observabilidade | Grafana Alloy, Loki, Grafana       | Logs com trace id, painéis e alertas (ADR-014)                         | `infra/observabilidade/`, `infra/terraform/observabilidade/` |
 | Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/observabilidade/`   |

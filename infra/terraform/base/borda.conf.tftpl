@@ -54,6 +54,11 @@ server {
   proxy_set_header X-Forwarded-Proto https;
   proxy_set_header X-Trace-Id $request_id;
 
+  # Rotas só do serviço de entregas, pela rede interna (ADR-018, SPEC-019 CA-15)
+  location /api/interno/ {
+    return 404;
+  }
+
   # A api responde sem o prefixo /api
   location /api/ {
     set $api http://${ambiente.nome}-api:3000;

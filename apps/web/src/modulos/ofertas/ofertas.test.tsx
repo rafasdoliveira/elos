@@ -43,6 +43,8 @@ function preencherOferta(validade = '2026-12-09') {
   digitar('Categoria', 'alimentos')
   digitar('Validade', validade)
   preencherItem()
+  // Vai de moto: o telefone para a coleta é obrigatório (SPEC-019, CA-12)
+  digitar('Telefone para a coleta', '(85) 90000-0001')
 }
 
 function clicar(nome: string) {
@@ -77,6 +79,7 @@ describe('nova oferta', () => {
       categoria: 'alimentos',
       validade: '2026-12-09',
       condicoes: '',
+      telefoneParaColeta: '(85) 90000-0001',
       itens: [
         {
           quantidade: 10,
@@ -578,6 +581,49 @@ describe('Confirmar retirada (SPEC-012)', () => {
       expect(chamadasA(adaptador, RETIRADA)).toBe(0)
     },
   )
+})
+
+describe('Telefone para a coleta (SPEC-019)', () => {
+  it('CA-12 · a oferta de moto sem telefone mostra "Informe um telefone com DDD." e não publica', async () => {
+    // Arrange
+    const adaptador = abrir()
+    await screen.findByRole('heading', { name: 'Nova oferta' })
+    preencherOferta()
+    digitar('Telefone para a coleta', '')
+
+    // Act
+    clicar('Publicar oferta')
+
+    // Assert
+    expect(await screen.findByText('Informe um telefone com DDD.')).toBeInTheDocument()
+    expect(screen.getByText('Só o entregador recebe este número.')).toBeInTheDocument()
+    expect(adaptador.mock.calls.some(([c]) => c.url === '/ofertas' && c.method === 'post')).toBe(
+      false,
+    )
+  })
+
+  it('CA-13 · a oferta que vai por entrega mostra o código e não "Confirmar retirada"', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'conectada', codigoDaEntrega: 'ENT-7K2M' })])
+
+    // Assert
+    expect(
+      await screen.findByText('Entrega ENT-7K2M: entregue ao entregador com este código.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar retirada' })).not.toBeInTheDocument()
+  })
+
+  it('CA-12 · a oferta com item refrigerado não pede telefone', async () => {
+    // Arrange
+    abrir()
+    await screen.findByRole('heading', { name: 'Nova oferta' })
+
+    // Act
+    fireEvent.click(screen.getByLabelText('Refrigerado'))
+
+    // Assert
+    expect(screen.queryByLabelText('Telefone para a coleta')).not.toBeInTheDocument()
+  })
 })
 
 describe('Situação e destino anônimo (SPEC-020)', () => {

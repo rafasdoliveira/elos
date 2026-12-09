@@ -3,6 +3,7 @@ dist/
 coverage/
 apps/api/src/generated/
 apps/simulador-entregas/src/generated/
+apps/entregas/src/generated/
 apps/web/src/components/ui/
 *.md
 .github/
