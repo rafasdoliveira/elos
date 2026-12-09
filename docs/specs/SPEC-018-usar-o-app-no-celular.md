@@ -1,12 +1,12 @@
 # SPEC-018 · Usar o app no celular, inclusive sem conexão
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #61
-- **Issue:** —
+- **Issue:** #190
 - **Tipo:** feat
 - **Área:** web (`apps/web`): manifesto, service worker, dados guardados no aparelho e telas de propostas, necessidades, ofertas, retirada e mensagens
 - **Origem:** HU #61; protótipo (#42), telas 5.1 (convite de instalação) e 5.9 (sem conexão)
@@ -66,6 +66,31 @@ Nenhum endpoint novo: o app guarda respostas que já existem.
 ## Pendências de outros times
 
 - Nenhuma.
+
+## Implementação
+
+Branch `190-usar-o-app-no-celular`. Testes em `apps/web/src/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `pwa.test.ts` (manifesto, ícones, link na página e registro); conferido no Chrome do perfil `completo`: service worker `activated` | ✅ |
+| CA-2 | `compartilhado/paginas/ConviteDeInstalacao.test.tsx`; o convite apareceu no Chrome do perfil `completo` em 390 px | ✅ |
+| CA-3 | `compartilhado/semConexao.test.tsx` (sem conexão e com sinal sem resposta da api); conferido no Chrome sem rede | ✅ |
+| CA-4 | `semConexao.test.tsx` (necessidades e ofertas) | ✅ |
+| CA-5 | `semConexao.test.tsx` | ✅ |
+| CA-6 | `semConexao.test.tsx` (aceitar e recusar, a volta da conexão, enviar mensagem e confirmar retirada) | ✅ |
+| CA-7 | `semConexao.test.tsx`; `compartilhado/guardados.test.ts` (o limite de 24 h) | ✅ |
+| CA-8 | `semConexao.test.tsx` (retirada terminada e 404) | ✅ |
+| CA-9 | `semConexao.test.tsx` (sair); `modulos/auth/sessao.test.tsx` (sessão terminada); `guardados.test.ts` | ✅ |
+| CA-10 | `semConexao.test.tsx` (só a retirada, sem a mensagem); `pwa.test.ts` (o service worker não responde `/api`); no Chrome, o cache só tinha arquivos do app | ✅ |
+| CA-11 | `pwa.test.ts` (a página vem da rede antes do cache) | ✅ |
+
+Notas:
+
+- O que a api respondeu fica no `localStorage`, com o prefixo `elos:`; o service worker não guarda nada de `/api`. A consulta continua no TanStack Query, e `useGuardadoSemConexao` guarda cada resposta e a devolve sem conexão.
+- Os envios do TanStack Query passaram a falhar na hora sem conexão (`networkMode: 'always'`), em vez de ficar pausados para depois, que seria a fila de ações recusada pelo ADR-029.
+- O TanStack Query começa sempre "conectado": o `main.tsx` lê o `navigator.onLine` ao abrir, e uma falha de rede (status 0) também conta como sem conexão.
+- Sem conexão, a sessão não pode ser conferida: as áreas com sessão abrem só com o que está guardado no aparelho, e a api continua decidindo tudo quando a conexão volta.
 
 ---
 

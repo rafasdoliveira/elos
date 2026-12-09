@@ -2,6 +2,7 @@ import type { Perfil } from '@elos/contratos'
 import { ShieldCheck, Truck, Users, Utensils } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 
+import { ehFalhaDeRede } from '@/compartilhado/guardados'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useSessao } from '@/modulos/auth'
 import { ImpactoDoElos } from '@/modulos/impacto'
@@ -32,7 +33,10 @@ export function Raiz() {
 // mesmo ponto da árvore: trocar o layout em volta dela a montaria de novo no meio do redirecionamento
 function AreaDoPerfil({ perfil }: { perfil: Perfil }) {
   const sessao = useSessao()
-  const comBarra = sessao.data?.perfil === perfil
+  const semConexao =
+    (sessao.isPending && sessao.fetchStatus === 'paused') ||
+    (sessao.isError && ehFalhaDeRede(sessao.error))
+  const comBarra = sessao.data?.perfil === perfil || semConexao
   return (
     <SidebarProvider>
       {comBarra && <BarraLateral perfil={perfil} />}

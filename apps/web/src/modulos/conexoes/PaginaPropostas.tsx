@@ -6,7 +6,9 @@ import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/pag
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
+import { useGuardadoSemConexao } from '@/compartilhado/guardados'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 
 import { usePropostas } from './consultas'
 import { ROTULOS_DAS_SITUACOES } from './formato'
@@ -42,17 +44,32 @@ export function PaginaPropostas() {
 
 function Lista() {
   const propostas = usePropostas()
+  // Sem conexão, a última lista guardada, com a hora (SPEC-018, CA-3)
+  const semConexao = useGuardadoSemConexao('propostas', propostas)
+  if (semConexao && !semConexao.em) return <SemDadosGuardados />
+  if (semConexao?.em) {
+    return (
+      <>
+        <AvisoSemConexao em={semConexao.em} />
+        <Itens propostas={semConexao.dados} />
+      </>
+    )
+  }
   if (propostas.isPending) return <Carregando />
   if (propostas.isError) return <Recusa>{mensagemDoErro(propostas.error)}</Recusa>
-  if (propostas.data.length === 0) {
+  return <Itens propostas={propostas.data} />
+}
+
+function Itens({ propostas }: { propostas: PropostaNaLista[] }) {
+  if (propostas.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
         Nenhuma proposta por enquanto. Avisamos por e-mail quando chegar uma.
       </p>
     )
   }
-  const pendentes = propostas.data.filter((p) => p.situacao === 'pendente')
-  const respondidas = propostas.data.filter((p) => p.situacao !== 'pendente')
+  const pendentes = propostas.filter((p) => p.situacao === 'pendente')
+  const respondidas = propostas.filter((p) => p.situacao !== 'pendente')
   return (
     <>
       {pendentes.length > 0 && (

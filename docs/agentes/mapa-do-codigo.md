@@ -94,11 +94,15 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | ------------------------------- | -------------------------------------------------------------- |
 | `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
 | `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
-| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
+| `index.html`, `public/`         | Página do app, com o manifesto e a cor do tema; `public/manifest.webmanifest`, `public/sw.js` (service worker próprio: só os arquivos do app, nada de `/api`; página da rede antes do cache) e `public/icones/` (SPEC-018) |
+| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`; registra o service worker e lê a conexão do navegador |
+| `src/pwa.test.ts`               | Manifesto e service worker (SPEC-018, CA-1, CA-10 e CA-11)     |
 | `src/rotas.tsx`                 | Junta as rotas dos módulos sob a `Raiz` do módulo `navegacao`, com o "não encontrado" (`*`) e a página de erro |
 | `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar`, `substituir` (PUT) e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id e `mensagemDoErro` para a tela; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
-| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
-| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório), `Moldura` (coluna estreita das telas de entrada, com `Aviso`, `Recusa` e `Alerta`) e `Pagina` (página de largura cheia das áreas com sessão: cabeçalho, título, descrição e `Secao` em cartão; #178) |
+| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx; envios sem fila quando falta conexão (ADR-029) |
+| `src/compartilhado/guardados.ts` | O que fica no aparelho para usar sem conexão (ADR-029, SPEC-018): `guardar`, `lerGuardado` (24 h), `apagarTudoGuardado` (ao sair e quando a sessão termina), `useConectado` e `useGuardadoSemConexao` |
+| `src/compartilhado/instalacao.ts` | Guarda o convite de instalação do navegador (`useConviteDeInstalacao`) e registra o service worker no build (SPEC-018) |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório), `Moldura` (coluna estreita das telas de entrada, com `Aviso`, `Recusa` e `Alerta`) e `Pagina` (página de largura cheia das áreas com sessão: cabeçalho, título, descrição e `Secao` em cartão; #178); `SemConexao` (avisos sem conexão) e `ConviteDeInstalacao` ("Instalar o Elos" no `/entrar`; SPEC-018) |
 | `src/modulos/navegacao/`        | `Raiz` das rotas: nas áreas `/instituicao`, `/doador` e `/admin`, a barra lateral do perfil (`BarraLateral`, com o contador de propostas e o "Sair"); nas demais, a entrada em duas colunas do protótipo, com o impacto no `/entrar` (#178) |
 | `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
