@@ -321,4 +321,12 @@ describe('ofertasDoDoador', () => {
     // Assert
     expect(resultado.success).toBe(true)
   })
+
+  it('CA-16 (SPEC-010) · aceita a situação em-proposta', () => {
+    // Act
+    const resultado = ofertasDoDoador.safeParse([{ ...OFERTA_DO_DOADOR, situacao: 'em-proposta' }])
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
 })

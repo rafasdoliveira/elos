@@ -73,11 +73,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003); doadores e instituições, com a frente e o responsável técnico (SPEC-005) |
 | `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas` e `POST /ofertas/:id/cancelamento`, e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
 | `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
+| `src/modulos/conexoes/`             | Sem rota: a `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
-| `test/`                              | Testes e2e com o banco real                                       |
+| `test/`                              | Testes e2e com o banco real, um arquivo de cada vez (`fileParallelism: false` em `vitest.config.e2e.ts`), porque a rodada da conexão olha o banco inteiro |
 
 ### `apps/web` (React + Vite)
 

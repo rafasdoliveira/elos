@@ -8,6 +8,7 @@ export const ROTULOS_DOS_MODOS: Record<ModoDaOferta, string> = {
 
 export const ROTULOS_DAS_SITUACOES: Record<SituacaoDaOferta, string> = {
   disponivel: 'Aguardando conexão',
+  'em-proposta': 'Aguardando resposta da instituição',
   expirada: 'Expirada',
   cancelada: 'Cancelada',
 }

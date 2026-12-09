@@ -62,7 +62,8 @@ export const MENSAGEM_DE_OFERTA_NAO_ENCONTRADA = 'Oferta não encontrada.'
 export const MENSAGEM_DE_OFERTA_NAO_CANCELAVEL =
   'Só ofertas aguardando conexão podem ser canceladas.'
 
-export const situacaoDaOferta = z.enum(['disponivel', 'expirada', 'cancelada'])
+// em-proposta: aguardando a resposta da instituição (SPEC-010)
+export const situacaoDaOferta = z.enum(['disponivel', 'em-proposta', 'expirada', 'cancelada'])
 
 export const ofertaDoDoador = z.object({
   id: z.uuid(),
