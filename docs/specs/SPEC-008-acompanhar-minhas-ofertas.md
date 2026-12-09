@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #51
-- **Issue:** —
+- **Issue:** #142
 - **Tipo:** feat
 - **Área:** api e web, módulo `ofertas` (SPEC-007)
 - **Origem:** HU #51 e protótipo (#42), telas 3.1, 3.4, 5.6 e 5.12
