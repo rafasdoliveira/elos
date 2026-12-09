@@ -7,7 +7,7 @@ export const perfil = z.enum(['admin', 'instituicao', 'empresa'])
 const obrigatorio = { error: 'Campo obrigatório.' }
 
 // O cadastro grava o e-mail em minúsculas; aqui ele chega igual, com ou sem maiúsculas e espaços
-const emailDeAcesso = z
+export const emailDeAcesso = z
   .string()
   .trim()
   .toLowerCase()

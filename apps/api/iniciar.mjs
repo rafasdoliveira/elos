@@ -14,5 +14,7 @@ if (migracao.status !== 0) {
   process.exit(migracao.status ?? 1)
 }
 
+// Antes do Nest: sem OTEL_EXPORTER_OTLP_ENDPOINT, não faz nada (ADR-024)
+await import('./dist/instrumentacao.js')
 // Mesmo processo: a api fica como PID 1 e recebe o SIGTERM do docker stop
 await import('./dist/main.js')

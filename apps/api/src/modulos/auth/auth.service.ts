@@ -1,5 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto'
-
 import {
   BadRequestException,
   ForbiddenException,
@@ -9,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import {
+  MENSAGEM_DE_CONTA_DESATIVADA,
   MENSAGEM_DE_EMAIL_NAO_CONFIRMADO,
   type Entrada,
   type NovaSenha,
@@ -26,6 +25,7 @@ import {
   VALIDADE_DO_ACESSO_S,
 } from '../../compartilhado/sessao/cookies.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
+import { hashDoToken, novoToken } from '../../compartilhado/sessao/tokens.js'
 
 const VALIDADE_DA_CONFIRMACAO_MS = 24 * 60 * 60 * 1000
 const VALIDADE_DA_NOVA_SENHA_MS = 60 * 60 * 1000
@@ -38,14 +38,6 @@ export interface SessaoAberta {
   perfil: Perfil
   acesso: string
   renovacao: string
-}
-
-function novoToken(): string {
-  return randomBytes(32).toString('base64url')
-}
-
-function hashDoToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
 }
 
 function valido(
@@ -245,6 +237,7 @@ export class AuthService {
     if (conta.situacao === 'pendente') {
       return 'Seu cadastro está em análise. Você recebe a resposta por e-mail.'
     }
+    if (conta.situacao === 'desativada') return MENSAGEM_DE_CONTA_DESATIVADA
     if (conta.situacao === 'recusada') {
       return `Seu cadastro não foi aprovado. Motivo: ${conta.motivoDaRecusa ?? 'não informado'}`
     }

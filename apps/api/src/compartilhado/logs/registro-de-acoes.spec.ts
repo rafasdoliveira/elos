@@ -67,4 +67,25 @@ describe('RegistroDeAcoes', () => {
     expect(linha).toMatchObject({ acao: 'sessao.recusada', traceId: TRACE_ID })
     expect(linha).not.toHaveProperty('contaId')
   })
+
+  it('CA-16 (SPEC-013) · leva o id opaco da proposta quando a ação é sobre uma conversa', async () => {
+    // Arrange
+    const registro = contexto.app.get(RegistroDeAcoes)
+
+    // Act
+    registro.registrar({
+      acao: 'mensagem.enviada',
+      contaId: 'c_8f3a2b',
+      perfil: 'instituicao',
+      propostaId: 'p_1d2e3f',
+    })
+
+    // Assert
+    const linha = contexto.linhas.find((l) => l.acao === 'mensagem.enviada')
+    expect(linha).toMatchObject({
+      contaId: 'c_8f3a2b',
+      perfil: 'instituicao',
+      propostaId: 'p_1d2e3f',
+    })
+  })
 })

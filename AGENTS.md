@@ -32,17 +32,17 @@ Decisão e alternativas no ADR-009.
 - **API (`apps/api`):** NestJS 12 sobre Express, `@nestjs/config` para variáveis de ambiente
 - **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
 - **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
-- **Testes:** Vitest 4 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
+- **Testes:** Vitest 5 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
 - **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `cookie-parser`, `@nestjs/throttler`, com guards globais em `apps/api/src/compartilhado/sessao/` (ADR-012, SPEC-002)
 - **Segurança:** Trivy no CI (`trivy fs` nas dependências e segredos, `trivy config` nos Dockerfiles e no Terraform), nas imagens antes do push e numa análise semanal das imagens em uso (`seguranca.yml`), que abre issue com a label `seguranca`; exceções em `.trivyignore` com motivo e data de revisão, conferidas por `node scripts/trivy.mjs validar` (ADR-023)
+- **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor, com painéis e alertas como código em `infra/observabilidade/` (ADR-014)
+- **Métricas:** SDK do OpenTelemetry na api (`src/instrumentacao.ts`, carregado antes do Nest; HTTP, Express, NestJS, `pg` e runtime do Node), por OTLP/HTTP ao Alloy a cada 30 s, só com `OTEL_EXPORTER_OTLP_ENDPOINT`; métricas de negócio `prato_cheio_*` por `contar()` de `src/compartilhado/metricas/`, só com as labels do ADR-024 (ADR-024)
+- **E-mail:** SDK do Resend, atrás da interface `EnvioDeEmail` de `apps/api/src/compartilhado/email/`; sem `RESEND_CHAVE`, o e-mail só vai para o log (ADR-015)
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
-- **Coleta de logs:** Alloy, Loki e Grafana, no perfil `observabilidade` e no servidor (ADR-014)
-- **Métricas:** SDK do OpenTelemetry nos serviços Node (`src/instrumentacao.ts`), enviadas por OTLP ao Alloy e guardadas no Prometheus (ADR-024)
-- **E-mail:** Resend, atrás da interface `EnvioDeEmail` (ADR-015)
 - **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx na borda atrás do Cloudflare Tunnel (ADR-034) e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`, como rodar em `docs/agentes/infra.md`)
 
@@ -58,7 +58,7 @@ apps/
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService; logs com trace id, filtro de exceções e RegistroDeAcoes)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018; planejado)
-  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com painel do operador (ADR-022; planejado)
+  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com banco próprio (ADR-022); webhooks e painel do operador planejados
   web/                    React + Vite
     src/rotas.tsx         junta as rotas dos módulos, com as páginas de "não encontrado" e de erro
     src/modulos/<modulo>/ telas e componentes de um assunto, com rotas.tsx, api.ts (chamadas à api) e consultas.ts (hooks do TanStack Query)
@@ -90,8 +90,9 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | Subir o PostgreSQL         | `pnpm banco` (Docker; credenciais no `.env.example`)                    |
 | Sistema inteiro pelas imagens | `pnpm completo` (web, api e banco em `http://localhost:8080`; ADR-032) |
 | Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
+| Simulador de entregas      | `pnpm simulador` (porta 3002; fora do `pnpm dev`, ver `docs/agentes/estado-atual.md`) |
 | Testes (execução única)    | `pnpm test`                                                             |
-| Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`)                               |
+| Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`; inclui o simulador)           |
 | Um arquivo de teste        | `pnpm --filter @elos/<web\|api\|contratos> exec vitest run <arquivo>` |
 | Lint                       | `pnpm lint`                                                             |
 | Checagem de tipos          | `pnpm typecheck`                                                        |
@@ -141,7 +142,7 @@ Valem para qualquer stack:
 
 - **Onde:** ao lado do código, `*.spec.ts` na api, `*.test.ts(x)` no web e nos contratos; e2e da api em `apps/api/test/*.e2e-spec.ts`
 - **Api:** service testado direto, com o `PrismaService` falso (objeto com `vi.fn()` só nos métodos usados); rota testada no e2e, com o banco real do `pnpm banco` (ou o do CI)
-- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), renderizado com o router e o `QueryClient` pelo `renderizar` (ou `renderizarRotas`) de `src/testes/renderizar.tsx`, e com a api falsa de `src/testes/api-falsa.ts` (`responder`, que troca o adaptador do Axios); nada de testar estado interno. O molde de formulário está em `src/testes/formulario.test.tsx`
+- **Web:** componente testado com Testing Library pelo que a pessoa vê (`findByText`, `getByRole`), renderizado com o router e o `QueryClient` pelo `renderizar` (ou `renderizarRotas`) de `src/testes/renderizar.tsx`, e com a api falsa de `src/testes/api-falsa.ts` (`responder`, que troca o adaptador do Axios, ou `rotear`, que responde por método e rota); nada de testar estado interno. O molde de formulário está em `src/testes/formulario.test.tsx`
 - **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
 - **Mock:** só a fronteira (banco, rede, relógio): na api, o `fetch` e o `PrismaService`; no web, o adaptador do Axios (`src/testes/api-falsa.ts`); nunca funções do próprio módulo
 - Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web

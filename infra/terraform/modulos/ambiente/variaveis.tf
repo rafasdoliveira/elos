@@ -29,8 +29,34 @@ variable "imagem_do_web" {
   type        = string
 }
 
+variable "chave_do_resend" {
+  description = "Chave da api no Resend, do secret <AMBIENTE>_RESEND_CHAVE (ADR-015). Vazia, a api só registra o e-mail no log"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "remetente_dos_emails" {
+  description = "Remetente, num domínio verificado no Resend (ADR-015): o amorlin.dev, já verificado na conta do dono"
+  type        = string
+  default     = "Elos <nao-responda@amorlin.dev>"
+}
+
+variable "destinos_permitidos" {
+  description = "Só homologação: quem pode receber e-mail, separado por vírgula ou ponto e vírgula (ADR-015). Vazio, nenhum e-mail sai"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "senha_do_postgres" {
   description = "Senha do superusuário do PostgreSQL, do secret <AMBIENTE>_POSTGRES_PASSWORD"
   type        = string
   sensitive   = true
+}
+
+variable "rede_de_telemetria" {
+  description = "Rede do estado observabilidade em que a api acha o Alloy para mandar as métricas (ADR-024). Vazia, a api não manda nada"
+  type        = string
+  default     = "elos-telemetria"
 }

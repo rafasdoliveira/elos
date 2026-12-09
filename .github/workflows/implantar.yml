@@ -106,6 +106,14 @@ jobs:
       - name: Terraform apply em ${{ inputs.ambiente }}
         env:
           TF_VAR_senha_do_postgres: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_POSTGRES_PASSWORD || secrets.HOMOLOGACAO_POSTGRES_PASSWORD }}
+          # E-mail pelo Resend (ADR-015, #20): sem a chave, a api só registra o e-mail no log
+          TF_VAR_chave_do_resend: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_RESEND_CHAVE || secrets.HOMOLOGACAO_RESEND_CHAVE }}
+          TF_VAR_destinos_permitidos: ${{ secrets.HOMOLOGACAO_EMAIL_DESTINOS_PERMITIDOS }}
+          # Backup do banco (ADR-017, #21), só em produção: sem o repositório, o container não sobe
+          TF_VAR_repositorio_do_backup: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_BACKUP_REPOSITORIO || '' }}
+          TF_VAR_chave_id_do_backup: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_BACKUP_CHAVE_ID || '' }}
+          TF_VAR_chave_secreta_do_backup: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_BACKUP_CHAVE_SECRETA || '' }}
+          TF_VAR_senha_do_restic: ${{ inputs.ambiente == 'producao' && secrets.PRODUCAO_BACKUP_SENHA_RESTIC || '' }}
         run: infra/terraform/aplicar.sh "$AMBIENTE"
 
       # A api devolve a VERSAO da imagem em /saude; o deploy só vale quando a versão nova responde

@@ -6,6 +6,7 @@ import request from 'supertest'
 import type { App } from 'supertest/types.js'
 
 import { AppModule } from '../src/app.module.js'
+import { EmailFalso } from '../src/compartilhado/email/email-falso.js'
 import { EnvioDeEmail, type MensagemDeEmail } from '../src/compartilhado/email/envio-de-email.js'
 import { PrismaService } from '../src/compartilhado/prisma/prisma.service.js'
 
@@ -15,7 +16,7 @@ const DOMINIO = '@auth-e2e.elos.test'
 const SENHA = 'senha-bem-longa'
 
 let senhaHash: string
-const caixa: MensagemDeEmail[] = []
+const caixa = new EmailFalso()
 
 // Para os blocos que fazem mais logins que o limite sem testá-lo (o CA-8 tem bloco próprio)
 const limiteDesligado = {
@@ -26,7 +27,7 @@ const limiteDesligado = {
 async function criarApp({ comLimite }: { comLimite: boolean }): Promise<INestApplication<App>> {
   let construtor = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(EnvioDeEmail)
-    .useValue({ enviar: (mensagem: MensagemDeEmail) => void caixa.push(mensagem) })
+    .useValue(caixa)
   if (!comLimite)
     construtor = construtor.overrideProvider(ThrottlerStorage).useValue(limiteDesligado)
   const modulo = await construtor.compile()
@@ -76,8 +77,8 @@ function valor(linhaDoCookie: string | undefined): string {
 
 // Reenvio e nova senha respondem sem esperar o envio (ADR-012): o e-mail chega logo depois
 async function esperarOEmail(): Promise<MensagemDeEmail> {
-  await vi.waitFor(() => expect(caixa).toHaveLength(1))
-  return caixa[0] as MensagemDeEmail
+  await vi.waitFor(() => expect(caixa.enviados).toHaveLength(1))
+  return caixa.enviados[0] as MensagemDeEmail
 }
 
 async function esperarOsEnviosTerminarem(): Promise<void> {
@@ -121,7 +122,7 @@ describe('Entrar e sessão (e2e)', () => {
   })
 
   beforeEach(() => {
-    caixa.length = 0
+    caixa.limpar()
   })
 
   afterAll(async () => {
@@ -353,7 +354,7 @@ describe('Entrar e sessão (e2e)', () => {
     // Assert
     await esperarOsEnviosTerminarem()
     expect(resposta.status).toBe(202)
-    expect(caixa).toHaveLength(0)
+    expect(caixa.enviados).toHaveLength(0)
   })
 
   it('CA-18 · o reenvio para conta já confirmada responde 202 e não envia nada', async () => {
@@ -366,7 +367,7 @@ describe('Entrar e sessão (e2e)', () => {
     // Assert
     await esperarOsEnviosTerminarem()
     expect(resposta.status).toBe(202)
-    expect(caixa).toHaveLength(0)
+    expect(caixa.enviados).toHaveLength(0)
   })
 
   it('CA-18 · o reenvio para conta não confirmada responde 202 e envia o link', async () => {
@@ -508,7 +509,7 @@ describe('Limites de tentativas (e2e)', () => {
       await request(app.getHttpServer()).post('/auth/reenviar-confirmacao').send(email)
     }
     await esperarOsEnviosTerminarem()
-    caixa.length = 0
+    caixa.limpar()
 
     // Act
     const resposta = await request(app.getHttpServer()).post('/auth/recuperar-senha').send(email)
@@ -516,6 +517,6 @@ describe('Limites de tentativas (e2e)', () => {
     // Assert
     await esperarOsEnviosTerminarem()
     expect(resposta.status).toBe(429)
-    expect(caixa).toHaveLength(0)
+    expect(caixa.enviados).toHaveLength(0)
   })
 })

@@ -45,10 +45,83 @@ function paraErroDaApi(erro: unknown): unknown {
   )
 }
 
-// PENDENTE: num 401, renovar a sessão uma vez antes de mandar para o login (ADR-012, ADR-013)
-clienteHttp.interceptors.response.use(undefined, (erro: unknown) =>
-  Promise.reject(paraErroDaApi(erro)),
-)
+// A mensagem da api já vem escrita para quem usa; o resto vira uma mensagem genérica
+export function mensagemDoErro(erro: unknown): string {
+  if (erro instanceof ErroDaApi) return erro.message
+  return 'Não foi possível concluir agora. Tente de novo em alguns minutos.'
+}
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    // Marca a repetição depois da renovação, para um segundo 401 não renovar de novo
+    sessaoRenovada?: boolean
+  }
+}
+
+// As rotas de /auth respondem 401 por outros motivos (senha errada, link vencido); só a consulta da
+// sessão e o sair dependem do cookie acesso
+function renovaNoErro(url: string | undefined): boolean {
+  return !url?.startsWith('/auth/') || url === '/auth/sessao' || url === '/auth/sair'
+}
+
+let aoTerminarSessao: (() => void) | undefined
+
+// Quem monta o app (main.tsx) diz o que fazer quando a sessão termina: levar ao /entrar com o aviso
+export function definirAoTerminarSessao(acao: (() => void) | undefined): void {
+  aoTerminarSessao = acao
+}
+
+// Uma renovação de cada vez, inclusive entre abas: duas com o mesmo cookie contam como reuso do
+// token, e a api encerra a sessão em todos os aparelhos (ADR-012). A trava do navegador faz a outra
+// aba esperar; quando ela renova, o cookie já é o novo, que as abas compartilham
+const TRAVA_DA_RENOVACAO = 'elos-renovacao-da-sessao'
+
+function comTravaEntreAbas<T>(acao: () => Promise<T>): Promise<T> {
+  const travas = (globalThis.navigator as Navigator | undefined)?.locks
+  return travas ? travas.request(TRAVA_DA_RENOVACAO, acao) : acao()
+}
+
+type Renovacao = { promessa: Promise<unknown>; avisou: boolean }
+
+let renovacaoEmAndamento: Renovacao | undefined
+
+function renovarUmaVez(): Renovacao {
+  if (renovacaoEmAndamento) return renovacaoEmAndamento
+  const renovacao: Renovacao = {
+    avisou: false,
+    promessa: comTravaEntreAbas(() => clienteHttp.post('/auth/renovar')).finally(() => {
+      renovacaoEmAndamento = undefined
+    }),
+  }
+  renovacaoEmAndamento = renovacao
+  return renovacao
+}
+
+clienteHttp.interceptors.response.use(undefined, async (erro: unknown) => {
+  const config = isAxiosError(erro) ? erro.config : undefined
+  const podeRenovar =
+    isAxiosError(erro) &&
+    erro.response?.status === 401 &&
+    config !== undefined &&
+    !config.sessaoRenovada &&
+    renovaNoErro(config.url)
+  if (!podeRenovar) throw paraErroDaApi(erro)
+
+  const renovacao = renovarUmaVez()
+  try {
+    await renovacao.promessa
+  } catch (falha) {
+    // Só o 401 da renovação quer dizer que a sessão acabou; rede fora ou 5xx não deslogam. A consulta
+    // da sessão não avisa: ela só responde que não há sessão. E o aviso sai uma vez por renovação
+    const sessaoAcabou = falha instanceof ErroDaApi && falha.status === 401
+    if (sessaoAcabou && config.url !== '/auth/sessao' && !renovacao.avisou) {
+      renovacao.avisou = true
+      aoTerminarSessao?.()
+    }
+    throw paraErroDaApi(erro)
+  }
+  return clienteHttp.request({ ...config, sessaoRenovada: true })
+})
 
 type Opcoes = { signal?: AbortSignal }
 
@@ -65,4 +138,18 @@ export async function buscar<T>(
 export async function enviar<T>(caminho: string, corpo: unknown, schema: z.ZodType<T>): Promise<T> {
   const resposta = await clienteHttp.post<unknown>(caminho, corpo)
   return schema.parse(resposta.data)
+}
+
+export async function substituir<T>(
+  caminho: string,
+  corpo: unknown,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const resposta = await clienteHttp.put<unknown>(caminho, corpo)
+  return schema.parse(resposta.data)
+}
+
+// Para as rotas que respondem 202 ou 204, sem corpo
+export async function enviarSemResposta(caminho: string, corpo: unknown): Promise<void> {
+  await clienteHttp.post(caminho, corpo)
 }

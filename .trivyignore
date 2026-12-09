@@ -7,3 +7,4 @@
 # O formato e a data são conferidos no CI (node scripts/trivy.mjs validar). Exceção vencida faz o
 # CI falhar: reveja (nova data, com o motivo atualizado) ou retire. Antes de criar uma, tente a
 # correção: atualizar a imagem base ou forçar a versão no overrides do pnpm-workspace.yaml.
+CVE-2026-136270 # libc6 da base distroless sem o deb13u6 ainda; exige controlar o OUTPUT_CHARSET do processo, e o ambiente da api vem só do terraform; rever em 2026-12-16

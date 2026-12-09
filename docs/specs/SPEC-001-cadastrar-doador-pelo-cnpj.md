@@ -1,12 +1,12 @@
 # SPEC-001 · Cadastrar estabelecimento doador pelo CNPJ
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
 - **Aprovada por:** @AMorlin, 2026-12-05
 - **Data:** 2026-12-05
 - **HU:** #45
-- **Issue:** #75
+- **Issue:** #75 (contratos e api), #125 (web)
 - **Tipo:** feat
 - **Área:** api e web, módulo `doadores`; contas e autenticação (ADR-012); consulta do CNPJ e e-mail em `compartilhado/`
 - **Origem:** definição do projeto (#5) e revisão do protótipo (#42), telas 1.2, 1.3, 1.4 e 1.5
@@ -99,3 +99,35 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branches `75-cadastrar-doador-pelo-cnpj` (contratos e api, PR #92) e `125-tela-de-cadastro-do-doador` (web). Testes da api em `apps/api/src/` e `apps/api/test/`; do web em `apps/web/src/modulos/doadores/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `doadores.service.spec.ts`, `consulta-de-cnpj.spec.ts`, `PaginaCadastro.test.tsx` | ✅ |
+| CA-2 | `doadores.test.ts` (contratos), e2e, `PaginaCadastro.test.tsx` (sem chamar a api) | ✅ |
+| CA-3 | `doadores.service.spec.ts`, `PaginaCadastro.test.tsx` | ✅ |
+| CA-4 | `doadores.service.spec.ts`, e2e (422), `PaginaCadastro.test.tsx` | ✅ |
+| CA-5 | `doadores.service.spec.ts`, e2e (409), `PaginaCadastro.test.tsx` | ✅ |
+| CA-6 | `consulta-de-cnpj.spec.ts`, `PaginaCadastro.test.tsx` (campos editáveis, obrigatórios e enviados) | ✅ |
+| CA-7 | `doadores.service.spec.ts`, `PaginaCadastro.test.tsx` (tela 1.3) | ✅ |
+| CA-8 | `doadores.service.spec.ts` | ✅ |
+| CA-9 | `doadores.test.ts` (contratos), e2e (400), `PaginaCadastro.test.tsx` (botão desabilitado) | ✅ |
+| CA-10 | `doadores.test.ts` (contratos), e2e (400), `PaginaCadastro.test.tsx` | ✅ |
+| CA-11 | `doadores.service.spec.ts`, `PaginaCadastro.test.tsx` | ✅ |
+| CA-12 | `doadores.service.spec.ts` | ✅ |
+| CA-13 | `consulta-de-cnpj.spec.ts`, `doadores.service.spec.ts` | ✅ |
+| CA-14 | `doadores.service.spec.ts`, `horario.test.ts`, `PaginaCadastro.test.tsx` (tela 1.4) | ✅ |
+| CA-15 | `doadores.service.spec.ts` | ✅ |
+| CA-16 | `doadores.service.spec.ts` | ✅ |
+| CA-17 | `doadores.service.spec.ts` | ✅ |
+| CA-18 | e2e, `PaginaCadastro.test.tsx` | ✅ |
+| CA-19 | e2e, `PaginaCadastro.test.tsx` | ✅ |
+| CA-20 | `PaginaCadastro.test.tsx` | ✅ |
+| CA-21 | Verificação manual | 👁 |
+
+**CA-21:** conferido no Chrome sem interface a 360 × 800, com o CNPJ consultado e as mensagens de erro dos campos na tela: uma coluna, `scrollWidth` igual à largura (360), sem rolagem horizontal.
+
+O link dos termos (CA-9) abre `/termos`, com o texto provisório, até o dono entregar o definitivo. A escolha entre "Sou estabelecimento (doador)" e "Sou instituição (ONG)" da tela 1.2 entra com a HU #46: até lá, `/cadastro` é só o do doador.

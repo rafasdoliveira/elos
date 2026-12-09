@@ -44,9 +44,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `infra/ansible/servidor.yml` | Playbook que prepara o servidor: Docker em versão fixa, runner self-hosted, `/srv/elos/`, SSH só por chave, atualizações de segurança (como rodar em `docs/agentes/infra.md`) |
 | `infra/ansible/ansible.cfg`, `inventario.exemplo.yml` | Configuração do Ansible e modelo do inventário; o `inventario.yml` real fica fora do Git (ADR-034) |
 | `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
-| `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens |
+| `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens; o `producao` tem também o container do backup |
 | `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
+| `infra/backup/` | Imagem e `backup.sh` do backup do banco de produção: pg_dump, restic no R2 e teste de restauração (`docs/agentes/infra.md`, "Backup") |
 | `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api e web de um ambiente |
+| `infra/terraform/observabilidade/` | Estado `observabilidade`: Loki, Alloy, Prometheus e Grafana, com as redes `elos-observabilidade` e `elos-telemetria` (ADR-014, ADR-024) |
+| `infra/observabilidade/` | Configuração do Loki, do Alloy (`config.alloy`: logs, OTLP, servidor e containers) e do Prometheus, e o provisionamento do Grafana (fontes, painéis em `grafana/paineis/`, alertas), iguais no compose e no servidor |
 | `.env.example`        | Variáveis de ambiente da api e do banco                             |
 | `.prettierrc.json`    | Formatação: sem ponto e vírgula, aspas simples, 100 colunas                 |
 
@@ -55,21 +58,35 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | Caminho                              | O que é                                                           |
 | ------------------------------------ | ----------------------------------------------------------------- |
 | `Dockerfile`                         | Imagem da api: roda as migrations e sobe a api, sem root          |
+| `src/instrumentacao.ts`              | Carregado antes do Nest (`iniciar.mjs` e `pnpm start`): registra o gancho ESM e sobe o OpenTelemetry, só com `OTEL_EXPORTER_OTLP_ENDPOINT` (ADR-024) |
 | `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
 | `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
+| `src/compartilhado/metricas/`        | `contar()` e os contadores `prato_cheio_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global    |
-| `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021) |
-| `src/compartilhado/email/`           | `EnvioDeEmail` e `EmailNoLog`, que grava o e-mail no log fora de produção (ADR-015) |
-| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012) |
+| `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021); `situacao-do-cnpj.ts`, com as mensagens e a regra de um cadastro por CNPJ, de doador ou de instituição (SPEC-004) |
+| `src/compartilhado/formatos.ts`      | `FORMATO_DE_UUID` e `inicioDoDia`, usados por ofertas e necessidades |
+| `src/compartilhado/frentes.ts`       | Frente de atuação no contrato e no banco, que não aceita hífen (SPEC-004 e SPEC-005) |
+| `src/compartilhado/limites/`         | `LimiteDeCadastros`: 5 cadastros por hora e por IP, somando os de doador e os de instituição (SPEC-004, CA-26) |
+| `src/compartilhado/email/`           | `EnvioDeEmail`; `EmailPeloResend` (com `RESEND_CHAVE`, e a lista `EMAIL_DESTINOS_PERMITIDOS` em homologação), `EmailNoLog` (sem a chave) e `EmailFalso` (testes), escolhidos no `email.module.ts` (ADR-015) |
+| `src/compartilhado/sessao/`          | Guards globais `GuardaDeSessao` (cookie `acesso`, `@Publica()`, `@Perfis(...)`, `@SessaoAtual()`) e `GuardaDeOrigem` (CSRF), cookies da sessão e o `JwtModule` (ADR-012); `tokens.ts` gera o token dos links e da renovação e o hash que vai ao banco |
+| `src/compartilhado/termos.ts`        | Versão dos termos do admin (`TERMOS_DO_ADMIN`), usada pelo `admin:criar` e pelo convite (SPEC-009) |
 | `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
+| `src/modulos/admins/`                | Só do admin: `GET /admins`, `POST /admins/convites` e `POST /admins/:id/desativacao`; e o público `POST /auth/aceitar-convite`, com limite por IP (SPEC-009) |
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
-| `src/modulos/doadores/`              | `GET /cnpj/:cnpj`, `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
+| `src/modulos/doadores/`              | `GET /cnpj/:cnpj` (com `?para=instituicao`, confere a natureza jurídica; SPEC-004), `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
+| `src/modulos/instituicoes/`          | `POST /instituicoes`, com a frente e o responsável técnico da saúde, e a nova tentativa das consultas pendentes (SPEC-004) |
+| `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003); doadores e instituições, com a frente e o responsável técnico (SPEC-005) |
+| `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas`, `POST /ofertas/:id/cancelamento` e `POST /ofertas/:id/retirada` (SPEC-012), e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
+| `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
+| `src/modulos/mensagens/`             | Conversa da retirada: `GET` e `POST` de `/propostas/:id/mensagens` (instituição) e de `/ofertas/:id/mensagens` (doador), com o bloqueio de contato (SPEC-013) |
+| `src/modulos/impacto/`               | `GET /impacto` (público, recalculado no máximo por hora, com a agregação mínima de `calculo.ts`; SPEC-014), `GET /impacto/doador` (SPEC-015) e `GET /impacto/instituicao` (SPEC-016) |
+| `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011); o código de retirada sorteado no aceite (SPEC-012) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
-| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002) |
+| `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `Mensagem` (SPEC-013); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009) |
 | `prisma/migrations/`                 | Migrations, aplicadas pelo `prisma:aplicar` na subida da imagem   |
 | `prisma.config.ts`                   | Configuração do Prisma: lê o `.env` da raiz                       |
-| `test/`                              | Testes e2e com o banco real                                       |
+| `test/`                              | Testes e2e com o banco real, um arquivo de cada vez (`fileParallelism: false` em `vitest.config.e2e.ts`), porque a rodada da conexão olha o banco inteiro |
 
 ### `apps/web` (React + Vite)
 
@@ -77,20 +94,52 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | ------------------------------- | -------------------------------------------------------------- |
 | `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
 | `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
-| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
-| `src/rotas.tsx`                 | Junta as rotas dos módulos sob o `Layout`, com o "não encontrado" (`*`) e a página de erro |
-| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar` e `enviar`, validados pelo schema do contrato; `ErroDaApi` com o trace id |
-| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
-| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado` e `ErroNaPagina` (com o "Código para o suporte") |
-| `src/modulos/saude/`            | `PaginaInicial` e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
-| `src/components/ui/`            | Componentes do shadcn/ui (`button`, `card`, `form`, `input`, `label`), gerados pelo CLI |
+| `index.html`, `public/`         | Página do app, com o manifesto e a cor do tema; `public/manifest.webmanifest`, `public/sw.js` (service worker próprio: só os arquivos do app, nada de `/api`; página da rede antes do cache) e `public/icones/` (SPEC-018) |
+| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`; registra o service worker e lê a conexão do navegador |
+| `src/pwa.test.ts`               | Manifesto e service worker (SPEC-018, CA-1, CA-10 e CA-11)     |
+| `src/rotas.tsx`                 | Junta as rotas dos módulos sob a `Raiz` do módulo `navegacao`, com o "não encontrado" (`*`) e a página de erro |
+| `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar`, `substituir` (PUT) e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id e `mensagemDoErro` para a tela; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
+| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx; envios sem fila quando falta conexão (ADR-029) |
+| `src/compartilhado/guardados.ts` | O que fica no aparelho para usar sem conexão (ADR-029, SPEC-018): `guardar`, `lerGuardado` (24 h), `apagarTudoGuardado` (ao sair e quando a sessão termina), `useConectado` e `useGuardadoSemConexao` |
+| `src/compartilhado/instalacao.ts` | Guarda o convite de instalação do navegador (`useConviteDeInstalacao`) e registra o service worker no build (SPEC-018) |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório), `Moldura` (coluna estreita das telas de entrada, com `Aviso`, `Recusa` e `Alerta`) e `Pagina` (página de largura cheia das áreas com sessão: cabeçalho, título, descrição e `Secao` em cartão; #178); `SemConexao` (avisos sem conexão) e `ConviteDeInstalacao` ("Instalar o Elos" no `/entrar`; SPEC-018) |
+| `src/modulos/navegacao/`        | `Raiz` das rotas: nas áreas `/instituicao`, `/doador` e `/admin`, a barra lateral do perfil (`BarraLateral`, com o contador de propostas e o "Sair"); nas demais, a entrada em duas colunas do protótipo, com o impacto no `/entrar` (#178) |
+| `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
+| `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
+| `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
+| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
+| `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha e o `/`; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades`, `conexoes` e `admins`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
+| `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003); o tipo, a frente e o responsável técnico das instituições (SPEC-005) |
+| `src/modulos/admins/`           | "Administradores" em `/admin/administradores`, com o convite, a lista e a desativação, e "Definir senha" do convite em `/convite` (SPEC-009) |
+| `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008) e o "Confirmar retirada" (SPEC-012), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de modo e situação |
+| `src/modulos/necessidades/`     | Tela "Necessidades" em `/instituicao/necessidades`, com as abas e o encerramento, e "Nova necessidade" e a edição, com as categorias da frente (SPEC-006) |
+| `src/modulos/mensagens/`        | `Conversa` (usada na proposta da instituição) e a página do doador em `/doador/ofertas/:id/retirada`, atualizada a cada 10 segundos (SPEC-013) |
+| `src/modulos/impacto/`          | Cartões "Impacto do Elos" (na entrada e nos três painéis; SPEC-014), "Nosso impacto" (painel do doador; SPEC-015) e "O que recebemos" (painel da instituição; SPEC-016), os dois pelo `ImpactoProprio` |
+| `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) e a seção "Retirada" com o endereço e o código (SPEC-012) |
+| `src/modulos/doadores/`         | Cadastro (`/cadastro`, telas 1.2 a 1.4), de doador e, com "Sou instituição (ONG)", de instituição (SPEC-004): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
+| `src/modulos/instituicoes/`     | `api.ts` e `consultas.ts` do `POST /instituicoes`, usados pela tela de cadastro do módulo doadores (SPEC-004); `formato.ts` com os rótulos das frentes |
+| `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar |
+| `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `dialog`, `form`, `input`, `label`, `native-select`, `radio-group`, `tabs`, `textarea`), gerados pelo CLI |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
 | `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |
-| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza e api falsa restaurada) |
+| `src/testes/configurar.ts`      | Configuração dos testes (jest-dom, limpeza, api falsa restaurada e `ResizeObserver` vazio para o Radix) |
 | `src/testes/renderizar.tsx`     | `renderizar` e `renderizarRotas`: renderizam com router de memória e `QueryClient` sem nova tentativa |
 | `src/testes/api-falsa.ts`       | `responder` e `falharSemResposta`: trocam o adaptador do Axios nos testes |
 | `src/testes/formulario.test.tsx` | Molde de formulário: react-hook-form, `zodResolver` com o schema dos contratos e o `Form` do shadcn/ui |
 | `components.json`               | Configuração do CLI do shadcn/ui                               |
+
+### `apps/simulador-entregas` (NestJS)
+
+| Caminho                         | O que é                                                        |
+| ------------------------------- | -------------------------------------------------------------- |
+| `prisma/`                       | Schema e migrations do banco do simulador, com a configuração inicial da SPEC-017 |
+| `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
+| `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
+| `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
+| `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
+| `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
+| `test/`                         | E2e por critério da SPEC-017; `apoio.ts` sobe o app e captura o log |
 
 ### `packages/contratos`
 
@@ -100,4 +149,11 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/erro.ts`    | `respostaDeErro` e `traceId`: corpo de todo erro da api |
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
 | `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
+| `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003); `tipoDeCadastro` e os dados da instituição (SPEC-005) |
+| `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
+| `src/mensagens.ts` | `temContato` (a regra de bloqueio), `novaMensagem`, `mensagemDaConversa` e as mensagens da conversa (SPEC-013) |
+| `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `impactoDaInstituicao` (os dois são o `impactoProprio`), `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 a SPEC-016) |
+| `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
+| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017) |
+| `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

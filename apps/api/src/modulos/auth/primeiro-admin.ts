@@ -2,9 +2,7 @@ import { entrada, novaSenha } from '@elos/contratos'
 import { argon2id, hash } from 'argon2'
 
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
-
-// O admin não passa pelo cadastro nem pelos termos de quem doa ou recebe (ADR-012)
-const TERMOS_DO_ADMIN = 'nao-se-aplica'
+import { TERMOS_DO_ADMIN } from '../../compartilhado/termos.js'
 
 // Só o primeiro: os outros admins entram por convite (HU #62)
 export async function criarPrimeiroAdmin(

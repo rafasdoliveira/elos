@@ -49,7 +49,7 @@ Quatro estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `in
 | --- | --- | --- |
 | `base` | rede `elos-borda`, nginx de borda (`elos-borda-nginx`) e `cloudflared` | `cloudflare_tunnel_token` (secret `CLOUDFLARE_TUNNEL_TOKEN`), obrigatório: sem ele o apply para com erro |
 | `observabilidade` | rede interna `elos-observabilidade`, Loki (`elos-loki`), Alloy (`elos-alloy`) e Grafana (`elos-grafana`, também na rede de borda), dos dois ambientes (ADR-014, #19) | `senha_do_grafana` (secret `OBSERVABILIDADE_GRAFANA_SENHA`, obrigatório, 12 caracteres ou mais); `chave_do_resend` (`OBSERVABILIDADE_RESEND_CHAVE`) e `email_dos_alertas` (`OBSERVABILIDADE_EMAIL_DOS_ALERTAS`), opcionais: sem eles os alertas ficam só na tela |
-| `homologacao`, `producao` | módulo `modulos/ambiente`: PostgreSQL 17 com volume, api e web | `imagem_da_api`, `imagem_do_web` e `senha_do_postgres` (secrets `HOMOLOGACAO_POSTGRES_PASSWORD` e `PRODUCAO_POSTGRES_PASSWORD`) |
+| `homologacao`, `producao` | módulo `modulos/ambiente`: PostgreSQL 17 com volume, api e web | `imagem_da_api`, `imagem_do_web` e `senha_do_postgres` (secrets `HOMOLOGACAO_POSTGRES_PASSWORD` e `PRODUCAO_POSTGRES_PASSWORD`); `chave_do_resend` (secrets `HOMOLOGACAO_RESEND_CHAVE` e `PRODUCAO_RESEND_CHAVE`; vazia, a api só registra o e-mail no log) e, só em homologação, `destinos_permitidos` (secret `HOMOLOGACAO_EMAIL_DESTINOS_PERMITIDOS`, separado por vírgula; vazio, nenhum e-mail sai) |
 
 - Aplique o `base` antes dos ambientes: eles entram na rede de borda. O deploy só aplica o `base` quando `infra/terraform/base/` muda: a impressão digital (SHA-256) da pasta aplicada fica em `/srv/elos/terraform/base.aplicado`. Para forçar o apply do `base`, apague esse arquivo. Os ambientes não usam o token do túnel. O `observabilidade` segue a mesma regra, com a impressão digital de `infra/terraform/observabilidade/` e `infra/observabilidade/` em `/srv/elos/terraform/observabilidade.aplicado`: depois de trocar um dos secrets dele, apague esse arquivo e rode o deploy.
 - **Rotas do túnel** (Cloudflare Zero Trust → Tunnels → `elos` → Public Hostnames): cada domínio da tabela acima aponta para `http://elos-borda-nginx:8080`. O nginx escolhe o ambiente pelo domínio; `/api` vai para a api sem o prefixo.
@@ -61,14 +61,51 @@ Quatro estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `in
 
 ## Observabilidade
 
-Loki, Alloy e Grafana (ADR-014, #19). A configuração fica em `infra/observabilidade/` e vale para o perfil `observabilidade` do `docker-compose.yml` (`pnpm observabilidade`, Grafana em `http://localhost:3001`, usuário `admin`, senha `GRAFANA_SENHA` do `.env` ou `elos-local`) e para o estado `observabilidade` do servidor (`https://elos-grafana.amorlin.dev`).
+Loki, Alloy, Prometheus e Grafana (ADR-014, #19; ADR-024, #40). A configuração fica em `infra/observabilidade/` e vale para o perfil `observabilidade` do `docker-compose.yml` (`pnpm observabilidade`, Grafana em `http://localhost:3001`, usuário `admin`, senha `GRAFANA_SENHA` do `.env` ou `elos-local`) e para o estado `observabilidade` do servidor (`https://elos-grafana.amorlin.dev`).
 
 - **Coleta:** o Alloy lê pelo socket do Docker os logs dos containers com a label `elos.servico` e os envia ao Loki com as labels `ambiente`, `servico` e `container`. O nginx de borda atende os dois ambientes: o `ambiente` de cada linha vem do campo `ambiente` do log dele, escolhido pelo domínio. Container novo só entra no Loki com as labels `elos.ambiente` e `elos.servico`.
+- **Métricas (ADR-024, #40):** a api de cada ambiente manda por OTLP/HTTP ao Alloy (`http://alloy:4318`), pela rede interna `elos-telemetria`, em que estão só as apis e o Alloy. O Alloy põe `ambiente` e `servico` em cada ponto, a partir dos atributos do recurso, e também coleta o servidor (`prometheus.exporter.unix`, com `/proc`, `/sys` e `/` montados só leitura) e os containers com a label `elos.servico` (`prometheus.exporter.cadvisor`, pelo socket do containerd). Tudo vai ao Prometheus por remote write. O PostgreSQL ainda não é coletado: ele precisa de um usuário só de leitura em cada banco (issue própria).
+- **Prometheus:** recebe só do Alloy, sem scrape e sem porta publicada; guarda 30 dias, até 10 GB (volume `elos-prometheus`). Só o Grafana lê, pela rede `elos-observabilidade`.
 - **Loki:** logs por 30 dias, sem porta publicada; só o Alloy escreve e só o Grafana lê, pela rede `elos-observabilidade`, que não sai para a internet.
 - **Grafana:** login só com usuário e senha, sem acesso anônimo nem cadastro. Painéis e alertas são código (`infra/observabilidade/grafana/`): mudança feita pela tela não fica. Para mudar um painel, edite pela tela, exporte o JSON (Share → Export) para `infra/observabilidade/grafana/paineis/` e faça o commit.
-- **Painéis:** "Elos · ambiente" (requisições, 5xx e latência pelo log do nginx de borda; rotas mais lentas e erros da api) e "Elos · busca por trace id" (todas as linhas de uma requisição, do nginx à api).
-- **Alertas:** taxa de 5xx acima de 5% em 5 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api. O alerta de backup entra com o backup (#21). Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
+- **Painéis:** "Elos · ambiente" (requisições, 5xx e latência pelo log do nginx de borda; rotas mais lentas e erros da api), "Elos · busca por trace id" (todas as linhas de uma requisição, do nginx à api) e "Elos · métricas" (taxa, erros e latência p50/p95/p99 da api por rota, event loop e heap do Node, CPU, memória e disco do servidor, CPU, memória e inícios dos containers, e os contadores de negócio `prato_cheio_*`).
+- **Alertas:** taxa de 5xx da api acima de 5% em 5 minutos (pelas métricas), p95 da api acima de 1 s por 10 minutos, container do Elos com mais de 2 inícios em 15 minutos, disco do servidor acima de 85% por 10 minutos, api de cada ambiente sem responder ao healthcheck e banco indisponível para a api; os do backup estão em "Backup". Os e-mails saem pelo SMTP do Resend (ADR-015), do remetente `nao-responda@amorlin.dev`: o Resend do dono tem verificado o `amorlin.dev`, e não o subdomínio `mail.` do ADR-015. A chave fica restrita a esse domínio, só com permissão de envio; sem a chave, os alertas aparecem só em Alerting, no Grafana.
 - **Rota do túnel:** `elos-grafana.amorlin.dev` aponta para `http://elos-borda-nginx:8080`, como os outros domínios.
+
+## Backup
+
+Backup diário do banco de produção (ADR-017, #21), pelo container `elos-producao-backup` do estado `producao`. A imagem (`infra/backup/`) é a `postgres:17-alpine` com o restic, construída no servidor pelo Terraform; o container entra na rede interna de produção, onde o banco atende por `banco`, e numa rede própria com saída para o R2. Homologação não tem backup, e dado de produção nunca é restaurado lá.
+
+- **Quando:** todo dia às 3h de Fortaleza; container novo ou parado por mais de um dia faz um backup na hora. Aos domingos, depois do backup, o teste de restauração.
+- **O quê:** `pg_dump --format=custom` de cada database (`elos`, `entregas`, `simulador_entregas`) e os estados do Terraform (`/srv/elos/terraform/*.tfstate`), que guardam as senhas geradas. O container lê os estados por estar no grupo dono da pasta, que o `aplicar.sh` passa como `TF_VAR_grupo_do_estado`.
+- **Onde:** repositório restic no Cloudflare R2, cifrado antes de sair, com retenção de 7 diários, 4 semanais e 6 mensais; os 3 últimos backups ficam também no volume `elos-producao-backups`.
+- **Teste de restauração:** restaura o último backup num PostgreSQL descartável dentro do próprio container e confere se há tabelas e migrations aplicadas; o PostgreSQL e os arquivos são apagados no fim.
+- **Alertas:** "Backup do banco de producao atrasado" (nenhum `backup.concluido` em 26 horas) e "Backup ou teste de restauracao com falha" (linha com `"nivel":"erro"`).
+- **Secrets (produção):** `PRODUCAO_BACKUP_REPOSITORIO` (`s3:https://<conta>.r2.cloudflarestorage.com/<bucket>`), `PRODUCAO_BACKUP_CHAVE_ID` e `PRODUCAO_BACKUP_CHAVE_SECRETA` (chave do R2 só com leitura e escrita no bucket) e `PRODUCAO_BACKUP_SENHA_RESTIC`. A senha do restic fica também com o dono, fora do GitHub: sem ela, nenhum backup abre. Sem o repositório, o container não sobe, e o alerta de atraso continua disparando.
+- **Metas:** perda máxima de 24 horas de dados (RPO) e volta em até 2 horas (RTO).
+
+Comandos no servidor, como o usuário do runner:
+
+```sh
+docker logs --tail 20 elos-producao-backup                 # últimos resultados
+docker exec elos-producao-backup backup.sh agora           # backup na hora
+docker exec elos-producao-backup backup.sh testar          # teste de restauração na hora
+docker exec elos-producao-backup restic snapshots          # backups no R2
+```
+
+### Restaurar o banco de produção
+
+1. Pare a api, para nada escrever durante a restauração: `docker stop elos-producao-api`.
+2. Traga o backup. O mais recente está no servidor: `docker exec elos-producao-backup ls /backups`. Um mais antigo vem do R2: `docker exec elos-producao-backup restic restore <id> --target /tmp/restaurado` (ids em `restic snapshots`).
+3. Restaure o `elos.dump` por cima do banco, como `postgres`:
+
+   ```sh
+   docker exec elos-producao-backup pg_restore --clean --if-exists --no-owner \
+     --role=elos --dbname=elos /backups/<pasta>/elos.dump
+   ```
+
+4. Suba a api (`docker start elos-producao-api`) e confira `https://elos.amorlin.dev/api/saude`.
+5. Servidor perdido: rode o Ansible e o primeiro deploy (seções acima), copie os `*.tfstate` do backup para `/srv/elos/terraform/` antes do `apply`, para as senhas geradas continuarem as mesmas, e siga os passos 1 a 4.
 
 ## Deploy
 

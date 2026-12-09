@@ -23,6 +23,8 @@ enum SituacaoDaConta {
   pendente
   aprovada
   recusada
+  // Admin desativado por outro admin (SPEC-009)
+  desativada
 }
 
 enum SituacaoDaConsulta {
@@ -38,11 +40,18 @@ model Conta {
   perfil              Perfil
   situacao            SituacaoDaConta      @default(pendente)
   motivoDaRecusa      String?
+  // Decisão do admin sobre o cadastro (SPEC-003): o id opaco do admin, nunca o nome nem o e-mail
+  decididaPor         String?              @db.Uuid
+  decididaEm          DateTime?
+  // Desativação do admin (SPEC-009): o id opaco de quem desativou, nunca o nome nem o e-mail
+  desativadaPor       String?              @db.Uuid
+  desativadaEm        DateTime?
   emailConfirmadoEm   DateTime?
   termosAceitosEm     DateTime
   versaoDosTermos     String
   criadaEm            DateTime             @default(now())
   doador              Doador?
+  instituicao         Instituicao?
   tokensDeConfirmacao TokenDeConfirmacao[]
   tokensDeRenovacao   TokenDeRenovacao[]
   tokensDeNovaSenha   TokenDeNovaSenha[]
@@ -62,6 +71,7 @@ model Doador {
   codigoNaturezaJuridica String?
   consultadoEm           DateTime?
   proximaTentativa       DateTime?
+  ofertas                Oferta[]
 }
 
 model TokenDeConfirmacao {
@@ -104,4 +114,232 @@ model TokenDeNovaSenha {
   criadoEm DateTime  @default(now())
 
   @@index([contaId])
+}
+
+// Categoria aberta na SPEC-007; medicamentos entra com a spec de medicamentos (ADR-020)
+enum CategoriaDaOferta {
+  alimentos
+  higiene
+  limpeza
+  outros
+}
+
+enum ModoDaOferta {
+  moto
+  carro
+  retirada
+}
+
+enum SituacaoDaOferta {
+  disponivel
+  // Com uma proposta aguardando a resposta da instituição (SPEC-010)
+  em_proposta
+  // Aceita pela instituição (SPEC-011)
+  conectada
+  // Retirada confirmada pelo código (SPEC-012)
+  concluida
+  expirada
+  cancelada
+}
+
+// Oferta do doador (SPEC-007): o id é opaco, porque é o que a instituição verá na proposta (ADR-008)
+model Oferta {
+  id          String            @id @default(uuid()) @db.Uuid
+  doadorId    String            @db.Uuid
+  doador      Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
+  produto     String
+  categoria   CategoriaDaOferta
+  validade    DateTime          @db.Date
+  condicoes   String?
+  modo        ModoDaOferta
+  situacao    SituacaoDaOferta  @default(disponivel)
+  // Quando saiu de disponível (SPEC-008)
+  canceladaEm DateTime?
+  expiradaEm  DateTime?
+  criadaEm    DateTime          @default(now())
+  itens       ItemDaOferta[]
+  propostas   Proposta[]
+
+  @@index([doadorId])
+  @@index([situacao, validade])
+}
+
+// Peso em kg e medidas em cm, da unidade como vai embalada (ADR-018)
+model ItemDaOferta {
+  id            String  @id @default(uuid()) @db.Uuid
+  ofertaId      String  @db.Uuid
+  oferta        Oferta  @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  quantidade    Int
+  pesoDaUnidade Float
+  comprimento   Float
+  largura       Float
+  altura        Float
+  fragil        Boolean
+  refrigerado   Boolean
+
+  @@index([ofertaId])
+}
+
+enum FrenteDeAtuacao {
+  alimentacao
+  saude
+  assistencia_social
+}
+
+// Instituição (SPEC-004). O CNPJ é único também entre os doadores: o service confere as duas tabelas
+// (CA-8 e CA-9). O responsável técnico só existe na frente de saúde (ADR-020)
+model Instituicao {
+  id                     String             @id @default(uuid()) @db.Uuid
+  contaId                String             @unique @db.Uuid
+  conta                  Conta              @relation(fields: [contaId], references: [id], onDelete: Cascade)
+  cnpj                   String             @unique
+  razaoSocial            String
+  responsavel            String
+  endereco               String
+  cep                    String?
+  frente                 FrenteDeAtuacao
+  responsavelTecnico     String?
+  registroNoConselho     String?
+  consulta               SituacaoDaConsulta
+  situacaoCadastral      String?
+  codigoNaturezaJuridica String?
+  consultadoEm           DateTime?
+  proximaTentativa       DateTime?
+  necessidades           Necessidade[]
+}
+
+enum CategoriaDaNecessidade {
+  alimentos
+  higiene
+  limpeza
+  outros
+}
+
+enum UnidadeDaNecessidade {
+  kg
+  litros
+  unidades
+  pacotes
+  caixas
+}
+
+enum PrioridadeDaNecessidade {
+  alta
+  media
+  baixa
+}
+
+enum SituacaoDaNecessidade {
+  aberta
+  em_andamento
+  atendida
+  encerrada
+}
+
+enum MotivoDoEncerramento {
+  instituicao
+  data_limite
+}
+
+// Necessidade da instituição (SPEC-006): o id é opaco (ADR-008). Em andamento e atendida, e o
+// atendido, mudam pela conexão (ADR-019)
+model Necessidade {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  instituicaoId        String                  @db.Uuid
+  instituicao          Instituicao             @relation(fields: [instituicaoId], references: [id], onDelete: Cascade)
+  descricao            String
+  categoria            CategoriaDaNecessidade
+  quantidade           Int
+  atendido             Int                     @default(0)
+  unidade              UnidadeDaNecessidade
+  prioridade           PrioridadeDaNecessidade
+  // O dia em Fortaleza, gravado como a meia-noite UTC
+  dataLimite           DateTime?               @db.Date
+  situacao             SituacaoDaNecessidade   @default(aberta)
+  encerradaEm          DateTime?
+  motivoDoEncerramento MotivoDoEncerramento?
+  criadaEm             DateTime                @default(now())
+  propostas            Proposta[]
+
+  @@index([instituicaoId, situacao])
+  @@index([situacao, dataLimite])
+}
+
+enum SituacaoDaProposta {
+  pendente
+  aceita
+  recusada
+  expirada
+}
+
+// Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
+// Guarda a pontuação, os componentes e os pesos da decisão, sem nenhum dado das partes
+model Proposta {
+  id                   String             @id @default(uuid()) @db.Uuid
+  ofertaId             String             @db.Uuid
+  oferta               Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId        String             @db.Uuid
+  necessidade          Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao             SituacaoDaProposta @default(pendente)
+  pontuacao            Int
+  prioridade           Int
+  urgencia             Int
+  proximidade          Int
+  equidade             Int
+  // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
+  pesos                Json
+  // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
+  diasSemDoacao        Int?
+  aceitasEm30Dias      Int
+  prazo                DateTime
+  lembreteEnviadoEm    DateTime?
+  respondidaEm         DateTime?
+  // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
+  codigoDeRetirada     String?
+  retiradaEm           DateTime?
+  errosDeRetirada      Int                @default(0)
+  errosDeRetiradaDesde DateTime?
+  expiradaEm           DateTime?
+  criadaEm             DateTime           @default(now())
+
+  mensagens Mensagem[]
+
+  @@index([situacao, prazo])
+  @@index([ofertaId])
+  @@index([necessidadeId])
+}
+
+// Convite para administrar o Elos (SPEC-009). Ainda sem conta: a conta nasce no aceite
+model ConviteDeAdmin {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String
+  // Só o hash fica no banco; o token vai no link do e-mail
+  hash          String    @unique
+  // O id opaco do admin que convidou
+  convidadoPor  String    @db.Uuid
+  expiraEm      DateTime
+  usadoEm       DateTime?
+  // Um convite novo para o mesmo e-mail invalida o anterior (CA-4)
+  substituidoEm DateTime?
+  criadoEm      DateTime  @default(now())
+
+  @@index([email])
+}
+
+// Quem escreveu, sem a conta: cada lado aparece só como "Doador" ou "Instituição" (ADR-008, SPEC-013)
+enum AutorDaMensagem {
+  doador
+  instituicao
+}
+
+// Conversa da retirada, ligada à proposta aceita; fica guardada depois da retirada (ADR-018)
+model Mensagem {
+  id         String          @id @default(uuid()) @db.Uuid
+  propostaId String          @db.Uuid
+  proposta   Proposta        @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  autor      AutorDaMensagem
+  texto      String
+  enviadaEm  DateTime        @default(now())
+
+  @@index([propostaId, enviadaEm])
 }

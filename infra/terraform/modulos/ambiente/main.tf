@@ -123,6 +123,12 @@ resource "docker_container" "api" {
     "AMBIENTE=${var.nome}",
     "WEB_URL=https://${var.dominio}",
     "JWT_SEGREDO=${random_password.jwt.result}",
+    "RESEND_CHAVE=${var.chave_do_resend}",
+    "EMAIL_REMETENTE=${var.remetente_dos_emails}",
+    # A api só lê a lista em homologação; em produção, o e-mail vai para quem se cadastrou
+    "EMAIL_DESTINOS_PERMITIDOS=${var.nome == "homologacao" ? var.destinos_permitidos : ""}",
+    # Métricas por OTLP ao Alloy, pela rede de telemetria (ADR-024)
+    "OTEL_EXPORTER_OTLP_ENDPOINT=${var.rede_de_telemetria != "" ? "http://alloy:4318" : ""}",
   ]
 
   networks_advanced {
@@ -132,6 +138,14 @@ resource "docker_container" "api" {
   networks_advanced {
     name    = var.rede_de_borda
     aliases = ["${var.nome}-api"]
+  }
+
+  # Só a api e o Alloy: a api não alcança o Loki, o Prometheus nem o Grafana
+  dynamic "networks_advanced" {
+    for_each = var.rede_de_telemetria != "" ? [var.rede_de_telemetria] : []
+    content {
+      name = networks_advanced.value
+    }
   }
 
   healthcheck {

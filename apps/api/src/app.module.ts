@@ -9,7 +9,15 @@ import { EmailModule } from './compartilhado/email/email.module.js'
 import { LogsModule } from './compartilhado/logs/logs.module.js'
 import { PrismaModule } from './compartilhado/prisma/prisma.module.js'
 import { SessaoModule } from './compartilhado/sessao/sessao.module.js'
+import { AdminsModule } from './modulos/admins/admins.module.js'
 import { AuthModule } from './modulos/auth/auth.module.js'
+import { CadastrosModule } from './modulos/cadastros/cadastros.module.js'
+import { ConexoesModule } from './modulos/conexoes/conexoes.module.js'
+import { ImpactoModule } from './modulos/impacto/impacto.module.js'
+import { InstituicoesModule } from './modulos/instituicoes/instituicoes.module.js'
+import { MensagensModule } from './modulos/mensagens/mensagens.module.js'
+import { NecessidadesModule } from './modulos/necessidades/necessidades.module.js'
+import { OfertasModule } from './modulos/ofertas/ofertas.module.js'
 import { DoadoresModule } from './modulos/doadores/doadores.module.js'
 import { SaudeModule } from './modulos/saude/saude.module.js'
 
@@ -27,7 +35,15 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     ThrottlerModule.forRoot([{ ttl: 60 * 1000, limit: 120 }]),
     SaudeModule,
     AuthModule,
+    AdminsModule,
     DoadoresModule,
+    CadastrosModule,
+    InstituicoesModule,
+    NecessidadesModule,
+    OfertasModule,
+    MensagensModule,
+    ImpactoModule,
+    ConexoesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

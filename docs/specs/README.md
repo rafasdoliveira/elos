@@ -6,5 +6,21 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 
 | Spec | Título | HU | Situação | Issue |
 | ---- | ------ | -- | -------- | ----- |
-| [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | aprovada | #75 |
-| [SPEC-002](SPEC-002-entrar-e-recuperar-o-acesso.md) | Entrar e recuperar o acesso | #48 | aprovada | #109 |
+| [SPEC-001](SPEC-001-cadastrar-doador-pelo-cnpj.md) | Cadastrar estabelecimento doador pelo CNPJ | #45 | implementada | #75, #125 |
+| [SPEC-002](SPEC-002-entrar-e-recuperar-o-acesso.md) | Entrar e recuperar o acesso | #48 | implementada | #109 |
+| [SPEC-003](SPEC-003-aprovar-ou-recusar-cadastros-de-doador.md) | Aprovar ou recusar cadastros de doador | #47 | implementada | #124 |
+| [SPEC-004](SPEC-004-cadastrar-instituicao-pelo-cnpj.md) | Cadastrar instituição pelo CNPJ | #46 | aprovada | #130 |
+| [SPEC-005](SPEC-005-aprovar-ou-recusar-cadastros-de-instituicao.md) | Aprovar ou recusar cadastros de instituição | #47 | implementada | #134 |
+| [SPEC-006](SPEC-006-registrar-e-acompanhar-necessidades.md) | Registrar e acompanhar necessidades | #49 | implementada | #137 |
+| [SPEC-007](SPEC-007-publicar-oferta-de-excedente.md) | Publicar oferta de excedente | #50 | implementada | #139 |
+| [SPEC-008](SPEC-008-acompanhar-minhas-ofertas.md) | Acompanhar e cancelar minhas ofertas | #51 | implementada | #142 |
+| [SPEC-009](SPEC-009-convidar-administradores.md) | Convidar e desativar administradores | #62 | implementada | #145 |
+| [SPEC-010](SPEC-010-calcular-a-conexao-e-propor.md) | Calcular a conexão e propor a doação | #52 | implementada | #151 |
+| [SPEC-011](SPEC-011-responder-a-proposta.md) | Ver, aceitar ou recusar a proposta de doação | #52 | implementada | #152 |
+| [SPEC-012](SPEC-012-retirar-a-doacao-pelo-codigo.md) | Retirar a doação pelo código | #58 | implementada | #160 |
+| [SPEC-013](SPEC-013-combinar-a-retirada-por-mensagens.md) | Combinar a retirada por mensagens anônimas | #57 | implementada | #162 |
+| [SPEC-014](SPEC-014-ver-o-impacto-da-plataforma.md) | Ver o impacto da plataforma | #63 | implementada | #164 |
+| [SPEC-015](SPEC-015-ver-o-impacto-do-meu-estabelecimento.md) | Ver o impacto do meu estabelecimento | #64 | implementada | #165 |
+| [SPEC-016](SPEC-016-ver-o-que-a-instituicao-recebeu.md) | Ver o que a instituição recebeu | #49 | implementada | #179 |
+| [SPEC-017](SPEC-017-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | implementada | #184 |
+| [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | implementada | #190 |

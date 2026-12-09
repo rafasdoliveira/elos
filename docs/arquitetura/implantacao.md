@@ -7,7 +7,7 @@
 
 ## Propósito
 
-Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) e o deploy pelo runner (#13) já existem; o Trivy no CI, nas imagens e na análise semanal (#29) e os logs no Loki e no Grafana (#19) também; as métricas no Prometheus e o backup ainda são planejados. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
+Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mudança vai do commit à produção. As imagens da api e do web, o perfil `completo` (#10), o playbook do Ansible e o Terraform da borda e dos ambientes (#12) e o deploy pelo runner (#13) já existem; o Trivy no CI, nas imagens e na análise semanal (#29) e os logs no Loki e no Grafana (#19) e as métricas no Prometheus (#40) também; o backup ainda é planejado. Sem Kubernetes (ADR-032): primeiro o sistema roda inteiro na máquina de cada pessoa, com Docker Compose; depois vai para um servidor Linux com Docker na nuvem privada de um integrante da equipe, preparado pelo Ansible, implantado pelo Terraform como no ADR-010 e publicado pelo Cloudflare Tunnel, sem porta aberta (ADR-034).
 
 ## Fase 1 · Máquina local
 
@@ -15,7 +15,7 @@ Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mu
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
 | `pnpm banco`                                | Só o PostgreSQL, para o `pnpm dev` e os testes e2e                             |
 | `pnpm completo` (perfil `completo`)         | Web, api e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor; entregas, simulador e os outros dois databases entram com os seus apps |
-| `pnpm observabilidade` (perfil `observabilidade`) | Alloy, Loki e Grafana (em `http://localhost:3001`), com a configuração do servidor; o Prometheus entra com a #40 |
+| `pnpm observabilidade` (perfil `observabilidade`) | Alloy, Loki, Prometheus e Grafana (em `http://localhost:3001`), com a configuração do servidor |
 
 As imagens são as mesmas do servidor, construídas na máquina ou baixadas do GHCR.
 
@@ -137,7 +137,7 @@ flowchart LR
 | Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (web e api; entregas e simulador planejados)              |
 | PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/`              |
 | Alloy, Loki, Grafana      | Observabilidade | Grafana Alloy, Loki, Grafana       | Logs com trace id, painéis e alertas (ADR-014)                         | `infra/observabilidade/`, `infra/terraform/observabilidade/` |
-| Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/` (planejado)        |
+| Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/observabilidade/`   |
 | Backup                    | Container       | pg_dump, restic                    | Dump diário cifrado fora do servidor (ADR-017)                         | `infra/terraform/` (planejado)              |
 | SonarQube Cloud           | Serviço externo | SaaS                               | Cobertura e quality gate (ADR-016)                                     | `sonar-project.properties` (planejado)      |
 | Trivy                     | Ferramenta no CI | `aquasecurity/trivy-action`       | Dependências, segredos, Dockerfiles, Terraform e imagens (ADR-023); o compose fica de fora, porque o Trivy não tem suporte ao formato | `ci.yml`, `imagens.yml` e `seguranca.yml` |

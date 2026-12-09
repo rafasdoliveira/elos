@@ -1,4 +1,4 @@
-# Alertas pelos logs (ADR-014). O de backup sem sucesso há mais de 26 horas entra com o backup (#21).
+# Alertas pelos logs (ADR-014) e pelas métricas (ADR-024), inclusive os do backup do banco de produção (ADR-017, #21).
 apiVersion: 1
 
 groups:
@@ -7,7 +7,8 @@ groups:
     folder: Elos
     interval: 1m
     rules:
-      # Mais de 5% de 5xx em 5 minutos, com pelo menos 5 erros (poucas requisições não disparam)
+      # Pelas métricas da api (ADR-024): mais de 5% de 5xx em 5 minutos, com pelo menos 5 erros
+      # (poucas requisições não disparam)
       - uid: elos-5xx
         title: Taxa de erros 5xx alta
         condition: C
@@ -18,22 +19,22 @@ groups:
           gravidade: alta
         annotations:
           summary: 'Mais de 5% das requisições de {{ $labels.ambiente }} terminaram em 5xx nos últimos 5 minutos'
-          description: 'Veja o painel "Elos · ambiente" e os erros da api; o traceId de cada linha leva à requisição.'
+          description: 'Veja o painel "Elos · métricas" (erros por rota) e os erros da api no "Elos · ambiente"; o traceId de cada linha leva à requisição.'
         data:
           - refId: A
-            datasourceUid: loki
+            datasourceUid: prometheus
             relativeTimeRange: { from: 300, to: 0 }
             model:
               refId: A
-              expr: 'sum by (ambiente) (count_over_time({servico="borda", ambiente=~"producao|homologacao"} | json | __error__="" | status >= 500 [5m]))'
-              queryType: instant
+              expr: 'sum by (ambiente) (increase(http_server_request_duration_seconds_count{servico="api", http_response_status_code=~"5.."}[5m]))'
+              instant: true
           - refId: B
-            datasourceUid: loki
+            datasourceUid: prometheus
             relativeTimeRange: { from: 300, to: 0 }
             model:
               refId: B
-              expr: 'sum by (ambiente) (count_over_time({servico="borda", ambiente=~"producao|homologacao"} [5m]))'
-              queryType: instant
+              expr: 'sum by (ambiente) (increase(http_server_request_duration_seconds_count{servico="api"}[5m]))'
+              instant: true
           - refId: C
             datasourceUid: __expr__
             model:
@@ -129,3 +130,150 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+      # O backup roda às 3h de Fortaleza; 26 horas dão 2 horas de folga. Sem o container (secrets
+      # PRODUCAO_BACKUP_* ausentes), também não há linha, e o alerta dispara
+      - uid: elos-backup-atrasado
+        title: Backup do banco de producao atrasado
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: producao
+        annotations:
+          summary: 'Nenhum backup do banco de produção terminou nas últimas 26 horas'
+          description: 'Veja o log do container elos-producao-backup; um backup na hora: docker exec elos-producao-backup backup.sh agora (docs/agentes/infra.md, "Backup").'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 93600, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="backup", ambiente="producao"} |= "backup.concluido" [26h]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      # Backup ou teste de restauração com falha: as linhas com "nivel":"erro" do backup.sh
+      - uid: elos-backup-falhou
+        title: Backup ou teste de restauracao com falha
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+          ambiente: producao
+        annotations:
+          summary: 'O backup ou o teste de restauração do banco de produção falhou na última hora'
+          description: 'O motivo está nas linhas anteriores do log do container elos-producao-backup.'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: { from: 3600, to: 0 }
+            model:
+              refId: A
+              expr: 'sum(count_over_time({servico="backup", ambiente="producao"} |= "\"nivel\":\"erro\"" [1h]))'
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      # ---- Pelas métricas (ADR-024) ----
+
+      - uid: elos-latencia-p95
+        title: Latência p95 da api acima de 1 s
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+        annotations:
+          summary: 'O p95 das requisições da api de {{ $labels.ambiente }} passou de 1 s nos últimos 10 minutos'
+          description: 'Veja a latência por rota no painel "Elos · métricas" e o banco no mesmo painel.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              expr: 'histogram_quantile(0.95, sum by (le, ambiente) (rate(http_server_request_duration_seconds_bucket{servico="api"}[5m])))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+
+      - uid: elos-container-reiniciando
+        title: Container do Elos reiniciando
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+        annotations:
+          summary: 'O container {{ $labels.name }} reiniciou mais de 2 vezes em 15 minutos'
+          description: 'Veja docker logs no servidor. Um deploy recria o container uma vez e não basta para disparar.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              expr: 'changes(container_start_time_seconds{servico!=""}[15m])'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2] }
+
+      - uid: elos-disco-cheio
+        title: Disco do servidor acima de 85%
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          gravidade: alta
+        annotations:
+          summary: 'O disco do servidor passou de 85% ocupado'
+          description: 'Veja o painel "Elos · métricas"; imagens antigas saem com docker image prune, e o Prometheus guarda no máximo 10 GB.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              expr: '1 - node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.85] }

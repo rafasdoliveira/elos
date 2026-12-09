@@ -1,0 +1,45 @@
+import type { Control, FieldPath, FieldValues } from 'react-hook-form'
+
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+
+// Um campo do formulário no molde de src/testes/formulario.test.tsx, com a mensagem do schema abaixo
+export function CampoDeTexto<T extends FieldValues>({
+  control,
+  nome,
+  rotulo,
+  tipo = 'text',
+  autoComplete,
+  descricao,
+}: {
+  control: Control<T>
+  nome: FieldPath<T>
+  rotulo: string
+  tipo?: 'text' | 'email' | 'password'
+  autoComplete?: string
+  descricao?: string
+}) {
+  return (
+    <FormField
+      control={control}
+      name={nome}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{rotulo}</FormLabel>
+          <FormControl>
+            <Input type={tipo} autoComplete={autoComplete} {...field} />
+          </FormControl>
+          {descricao && <FormDescription>{descricao}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+}

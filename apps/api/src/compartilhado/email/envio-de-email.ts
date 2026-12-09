@@ -17,10 +17,10 @@ export abstract class EnvioDeEmail {
 
 const AMBIENTES_COMPARTILHADOS = new Set(['homologacao', 'producao'])
 
-// Desenvolvimento, testes e CI: o e-mail vai para o log em vez de ser enviado (ADR-015). O endereço
-// do destinatário não vai para o log (ADR-014); o texto vai, para o link poder ser aberto, exceto o
-// sensível em homologação e produção, onde quem lê o log tomaria a conta de outra pessoa
-// PENDENTE: envio pelo Resend em homologação e produção (#20)
+// Sem RESEND_CHAVE (desenvolvimento, CI e o perfil completo): o e-mail vai para o log em vez de ser
+// enviado (ADR-015). O endereço do destinatário não vai para o log (ADR-014); o texto vai, para o
+// link poder ser aberto, exceto o sensível em homologação e produção, onde quem lê o log tomaria a
+// conta de outra pessoa
 @Injectable()
 export class EmailNoLog extends EnvioDeEmail {
   // PinoLogger direto, como no DoadoresService: não depende da ordem de carga dos módulos
