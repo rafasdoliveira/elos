@@ -1,9 +1,9 @@
 # SPEC-012 · Retirar a doação pelo código
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #58
 - **Issue:** —
