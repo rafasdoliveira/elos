@@ -1,12 +1,12 @@
 # SPEC-011 · Ver, aceitar ou recusar a proposta de doação
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #52
-- **Issue:** —
+- **Issue:** #152
 - **Tipo:** feat
 - **Área:** api e web, módulo `conexoes` (o mesmo da SPEC-010); painel da instituição; lista do doador (SPEC-008)
 - **Origem:** HU #52, segunda de duas specs (decidido em 2026-12-09 com @daniazevedo7); protótipo (#42), telas 2.3, 2.7, 5.3 e 5.9
@@ -108,3 +108,31 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `152-ver-aceitar-ou-recusar-a-proposta`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `packages/contratos/src/conexoes.test.ts`; `apps/api/test/propostas.e2e-spec.ts`; `apps/web/src/modulos/conexoes/conexoes.test.tsx` | ✅ |
+| CA-2 | `apps/web/src/modulos/conexoes/conexoes.test.tsx` | ✅ |
+| CA-3 | `apps/web/src/modulos/conexoes/conexoes.test.tsx` (com e sem pendentes) | ✅ |
+| CA-4 | contratos; e2e; web | ✅ |
+| CA-5 | `apps/api/src/modulos/conexoes/frases.spec.ts`; e2e; web | ✅ |
+| CA-6 | contratos (descarta campos a mais); e2e (lista e detalhe sem dado do doador) | ✅ |
+| CA-7 | e2e (proposta, necessidade e oferta); web (corpo enviado e aviso) | ✅ |
+| CA-8 | e2e | ✅ |
+| CA-9 | contratos; e2e (vazio, zero, negativo, acima, texto); web (nada enviado) | ✅ |
+| CA-10 | e2e (a próxima rodada grava 0 dias e 1 aceita) | ✅ |
+| CA-11 | e2e (`GET /api/ofertas` com `conectada`); `apps/web/src/modulos/ofertas/ofertas.test.tsx` | ✅ |
+| CA-12 | e2e (devolve e não volta à mesma instituição); web (confirmação e aviso) | ✅ |
+| CA-13 | e2e | ✅ |
+| CA-14 | e2e (aceite e recusa de proposta respondida); web (sem os botões) | ✅ |
+| CA-15 | e2e (prazo vencido); web (mensagem da api) | ✅ |
+| CA-16 | e2e (GET, aceite e recusa de outra instituição) | ✅ |
+| CA-17 | e2e (doador, admin e sem sessão) | ✅ |
+| CA-18 | `apps/api/src/modulos/conexoes/propostas.service.spec.ts` | ✅ |
+| CA-19 | 👁 uma coluna, `break-words` nos textos longos; conferir em 360 px na homologação | 👁 |
+
+O painel da instituição (`/instituicao`) saiu do módulo `auth` e passou para o `conexoes`, com os botões "Necessidades" e "Propostas", como o painel do doador fica no `ofertas`.

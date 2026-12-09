@@ -31,6 +31,7 @@ import type { SituacaoDaOferta as SituacaoDaOfertaNoBanco } from '../../generate
 const SITUACAO_DO_CONTRATO = {
   disponivel: 'disponivel',
   em_proposta: 'em-proposta',
+  conectada: 'conectada',
   expirada: 'expirada',
   cancelada: 'cancelada',
 } as const satisfies Record<SituacaoDaOfertaNoBanco, SituacaoDaOferta>

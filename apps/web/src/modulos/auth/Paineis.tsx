@@ -1,12 +1,12 @@
 import type { Perfil } from '@elos/contratos'
 import type { ReactNode } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
 import { Button } from '@/components/ui/button'
 
 import { useSair, useSessao } from './consultas'
-import { Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
+import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { painelDoPerfil } from './sessao'
 
 // "/": quem tem sessão vai ao painel do perfil; quem não tem, ao /entrar (CA-10)
@@ -45,19 +45,5 @@ export function BotaoSair() {
         Sair
       </Button>
     </>
-  )
-}
-
-// PENDENTE: provisório; o conteúdo do painel da instituição vem das HUs dela (SPEC-002, "Fora de escopo")
-export function PainelDaInstituicao() {
-  return (
-    <ComPerfil perfil="instituicao">
-      <Moldura titulo="Painel da instituição">
-        <Button asChild className="w-full">
-          <Link to="/instituicao/necessidades">Necessidades</Link>
-        </Button>
-        <BotaoSair />
-      </Moldura>
-    </ComPerfil>
   )
 }

@@ -6,6 +6,7 @@ import { NaoEncontrado } from '@/compartilhado/paginas/NaoEncontrado'
 import { Termos } from '@/compartilhado/paginas/Termos'
 import { rotasDaAuth } from '@/modulos/auth'
 import { rotasDosCadastros } from '@/modulos/cadastros'
+import { rotasDasConexoes } from '@/modulos/conexoes'
 import { rotasDosDoadores } from '@/modulos/doadores'
 import { rotasDasNecessidades } from '@/modulos/necessidades'
 import { rotasDasOfertas } from '@/modulos/ofertas'
@@ -23,6 +24,7 @@ export const rotas: RouteObject[] = [
       ...rotasDosDoadores,
       ...rotasDasOfertas,
       ...rotasDasNecessidades,
+      ...rotasDasConexoes,
       ...rotasDaSaude,
       { path: 'termos', element: <Termos /> },
       { path: '*', element: <NaoEncontrado /> },

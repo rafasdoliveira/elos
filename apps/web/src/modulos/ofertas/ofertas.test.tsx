@@ -487,4 +487,13 @@ describe('minhas ofertas (SPEC-008)', () => {
     expect(await screen.findByText('Aguardando resposta da instituição')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
   })
+
+  it('CA-11 (SPEC-011) · a oferta conectada mostra "Aceita por uma instituição" e não tem "Cancelar oferta"', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'conectada' })])
+
+    // Assert
+    expect(await screen.findByText('Aceita por uma instituição')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
+  })
 })
