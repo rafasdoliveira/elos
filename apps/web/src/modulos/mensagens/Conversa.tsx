@@ -5,7 +5,9 @@ import { useForm } from 'react-hook-form'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { dataEmFortaleza, horaEmFortaleza } from '@/compartilhado/horario'
+import { useConectado } from '@/compartilhado/guardados'
 import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { PrecisaDeConexao } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
@@ -26,6 +28,7 @@ function quando(iso: string): string {
 export function Conversa({ lado }: { lado: LadoDaConversa }) {
   const mensagens = useMensagens(lado)
   const enviar = useEnviarMensagem(lado)
+  const conectado = useConectado()
   const formulario = useForm<NovaMensagem>({
     resolver: zodResolver(novaMensagem),
     defaultValues: { texto: '' },
@@ -70,7 +73,8 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
           onSubmit={(evento) => void formulario.handleSubmit(aoEnviar)(evento)}
         >
           <CampoDeTexto control={formulario.control} nome="texto" rotulo="Mensagem" />
-          <Button type="submit" disabled={enviar.isPending}>
+          <PrecisaDeConexao />
+          <Button type="submit" disabled={enviar.isPending || !conectado}>
             Enviar
           </Button>
         </form>

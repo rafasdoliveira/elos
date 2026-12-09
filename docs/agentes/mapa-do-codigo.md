@@ -80,7 +80,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/ofertas/`               | Só do doador: `POST /ofertas` grava a oferta com os itens e o modo da entrega calculado pela api (SPEC-007); `GET /ofertas`, `POST /ofertas/:id/cancelamento` e `POST /ofertas/:id/retirada` (SPEC-012), e o `OfertasVencidas`, que expira as vencidas a cada minuto (SPEC-008) |
 | `src/modulos/necessidades/`          | Só da instituição: `GET`, `POST` e `PUT` de `/necessidades`, o encerramento, a frente da instituição e o `NecessidadesVencidas`, que encerra pela data-limite a cada minuto (SPEC-006) |
 | `src/modulos/mensagens/`             | Conversa da retirada: `GET` e `POST` de `/propostas/:id/mensagens` (instituição) e de `/ofertas/:id/mensagens` (doador), com o bloqueio de contato (SPEC-013) |
-| `src/modulos/impacto/`               | `GET /impacto` (público, recalculado no máximo por hora, com a agregação mínima de `calculo.ts`; SPEC-014) e `GET /impacto/doador` (SPEC-015) |
+| `src/modulos/impacto/`               | `GET /impacto` (público, recalculado no máximo por hora, com a agregação mínima de `calculo.ts`; SPEC-014), `GET /impacto/doador` (SPEC-015) e `GET /impacto/instituicao` (SPEC-016) |
 | `src/modulos/conexoes/`             | A `RodadaDaConexao`, a cada minuto, expira as propostas vencidas, manda os lembretes e propõe as ofertas disponíveis; a pontuação fica em `pontuacao.ts` (SPEC-010). `/propostas` da instituição (ver, aceitar, recusar) e as frases da pontuação em `frases.ts` (SPEC-011); o código de retirada sorteado no aceite (SPEC-012) |
 | `src/modulos/saude/`                 | `GET /saude`: api no ar, banco acessível e versão (`VERSAO`)      |
 | `prisma/schema.prisma`               | Schema do banco: `Conta`, `Doador` e `TokenDeConfirmacao` (SPEC-001); `TokenDeRenovacao` e `TokenDeNovaSenha` (SPEC-002); `Oferta` e `ItemDaOferta` (SPEC-007); `Instituicao` (SPEC-004); `Necessidade` (SPEC-006); `Proposta` (SPEC-010); `Mensagem` (SPEC-013); `ConviteDeAdmin` e a situação `desativada` da `Conta` (SPEC-009) |
@@ -94,11 +94,17 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | ------------------------------- | -------------------------------------------------------------- |
 | `Dockerfile`, `nginx.conf`      | Imagem do web: build do Vite no nginx sem root, porta 8080     |
 | `vite.config.ts`                | Vite; no desenvolvimento, encaminha `/api` para a api; no build, separa o React e as bibliotecas em arquivos próprios |
-| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`              |
-| `src/rotas.tsx`                 | Junta as rotas dos módulos sob o `Layout`, com o "não encontrado" (`*`) e a página de erro |
+| `index.html`, `public/`         | Página do app, com o manifesto e a cor do tema; `public/manifest.webmanifest`, `public/sw.js` (service worker próprio: só os arquivos do app, nada de `/api`; página da rede antes do cache) e `public/icones/` (SPEC-018) |
+| `src/main.tsx`                  | Entrada: `QueryClientProvider` e `RouterProvider`; registra o service worker e lê a conexão do navegador |
+| `src/pwa.test.ts`               | Manifesto e service worker (SPEC-018, CA-1, CA-10 e CA-11)     |
+| `src/rotas.tsx`                 | Junta as rotas dos módulos sob a `Raiz` do módulo `navegacao`, com o "não encontrado" (`*`) e a página de erro |
 | `src/compartilhado/api.ts`      | Instância do Axios (`/api`, com cookies); `buscar`, `enviar`, `substituir` (PUT) e `enviarSemResposta`, validados pelo schema do contrato; `ErroDaApi` com o trace id e `mensagemDoErro` para a tela; renovação da sessão num 401 (uma de cada vez) e `definirAoTerminarSessao` |
-| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx |
-| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório) e `Moldura` (cartão de uma coluna, com `Aviso`, `Recusa` e `Alerta`) |
+| `src/compartilhado/consultas.ts` | `criarClienteDeConsultas`: `QueryClient` que tenta de novo uma vez só na falha de rede ou 5xx; envios sem fila quando falta conexão (ADR-029) |
+| `src/compartilhado/guardados.ts` | O que fica no aparelho para usar sem conexão (ADR-029, SPEC-018): `guardar`, `lerGuardado` (24 h), `apagarTudoGuardado` (ao sair e quando a sessão termina), `useConectado` e `useGuardadoSemConexao` |
+| `src/compartilhado/instalacao.ts` | Guarda o convite de instalação do navegador (`useConviteDeInstalacao`) e registra o service worker no build (SPEC-018) |
+| `src/compartilhado/paginas/`    | `Layout`, `NaoEncontrado`, `ErroNaPagina` (com o "Código para o suporte"), `Termos` (texto provisório), `Moldura` (coluna estreita das telas de entrada, com `Aviso`, `Recusa` e `Alerta`) e `Pagina` (página de largura cheia das áreas com sessão: cabeçalho, título, descrição e `Secao` em cartão; #178); `SemConexao` (avisos sem conexão) e `ConviteDeInstalacao` ("Instalar o Elos" no `/entrar`; SPEC-018) |
+| `src/modulos/navegacao/`        | `Raiz` das rotas: nas áreas `/instituicao`, `/doador` e `/admin`, a barra lateral do perfil (`BarraLateral`, com o contador de propostas e o "Sair"); nas demais, a entrada em duas colunas do protótipo, com o impacto no `/entrar` (#178) |
+| `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
 | `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
 | `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
@@ -108,7 +114,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/ofertas/`          | Painel do doador em `/doador`, com o "Nova oferta" e "Minhas ofertas" com o cancelamento (SPEC-008) e o "Confirmar retirada" (SPEC-012), e a tela "Nova oferta" em `/doador/ofertas/nova`, com a prévia do veículo (SPEC-007); `formato.ts` com os rótulos de modo e situação |
 | `src/modulos/necessidades/`     | Tela "Necessidades" em `/instituicao/necessidades`, com as abas e o encerramento, e "Nova necessidade" e a edição, com as categorias da frente (SPEC-006) |
 | `src/modulos/mensagens/`        | `Conversa` (usada na proposta da instituição) e a página do doador em `/doador/ofertas/:id/retirada`, atualizada a cada 10 segundos (SPEC-013) |
-| `src/modulos/impacto/`          | Cartões "Impacto do Elos" (na entrada e nos três painéis; SPEC-014) e "Nosso impacto" (painel do doador; SPEC-015) |
+| `src/modulos/impacto/`          | Cartões "Impacto do Elos" (na entrada e nos três painéis; SPEC-014), "Nosso impacto" (painel do doador; SPEC-015) e "O que recebemos" (painel da instituição; SPEC-016), os dois pelo `ImpactoProprio` |
 | `src/modulos/conexoes/`         | Painel da instituição (`/instituicao`, com o contador de propostas pendentes) e as telas "Propostas" e "Proposta de doação", com o aceite e a recusa (SPEC-011) e a seção "Retirada" com o endereço e o código (SPEC-012) |
 | `src/modulos/doadores/`         | Cadastro (`/cadastro`, telas 1.2 a 1.4), de doador e, com "Sou instituição (ONG)", de instituição (SPEC-004): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/instituicoes/`     | `api.ts` e `consultas.ts` do `POST /instituicoes`, usados pela tela de cadastro do módulo doadores (SPEC-004); `formato.ts` com os rótulos das frentes |
@@ -146,7 +152,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003); `tipoDeCadastro` e os dados da instituição (SPEC-005) |
 | `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
 | `src/mensagens.ts` | `temContato` (a regra de bloqueio), `novaMensagem`, `mensagemDaConversa` e as mensagens da conversa (SPEC-013) |
-| `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 e SPEC-015) |
+| `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `impactoDaInstituicao` (os dois são o `impactoProprio`), `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 a SPEC-016) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
 | `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017) |

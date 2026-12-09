@@ -1,17 +1,30 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { aceiteDaProposta, type PropostaDaInstituicao } from '@elos/contratos'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 
-import { mensagemDoErro } from '@/compartilhado/api'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
+import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
+import {
+  apagarGuardado,
+  guardar,
+  lerGuardado,
+  ehFalhaDeRede,
+  useConectado,
+  type ChaveGuardada,
+} from '@/compartilhado/guardados'
 import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import {
+  AvisoSemConexao,
+  PrecisaDeConexao,
+  SemDadosGuardados,
+} from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -31,21 +44,83 @@ import type { EstadoDaLista } from './PaginaPropostas'
 export function PaginaProposta() {
   const { id = '' } = useParams()
   const proposta = useProposta(id)
+  const conectado = useConectado()
+  useGuardarRetirada(id, proposta)
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Proposta de doação</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Proposta de doação</h1>
         <Link to="/instituicao/propostas" className="text-sm underline underline-offset-4">
           Voltar às propostas
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {proposta.isPending && <Carregando />}
-        {proposta.isError && <Recusa>{mensagemDoErro(proposta.error)}</Recusa>}
-        {proposta.isSuccess && <Detalhe proposta={proposta.data} />}
-      </CardContent>
-    </Card>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-6">
+        {(!conectado && !proposta.isSuccess) || ehFalhaDeRede(proposta.error) ? (
+          <RetiradaGuardada id={id} />
+        ) : (
+          <>
+            {proposta.isPending && <Carregando />}
+            {proposta.isError && <Recusa>{mensagemDoErro(proposta.error)}</Recusa>}
+            {proposta.isSuccess && <Detalhe proposta={proposta.data} />}
+          </>
+        )}
+      </ConteudoDaPagina>
+    </Pagina>
+  )
+}
+
+// Só o código e o endereço da retirada em andamento ficam no aparelho (ADR-029, SPEC-018 CA-5).
+// Apagados quando a retirada termina ou a proposta deixa de ser da instituição (CA-8)
+type RetiradaNoAparelho = { codigo: string; endereco?: string }
+
+function chaveDaRetirada(id: string): ChaveGuardada {
+  return `retirada:${id}`
+}
+
+function useGuardarRetirada(id: string, proposta: ReturnType<typeof useProposta>) {
+  const { isSuccess, data, error, dataUpdatedAt } = proposta
+  useEffect(() => {
+    if (isSuccess) {
+      if (data.codigoDeRetirada && !data.retiradaEm) {
+        const retirada: RetiradaNoAparelho = {
+          codigo: data.codigoDeRetirada,
+          endereco: data.enderecoDeRetirada,
+        }
+        guardar(chaveDaRetirada(id), retirada, new Date(dataUpdatedAt))
+      } else {
+        apagarGuardado(chaveDaRetirada(id))
+      }
+    } else if (error instanceof ErroDaApi && error.status === 404) {
+      apagarGuardado(chaveDaRetirada(id))
+    }
+  }, [id, isSuccess, data, error, dataUpdatedAt])
+}
+
+function RetiradaGuardada({ id }: { id: string }) {
+  const guardada = lerGuardado<RetiradaNoAparelho>(chaveDaRetirada(id))
+  if (!guardada) return <SemDadosGuardados />
+  return (
+    <>
+      <AvisoSemConexao em={guardada.em} />
+      <section aria-labelledby="retirada" className="space-y-2">
+        <h2 id="retirada" className="font-semibold">
+          Retirada
+        </h2>
+        <CodigoDaRetirada codigo={guardada.dados.codigo} endereco={guardada.dados.endereco} />
+      </section>
+    </>
+  )
+}
+
+function CodigoDaRetirada({ codigo, endereco }: { codigo: string; endereco?: string }) {
+  return (
+    <>
+      <p className="text-sm break-words">Busque no endereço: {endereco}</p>
+      <p className="text-sm">Mostre este código ao doador na retirada:</p>
+      <p className="font-mono text-3xl font-bold tracking-widest">{codigo}</p>
+      <p className="text-muted-foreground text-sm">Não é preciso se identificar: o código basta.</p>
+    </>
   )
 }
 
@@ -105,16 +180,12 @@ function Retirada({ proposta }: { proposta: PropostaDaInstituicao }) {
       {proposta.retiradaEm ? (
         <p className="text-sm">Retirada concluída em {dataEHoraEmFortaleza(proposta.retiradaEm)}</p>
       ) : (
-        <>
-          <p className="text-sm break-words">Busque no endereço: {proposta.enderecoDeRetirada}</p>
-          <p className="text-sm">Mostre este código ao doador na retirada:</p>
-          <p className="font-mono text-3xl font-bold tracking-widest">
-            {proposta.codigoDeRetirada}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Não é preciso se identificar: o código basta.
-          </p>
-        </>
+        proposta.codigoDeRetirada && (
+          <CodigoDaRetirada
+            codigo={proposta.codigoDeRetirada}
+            endereco={proposta.enderecoDeRetirada}
+          />
+        )
       )}
     </section>
   )
@@ -124,6 +195,7 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
   const navegar = useNavigate()
   const aceitar = useAceitarProposta()
   const recusar = useRecusarProposta()
+  const conectado = useConectado()
   const [aceitando, setAceitando] = useState(false)
   const [recusando, setRecusando] = useState(false)
   const schema = aceiteDaProposta(proposta.necessidade.falta)
@@ -170,7 +242,7 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
               rotulo={`Quanto desta doação atende a necessidade? (${proposta.necessidade.unidade})`}
             />
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={aceitar.isPending}>
+              <Button type="submit" disabled={aceitar.isPending || !conectado}>
                 Confirmar aceite
               </Button>
               <Button type="button" variant="outline" onClick={() => setAceitando(false)}>
@@ -181,12 +253,15 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
         </Form>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setAceitando(true)}>Aceitar</Button>
-          <Button variant="outline" onClick={() => setRecusando(true)}>
+          <Button disabled={!conectado} onClick={() => setAceitando(true)}>
+            Aceitar
+          </Button>
+          <Button variant="outline" disabled={!conectado} onClick={() => setRecusando(true)}>
             Recusar
           </Button>
         </div>
       )}
+      <PrecisaDeConexao />
 
       <Dialog
         open={recusando}
@@ -207,7 +282,11 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
             >
               Voltar
             </Button>
-            <Button variant="destructive" disabled={recusar.isPending} onClick={confirmarRecusa}>
+            <Button
+              variant="destructive"
+              disabled={recusar.isPending || !conectado}
+              onClick={confirmarRecusa}
+            >
               Recusar proposta
             </Button>
           </DialogFooter>

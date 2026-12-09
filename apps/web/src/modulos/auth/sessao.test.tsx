@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { z } from 'zod'
 
 import { buscar, definirAoTerminarSessao } from '@/compartilhado/api'
+import { guardar } from '@/compartilhado/guardados'
 import { rotas } from '@/rotas'
 import { chamadasA, rotear } from '@/testes/api-falsa'
 import { renderizarRotas } from '@/testes/renderizar'
@@ -76,6 +77,21 @@ describe('sessão nos painéis', () => {
 
     // Assert
     expect(await screen.findByText('Sua sessão terminou. Entre de novo.')).toBeInTheDocument()
+  })
+
+  it('SPEC-018 CA-9 · quando a sessão termina, o que ficou guardado no aparelho sai', async () => {
+    // Arrange
+    rotear({ 'GET /auth/sessao': [SEM_SESSAO] })
+    const { roteador, clienteDeConsultas } = renderizarRotas(rotas, '/entrar')
+    await screen.findByRole('button', { name: 'Entrar' })
+    guardar('propostas', [])
+    const aoTerminar = quandoASessaoTerminar(roteador, clienteDeConsultas)
+
+    // Act
+    aoTerminar()
+
+    // Assert
+    expect(localStorage.length).toBe(0)
   })
 
   it('CA-13 · uma chamada com 401 e a renovação recusada levam a /entrar com o aviso', async () => {

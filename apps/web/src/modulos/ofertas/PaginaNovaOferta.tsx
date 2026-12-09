@@ -17,7 +17,7 @@ import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { Aviso, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
@@ -84,11 +84,11 @@ export function PaginaNovaOferta() {
   }
 
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
-        <h1 className="text-2xl leading-none font-semibold">Nova oferta</h1>
-      </CardHeader>
-      <CardContent>
+    <Pagina estreita>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Nova oferta</h1>
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina>
         <Form {...formulario}>
           <form
             className="space-y-4"
@@ -226,8 +226,8 @@ export function PaginaNovaOferta() {
             </Button>
           </form>
         </Form>
-      </CardContent>
-    </Card>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }
 

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { apagarTudoGuardado } from '@/compartilhado/guardados'
+
 import {
   buscarSessao,
   confirmarEmail,
@@ -36,7 +38,11 @@ export function useSair() {
   return useMutation({
     mutationFn: sair,
     // Tudo, e não só a sessão: os dados da conta não podem aparecer para a próxima no mesmo navegador
-    onSuccess: () => cliente.clear(),
+    // O que ficou guardado no aparelho para usar sem conexão também sai (ADR-029)
+    onSuccess: () => {
+      cliente.clear()
+      apagarTudoGuardado()
+    },
   })
 }
 

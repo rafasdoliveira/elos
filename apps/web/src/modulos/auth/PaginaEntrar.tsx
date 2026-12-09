@@ -11,8 +11,8 @@ import { Form } from '@/components/ui/form'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { useEntrar, useReenviarConfirmacao, useSessao } from './consultas'
 import { MENSAGEM_DO_REENVIO } from './FormularioDeReenvio'
+import { ConviteDeInstalacao } from '@/compartilhado/paginas/ConviteDeInstalacao'
 import { Aviso, Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
-import { ImpactoDoElos } from '@/modulos/impacto'
 import { painelDoPerfil, type EstadoDoEntrar } from './sessao'
 
 // Tela 1.1 (SPEC-002, CA-1 a CA-9)
@@ -86,7 +86,7 @@ export function PaginaEntrar() {
       <Link to="/cadastro" className="block text-sm underline underline-offset-4">
         Cadastre sua organização
       </Link>
-      <ImpactoDoElos />
+      <ConviteDeInstalacao />
     </Moldura>
   )
 }

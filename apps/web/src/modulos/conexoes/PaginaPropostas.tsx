@@ -2,11 +2,13 @@ import type { PropostaNaLista } from '@elos/contratos'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
+import { useGuardadoSemConexao } from '@/compartilhado/guardados'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 
 import { usePropostas } from './consultas'
 import { ROTULOS_DAS_SITUACOES } from './formato'
@@ -25,34 +27,49 @@ export function PaginaPropostas() {
   }, [location.state, navegar])
 
   return (
-    <Card className="w-full max-w-3xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-none font-semibold">Propostas</h1>
+    <Pagina>
+      <CabecalhoDaPagina>
+        <h1 className="text-3xl font-semibold tracking-tight">Propostas</h1>
         <Link to="/instituicao" className="text-sm underline underline-offset-4">
           Voltar ao painel
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </CabecalhoDaPagina>
+      <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
         <Lista />
-      </CardContent>
-    </Card>
+      </ConteudoDaPagina>
+    </Pagina>
   )
 }
 
 function Lista() {
   const propostas = usePropostas()
+  // Sem conexão, a última lista guardada, com a hora (SPEC-018, CA-3)
+  const semConexao = useGuardadoSemConexao('propostas', propostas)
+  if (semConexao && !semConexao.em) return <SemDadosGuardados />
+  if (semConexao?.em) {
+    return (
+      <>
+        <AvisoSemConexao em={semConexao.em} />
+        <Itens propostas={semConexao.dados} />
+      </>
+    )
+  }
   if (propostas.isPending) return <Carregando />
   if (propostas.isError) return <Recusa>{mensagemDoErro(propostas.error)}</Recusa>
-  if (propostas.data.length === 0) {
+  return <Itens propostas={propostas.data} />
+}
+
+function Itens({ propostas }: { propostas: PropostaNaLista[] }) {
+  if (propostas.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
         Nenhuma proposta por enquanto. Avisamos por e-mail quando chegar uma.
       </p>
     )
   }
-  const pendentes = propostas.data.filter((p) => p.situacao === 'pendente')
-  const respondidas = propostas.data.filter((p) => p.situacao !== 'pendente')
+  const pendentes = propostas.filter((p) => p.situacao === 'pendente')
+  const respondidas = propostas.filter((p) => p.situacao !== 'pendente')
   return (
     <>
       {pendentes.length > 0 && (

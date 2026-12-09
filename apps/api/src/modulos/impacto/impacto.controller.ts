@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common'
-import type { ImpactoDaPlataforma, ImpactoDoDoador } from '@elos/contratos'
+import type { ImpactoDaInstituicao, ImpactoDaPlataforma, ImpactoDoDoador } from '@elos/contratos'
 
 import { Perfis, Publica, SessaoAtual } from '../../compartilhado/sessao/decoradores.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
@@ -21,5 +21,12 @@ export class ImpactoController {
   @Perfis('empresa')
   doDoador(@SessaoAtual() sessao: Sessao): Promise<ImpactoDoDoador> {
     return this.impacto.doDoador(sessao)
+  }
+
+  // Só a instituição vê o que ela recebeu (SPEC-016, CA-7)
+  @Get('instituicao')
+  @Perfis('instituicao')
+  daInstituicao(@SessaoAtual() sessao: Sessao): Promise<ImpactoDaInstituicao> {
+    return this.impacto.daInstituicao(sessao)
   }
 }
