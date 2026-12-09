@@ -492,12 +492,12 @@ describe('minhas ofertas (SPEC-008)', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
   })
 
-  it('CA-11 (SPEC-011) · a oferta conectada mostra "Aceita por uma instituição" e não tem "Cancelar oferta"', async () => {
+  it('CA-11 (SPEC-011) · a oferta conectada mostra "Conectada" (SPEC-020) e não tem "Cancelar oferta"', async () => {
     // Act
     abrirPainel([ofertaListada({ situacao: 'conectada' })])
 
     // Assert
-    expect(await screen.findByText('Aceita por uma instituição')).toBeInTheDocument()
+    expect(await screen.findByText('Conectada')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancelar oferta' })).not.toBeInTheDocument()
   })
 })
@@ -536,7 +536,7 @@ describe('Confirmar retirada (SPEC-012)', () => {
     expect(
       await screen.findByText('Retirada confirmada. Obrigado pela doação!'),
     ).toBeInTheDocument()
-    expect(await screen.findByText('Doação concluída')).toBeInTheDocument()
+    expect(await screen.findByText('Concluída')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmar retirada' })).not.toBeInTheDocument()
     const chamada = adaptador.mock.calls.find(([config]) => config.method === 'post')
     expect(JSON.parse(String(chamada?.[0].data))).toEqual({ codigo: 'K7M2QX' })
@@ -578,4 +578,44 @@ describe('Confirmar retirada (SPEC-012)', () => {
       expect(chamadasA(adaptador, RETIRADA)).toBe(0)
     },
   )
+})
+
+describe('Situação e destino anônimo (SPEC-020)', () => {
+  const DESTINO = 'Destino: Instituição atendida pelo Elos'
+
+  it('CA-1 · a oferta conectada mostra "Conectada" e o destino anônimo', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'conectada' })])
+
+    // Assert
+    expect(await screen.findByText('Conectada')).toBeInTheDocument()
+    expect(screen.getByText(DESTINO)).toBeInTheDocument()
+  })
+
+  it('CA-2 · a oferta concluída mostra "Concluída" e o destino, sem os botões', async () => {
+    // Act
+    abrirPainel([ofertaListada({ situacao: 'concluida' })])
+
+    // Assert
+    expect(await screen.findByText('Concluída')).toBeInTheDocument()
+    expect(screen.getByText(DESTINO)).toBeInTheDocument()
+    for (const botao of ['Cancelar oferta', 'Confirmar retirada']) {
+      expect(screen.queryByRole('button', { name: botao })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByRole('link', { name: 'Combinar a retirada' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['disponivel', 'Aguardando conexão'],
+    ['em-proposta', 'Aguardando resposta da instituição'],
+    ['expirada', 'Expirada'],
+    ['cancelada', 'Cancelada'],
+  ] as const)('CA-3 · a oferta %s ("%s") não mostra o destino', async (situacao, rotulo) => {
+    // Act
+    abrirPainel([ofertaListada({ situacao })])
+
+    // Assert
+    expect(await screen.findByText(rotulo)).toBeInTheDocument()
+    expect(screen.queryByText(/^Destino:/)).not.toBeInTheDocument()
+  })
 })

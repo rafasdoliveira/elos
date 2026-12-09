@@ -9,10 +9,17 @@ export const ROTULOS_DOS_MODOS: Record<ModoDaOferta, string> = {
 export const ROTULOS_DAS_SITUACOES: Record<SituacaoDaOferta, string> = {
   disponivel: 'Aguardando conexão',
   'em-proposta': 'Aguardando resposta da instituição',
-  conectada: 'Aceita por uma instituição',
-  concluida: 'Doação concluída',
+  conectada: 'Conectada',
+  concluida: 'Concluída',
   expirada: 'Expirada',
   cancelada: 'Cancelada',
+}
+
+// Só a oferta que chegou a uma instituição tem destino, e ele é sempre anônimo (ADR-008, SPEC-020)
+export const DESTINO_ANONIMO = 'Destino: Instituição atendida pelo Elos'
+
+export function temDestino(situacao: SituacaoDaOferta): boolean {
+  return situacao === 'conectada' || situacao === 'concluida'
 }
 
 // A validade já é o dia em Fortaleza (AAAA-MM-DD): só muda o formato, sem passar por fuso
