@@ -211,6 +211,7 @@ describe('OfertasService.listar', () => {
         modo: 'moto',
         situacao: 'disponivel',
         _count: { itens: 3 },
+        propostas: [],
       },
     ])
 
@@ -229,6 +230,40 @@ describe('OfertasService.listar', () => {
         situacao: 'disponivel',
       },
     ])
+  })
+})
+
+describe('OfertasService.listar (SPEC-019)', () => {
+  it('CA-13 · a oferta que vai por entrega traz o código da entrega e nada da instituição', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.oferta.findMany.mockResolvedValue([
+      {
+        id: ID_DA_OFERTA,
+        produto: 'Pão francês',
+        categoria: 'alimentos',
+        validade: new Date('2026-12-09T00:00:00Z'),
+        modo: 'moto',
+        situacao: 'conectada',
+        _count: { itens: 3 },
+        propostas: [{ codigoDaEntrega: 'ENT-7K2M' }],
+      },
+    ])
+
+    // Act
+    const [oferta] = await service.listar(DOADOR)
+
+    // Assert
+    expect(oferta).toEqual({
+      id: ID_DA_OFERTA,
+      produto: 'Pão francês',
+      categoria: 'alimentos',
+      validade: '2026-12-09',
+      itens: 3,
+      modo: 'moto',
+      situacao: 'conectada',
+      codigoDaEntrega: 'ENT-7K2M',
+    })
   })
 })
 

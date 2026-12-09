@@ -281,7 +281,13 @@ function LinhaDaOferta({
           </Button>
         </div>
       )}
-      {oferta.situacao === 'conectada' && (
+      {oferta.situacao === 'conectada' && oferta.codigoDaEntrega && (
+        // Na entrega não há código de retirada nem conversa: o doador entrega ao entregador (SPEC-019)
+        <p className="text-sm">
+          Entrega {oferta.codigoDaEntrega}: entregue ao entregador com este código.
+        </p>
+      )}
+      {oferta.situacao === 'conectada' && !oferta.codigoDaEntrega && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => aoRetirar(oferta)}>
             Confirmar retirada

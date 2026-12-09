@@ -511,10 +511,11 @@ describe('Erros e permissões (e2e)', () => {
   })
 })
 
-// SPEC-012: retirada pelo código, depois do aceite
+// SPEC-012: retirada pelo código, depois do aceite e da escolha da retirada (SPEC-019, CA-9)
 async function aceita(): Promise<Cenario & { cookieDoDoador: string; codigo: string }> {
   const c = await proposta()
   await aceitar(c, 60)
+  await servidor().post(`/propostas/${c.propostaId}/retirada/escolha`).set('Cookie', c.cookie)
   const oferta = await prisma.oferta.findUnique({
     where: { id: c.ofertaId },
     select: { doador: { select: { conta: { select: { email: true } } } } },

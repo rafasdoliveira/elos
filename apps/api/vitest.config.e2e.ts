@@ -14,6 +14,9 @@ export default defineConfig({
     env: {
       JWT_SEGREDO: 'segredo-so-dos-testes-e2e-nunca-usado-fora-deles',
       WEB_URL: 'http://localhost:5173',
+      // O serviço de entregas não sobe nos e2e da api: as chamadas a ele são trocadas no teste
+      ENTREGAS_URL: 'http://entregas.invalid',
+      ENTREGAS_TOKEN: 'token-de-servico-so-dos-testes-e2e-da-api',
     },
   },
 })

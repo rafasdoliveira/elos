@@ -1,8 +1,9 @@
 import {
   MENSAGEM_DE_VALIDADE_VENCIDA,
+  camposDaNovaOferta,
+  exigirTelefoneParaEntrega,
   itemDaOferta,
   modoDaEntrega,
-  novaOferta,
   validadeJaPassou,
   type CategoriaDaOferta,
   type ItemDaOferta,
@@ -49,14 +50,16 @@ const MAXIMO_DE_ITENS = 20
 
 // O schema da api, mais a validade conferida com o relógio do aparelho (CA-10); a api confere de novo.
 // A regra fica no próprio campo para a mensagem sair junto com a dos outros campos
-const formularioDaOferta = novaOferta.extend({
-  validade: novaOferta.shape.validade.refine(
-    (validade) => !validadeJaPassou(validade, new Date()),
-    {
-      error: MENSAGEM_DE_VALIDADE_VENCIDA,
-    },
-  ),
-})
+const formularioDaOferta = camposDaNovaOferta
+  .extend({
+    validade: camposDaNovaOferta.shape.validade.refine(
+      (validade) => !validadeJaPassou(validade, new Date()),
+      {
+        error: MENSAGEM_DE_VALIDADE_VENCIDA,
+      },
+    ),
+  })
+  .superRefine(exigirTelefoneParaEntrega)
 
 type Entrada = z.input<typeof formularioDaOferta>
 type Saida = z.output<typeof formularioDaOferta>
@@ -70,7 +73,13 @@ export function PaginaNovaOferta() {
   const navegar = useNavigate()
   const formulario = useForm<Entrada, unknown, Saida>({
     resolver: zodResolver(formularioDaOferta),
-    defaultValues: { produto: '', validade: '', condicoes: '', itens: [ITEM_VAZIO] },
+    defaultValues: {
+      produto: '',
+      validade: '',
+      condicoes: '',
+      telefoneParaColeta: '',
+      itens: [ITEM_VAZIO],
+    },
   })
   const itens = useFieldArray({ control: formulario.control, name: 'itens' })
 
@@ -204,6 +213,7 @@ export function PaginaNovaOferta() {
             </Button>
 
             <PreviaDoVeiculo control={formulario.control} />
+            <CampoDoTelefone control={formulario.control} />
 
             <FormField
               control={formulario.control}
@@ -244,6 +254,32 @@ function PreviaDoVeiculo({ control }: { control: Control<Entrada, unknown, Saida
   if (modo === 'moto') return <Aviso>{ROTULOS_DOS_MODOS.moto}</Aviso>
   if (modo === 'carro') return <Aviso>{ROTULOS_DOS_MODOS.carro}</Aviso>
   return <Aviso>Só retirada: a oferta passa do limite de entrega.</Aviso>
+}
+
+// Só quando a oferta pode ir por entrega: o entregador liga na coleta (SPEC-019, CA-12)
+function CampoDoTelefone({ control }: { control: Control<Entrada, unknown, Saida> }) {
+  const itens = useWatch({ control, name: 'itens' })
+  if (itens.some((item) => item.refrigerado)) return null
+  const completos = itens.map((item) => itemDaOferta.safeParse(item))
+  if (completos.every((item) => item.success)) {
+    if (modoDaEntrega(completos.map((item) => item.data)) === 'retirada') return null
+  }
+  return (
+    <FormField
+      control={control}
+      name="telefoneParaColeta"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Telefone para a coleta</FormLabel>
+          <FormControl>
+            <Input type="tel" autoComplete="tel" {...field} value={field.value ?? ''} />
+          </FormControl>
+          <FormDescription>Só o entregador recebe este número.</FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
 }
 
 function CampoDeNumero({

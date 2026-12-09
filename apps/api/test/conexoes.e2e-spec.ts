@@ -344,6 +344,12 @@ describe('Propor (e2e)', () => {
         'errosDeRetirada',
         'errosDeRetiradaDesde',
         'retiradaEm',
+        // Entrega (SPEC-019): a forma, o código do provedor, o valor e a situação, sem dado das partes
+        'chegada',
+        'codigoDaEntrega',
+        'valorDaEntregaEmCentavos',
+        'situacaoDaEntrega',
+        'entregueEm',
         'criadaEm',
         'diasSemDoacao',
         'equidade',

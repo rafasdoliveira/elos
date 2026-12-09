@@ -1,5 +1,8 @@
 import {
+  cotacaoDaProposta,
   propostaDaInstituicao,
+  type CotacaoDaProposta,
+  type PedidoDeEntregaDaProposta,
   propostasDaInstituicao,
   type PropostaDaInstituicao,
   type PropostaNaLista,
@@ -19,6 +22,22 @@ export function buscarProposta(id: string, signal?: AbortSignal): Promise<Propos
 
 export function aceitarProposta({ id, atendido }: { id: string; atendido: number }): Promise<void> {
   return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/aceite`, { atendido })
+}
+
+// Entrega ou retirada, depois do aceite (SPEC-019)
+export function buscarCotacao(id: string, signal?: AbortSignal): Promise<CotacaoDaProposta> {
+  return buscar(`/propostas/${encodeURIComponent(id)}/cotacao`, cotacaoDaProposta, { signal })
+}
+
+export function pedirEntrega({
+  id,
+  ...pedido
+}: PedidoDeEntregaDaProposta & { id: string }): Promise<void> {
+  return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/entrega`, pedido)
+}
+
+export function escolherRetirada(id: string): Promise<void> {
+  return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/retirada/escolha`, undefined)
 }
 
 export function recusarProposta(id: string): Promise<void> {

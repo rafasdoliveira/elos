@@ -67,6 +67,7 @@ export class OfertasService {
     })
     if (!doador) throw new ForbiddenException()
 
+    const modo = modoDaEntrega(oferta.itens)
     const criada = await this.prisma.oferta.create({
       data: {
         doadorId: doador.id,
@@ -75,8 +76,10 @@ export class OfertasService {
         validade: inicioDoDia(oferta.validade),
         condicoes: oferta.condicoes || null,
         // Calculado aqui: o modo enviado pela tela não vale (CA-8)
-        modo: modoDaEntrega(oferta.itens),
+        modo,
         itens: { create: oferta.itens },
+        // Só para o entregador; não vai à resposta nem ao log (SPEC-019, CA-11 e CA-12)
+        telefoneParaColeta: modo === 'retirada' ? null : (oferta.telefoneParaColeta ?? null),
       },
       select: { id: true, modo: true },
     })
@@ -102,14 +105,23 @@ export class OfertasService {
         modo: true,
         situacao: true,
         _count: { select: { itens: true } },
+        // O código da entrega, para o doador conferir com o entregador (SPEC-019, CA-13)
+        propostas: {
+          where: { situacao: 'aceita', chegada: 'entrega' },
+          select: { codigoDaEntrega: true },
+        },
       },
     })
-    return ofertas.map(({ _count, validade, situacao, ...oferta }) => ({
-      ...oferta,
-      situacao: SITUACAO_DO_CONTRATO[situacao],
-      validade: validade.toISOString().slice(0, 10),
-      itens: _count.itens,
-    }))
+    return ofertas.map(({ _count, validade, situacao, propostas, ...oferta }) => {
+      const codigoDaEntrega = propostas[0]?.codigoDaEntrega
+      return {
+        ...oferta,
+        situacao: SITUACAO_DO_CONTRATO[situacao],
+        validade: validade.toISOString().slice(0, 10),
+        itens: _count.itens,
+        ...(codigoDaEntrega && { codigoDaEntrega }),
+      }
+    })
   }
 
   // O doador digita o código que a instituição mostra; certo, a doação fica concluída para os dois
@@ -131,7 +143,8 @@ export class OfertasService {
         situacao: true,
         categoria: true,
         propostas: {
-          where: { situacao: 'aceita', retiradaEm: null },
+          // Na entrega não há código de retirada: o doador entrega ao entregador (SPEC-019, CA-13)
+          where: { situacao: 'aceita', chegada: 'retirada', retiradaEm: null },
           select: {
             id: true,
             codigoDeRetirada: true,

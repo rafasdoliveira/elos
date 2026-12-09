@@ -144,21 +144,23 @@ enum SituacaoDaOferta {
 
 // Oferta do doador (SPEC-007): o id é opaco, porque é o que a instituição verá na proposta (ADR-008)
 model Oferta {
-  id          String            @id @default(uuid()) @db.Uuid
-  doadorId    String            @db.Uuid
-  doador      Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
-  produto     String
-  categoria   CategoriaDaOferta
-  validade    DateTime          @db.Date
-  condicoes   String?
-  modo        ModoDaOferta
-  situacao    SituacaoDaOferta  @default(disponivel)
+  id                 String            @id @default(uuid()) @db.Uuid
+  doadorId           String            @db.Uuid
+  doador             Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
+  produto            String
+  categoria          CategoriaDaOferta
+  validade           DateTime          @db.Date
+  condicoes          String?
+  modo               ModoDaOferta
+  // Para o entregador ligar na coleta; só sai da api para o serviço de entregas (SPEC-019)
+  telefoneParaColeta String?
+  situacao           SituacaoDaOferta  @default(disponivel)
   // Quando saiu de disponível (SPEC-008)
-  canceladaEm DateTime?
-  expiradaEm  DateTime?
-  criadaEm    DateTime          @default(now())
-  itens       ItemDaOferta[]
-  propostas   Proposta[]
+  canceladaEm        DateTime?
+  expiradaEm         DateTime?
+  criadaEm           DateTime          @default(now())
+  itens              ItemDaOferta[]
+  propostas          Proposta[]
 
   @@index([doadorId])
   @@index([situacao, validade])
@@ -274,33 +276,46 @@ enum SituacaoDaProposta {
 
 // Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
 // Guarda a pontuação, os componentes e os pesos da decisão, sem nenhum dado das partes
+enum FormaDeChegada {
+  entrega
+  retirada
+}
+
 model Proposta {
-  id                   String             @id @default(uuid()) @db.Uuid
-  ofertaId             String             @db.Uuid
-  oferta               Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
-  necessidadeId        String             @db.Uuid
-  necessidade          Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
-  situacao             SituacaoDaProposta @default(pendente)
-  pontuacao            Int
-  prioridade           Int
-  urgencia             Int
-  proximidade          Int
-  equidade             Int
+  id                       String             @id @default(uuid()) @db.Uuid
+  ofertaId                 String             @db.Uuid
+  oferta                   Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId            String             @db.Uuid
+  necessidade              Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao                 SituacaoDaProposta @default(pendente)
+  pontuacao                Int
+  prioridade               Int
+  urgencia                 Int
+  proximidade              Int
+  equidade                 Int
   // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
-  pesos                Json
+  pesos                    Json
   // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
-  diasSemDoacao        Int?
-  aceitasEm30Dias      Int
-  prazo                DateTime
-  lembreteEnviadoEm    DateTime?
-  respondidaEm         DateTime?
+  diasSemDoacao            Int?
+  aceitasEm30Dias          Int
+  prazo                    DateTime
+  lembreteEnviadoEm        DateTime?
+  respondidaEm             DateTime?
   // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
-  codigoDeRetirada     String?
-  retiradaEm           DateTime?
-  errosDeRetirada      Int                @default(0)
-  errosDeRetiradaDesde DateTime?
-  expiradaEm           DateTime?
-  criadaEm             DateTime           @default(now())
+  codigoDeRetirada         String?
+  retiradaEm               DateTime?
+  // Como a doação chega (SPEC-019): escolhida depois do aceite, ou sozinha na oferta só de retirada
+  chegada                  FormaDeChegada?
+  // Entrega pelo serviço de entregas (ADR-018): o código do provedor, o valor (pagamento
+  // simulado), a última situação avisada e quando chegou
+  codigoDaEntrega          String?
+  valorDaEntregaEmCentavos Int?
+  situacaoDaEntrega        String?
+  entregueEm               DateTime?
+  errosDeRetirada          Int                @default(0)
+  errosDeRetiradaDesde     DateTime?
+  expiradaEm               DateTime?
+  criadaEm                 DateTime           @default(now())
 
   mensagens Mensagem[]
 

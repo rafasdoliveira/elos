@@ -135,7 +135,8 @@ describe('ImpactoService (SPEC-016)', () => {
         where: {
           propostas: {
             some: {
-              retiradaEm: { not: null },
+              // Retirada (SPEC-012) ou entrega concluída (SPEC-019, CA-14)
+              OR: [{ retiradaEm: { not: null } }, { entregueEm: { not: null } }],
               necessidade: { instituicao: { contaId: 'conta-da-instituicao' } },
             },
           },

@@ -54,7 +54,7 @@ export class ImpactoService {
     const filtro: Prisma.OfertaWhereInput = {
       propostas: {
         some: {
-          retiradaEm: { not: null },
+          OR: [{ retiradaEm: { not: null } }, { entregueEm: { not: null } }],
           necessidade: { instituicao: { contaId: sessao.contaId } },
         },
       },
@@ -78,21 +78,27 @@ export class ImpactoService {
         categoria: true,
         itens: { select: { quantidade: true, pesoDaUnidade: true } },
         propostas: {
-          where: { retiradaEm: { not: null } },
-          select: { retiradaEm: true, necessidade: { select: { instituicaoId: true } } },
+          // A doação chega pela retirada (SPEC-012) ou pela entrega (SPEC-019, CA-14)
+          where: { OR: [{ retiradaEm: { not: null } }, { entregueEm: { not: null } }] },
+          select: {
+            retiradaEm: true,
+            entregueEm: true,
+            necessidade: { select: { instituicaoId: true } },
+          },
         },
       },
     })
     return ofertas.flatMap(({ doadorId, categoria, itens, propostas }) => {
       const [proposta] = propostas
-      if (!proposta?.retiradaEm) return []
+      const chegouEm = proposta?.retiradaEm ?? proposta?.entregueEm
+      if (!proposta || !chegouEm) return []
       return [
         {
           doadorId,
           instituicaoId: proposta.necessidade.instituicaoId,
           categoria,
           kg: itens.reduce((soma, item) => soma + item.quantidade * item.pesoDaUnidade, 0),
-          mes: mesEmFortaleza(proposta.retiradaEm),
+          mes: mesEmFortaleza(chegouEm),
         },
       ]
     })

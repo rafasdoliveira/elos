@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   aceiteDaProposta,
+  cotacaoDaProposta,
   mensagemDoAceite,
+  pedidoDeEntregaDaProposta,
   propostaDaInstituicao,
   propostasDaInstituicao,
 } from './conexoes.js'
@@ -90,5 +92,39 @@ describe('aceite da proposta', () => {
 
     // Assert
     expect(mensagem).toBe('Informe um número de 1 a 40.')
+  })
+})
+
+describe('entrega ou retirada (SPEC-019)', () => {
+  it('CA-7 · o pedido da entrega recusa telefone sem DDD', () => {
+    // Act
+    const lido = pedidoDeEntregaDaProposta.safeParse({
+      cotacao: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
+      telefone: '9000-0001',
+    })
+
+    // Assert
+    expect(lido.error?.issues.map((problema) => problema.message)).toEqual([
+      'Informe um telefone com DDD.',
+    ])
+  })
+
+  it('CA-6 · o pedido da entrega aceita telefone com DDD, parênteses e hífen', () => {
+    // Act
+    const lido = pedidoDeEntregaDaProposta.safeParse({
+      cotacao: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
+      telefone: '(85) 90000-0002',
+    })
+
+    // Assert
+    expect(lido.success).toBe(true)
+  })
+
+  it('CA-3 · a cotação indisponível traz só o motivo', () => {
+    // Act
+    const lido = cotacaoDaProposta.safeParse({ disponivel: false, motivo: 'dados' })
+
+    // Assert
+    expect(lido.success).toBe(true)
   })
 })

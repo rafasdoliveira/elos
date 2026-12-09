@@ -36,7 +36,22 @@ export const itemDaOferta = z.object({
   refrigerado: z.boolean(),
 })
 
-export const novaOferta = z.object({
+// Telefone com DDD: de 10 a 13 dígitos, com espaço, hífen, parênteses e + (SPEC-019, CA-7 e CA-12).
+// Um CNPJ, com 14 dígitos, não passa
+export const MENSAGEM_DE_TELEFONE = 'Informe um telefone com DDD.'
+
+export function telefoneValido(valor: string | undefined): boolean {
+  if (!valor || !/^\+?[\d\s()-]+$/.test(valor.trim())) return false
+  const digitos = valor.replace(/\D/g, '').length
+  return digitos >= 10 && digitos <= 13
+}
+
+export const telefoneComDdd = z
+  .string({ error: MENSAGEM_DE_TELEFONE })
+  .trim()
+  .refine(telefoneValido, { error: MENSAGEM_DE_TELEFONE })
+
+export const camposDaNovaOferta = z.object({
   produto: z
     .string({ error: OBRIGATORIO })
     .trim()
@@ -50,7 +65,21 @@ export const novaOferta = z.object({
     .array(itemDaOferta)
     .min(1, { error: 'Adicione pelo menos um item.' })
     .max(20, { error: 'Use até 20 itens.' }),
+  // Só para quando a oferta vai de moto ou carro: o entregador liga na coleta (SPEC-019, CA-12)
+  telefoneParaColeta: z.string().trim().optional(),
 })
+
+// Separado dos campos para o web estendê-los (a validade pelo relógio do aparelho) e repetir a regra
+export function exigirTelefoneParaEntrega(
+  oferta: { itens: readonly ItemDaOferta[]; telefoneParaColeta?: string | undefined },
+  contexto: z.RefinementCtx,
+): void {
+  if (modoDaEntrega(oferta.itens) === 'retirada') return
+  if (telefoneValido(oferta.telefoneParaColeta)) return
+  contexto.addIssue({ code: 'custom', path: ['telefoneParaColeta'], message: MENSAGEM_DE_TELEFONE })
+}
+
+export const novaOferta = camposDaNovaOferta.superRefine(exigirTelefoneParaEntrega)
 
 export const respostaDaOferta = z.object({
   id: z.uuid(),
@@ -102,6 +131,9 @@ export const ofertaDoDoador = z.object({
   itens: z.number().int().positive(),
   modo: modoDaOferta,
   situacao: situacaoDaOferta,
+  // Na oferta conectada que vai por entrega: o código do provedor, para conferir com o entregador
+  // (SPEC-019, CA-13). Nada da instituição
+  codigoDaEntrega: z.string().optional(),
 })
 
 export const ofertasDoDoador = z.array(ofertaDoDoador)

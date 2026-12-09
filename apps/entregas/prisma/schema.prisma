@@ -1,0 +1,28 @@
+// Banco do serviço de entregas (ADR-018), separado do da api: só este app o lê. Muda por
+// migration (pnpm --filter @elos/entregas prisma:migrar)
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Uma por proposta. Sem endereço nem telefone: eles vão ao provedor no pedido e não ficam aqui
+model Entrega {
+  referencia      String   @id @db.Uuid
+  // Id do pedido no provedor (ENT-XXXX), que doador e instituição veem
+  codigo          String   @unique
+  veiculo         String
+  valorEmCentavos Int
+  situacao        String
+  situacaoEm      DateTime
+  // A última situação que a api confirmou ter recebido; diferente da atual, o aviso sai de novo
+  avisada         String?
+  criadaEm        DateTime @default(now())
+
+  @@index([situacao])
+}
