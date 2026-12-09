@@ -6,7 +6,7 @@
 - **Aprovada por:** @AMorlin, 2026-12-08
 - **Data:** 2026-12-08
 - **HU:** #46
-- **Issue:** —
+- **Issue:** #130
 - **Tipo:** feat
 - **Área:** api e web, módulo `instituicoes` (novo), ao lado do `doadores` (SPEC-001); contas e autenticação (ADR-012); consulta do CNPJ e e-mail em `compartilhado/`
 - **Origem:** HU #46 e protótipo (#42), tela 1.2 com "Sou instituição (ONG)" e o ajuste D5, e telas 1.3 e 1.4
