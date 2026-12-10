@@ -8,13 +8,15 @@ import type { Request } from 'express'
 import { ErroDaApi } from '../erros/erro-da-api.js'
 
 const TAMANHO_MINIMO = 32
+const ROTAS_SEM_TOKEN = ['/saude', '/provedor/eventos']
 
 function resumo(valor: string): Buffer {
   return createHash('sha256').update(valor).digest()
 }
 
 // Só a api chama este serviço, pela rede interna, com o token de serviço do ambiente (ADR-018).
-// O /saude fica aberto para o healthcheck do container
+// O /saude fica aberto para o healthcheck do container, e o /provedor/eventos confere a assinatura
+// do webhook no lugar do token (SPEC-023)
 @Injectable()
 export class GuardaDaChave implements CanActivate {
   private readonly esperado: Buffer
@@ -29,7 +31,7 @@ export class GuardaDaChave implements CanActivate {
 
   canActivate(contexto: ExecutionContext): boolean {
     const requisicao = contexto.switchToHttp().getRequest<Request>()
-    if (requisicao.path === '/saude') return true
+    if (ROTAS_SEM_TOKEN.includes(requisicao.path)) return true
     // Os resumos têm o mesmo tamanho: a comparação não revela o do token nem onde ele difere
     if (timingSafeEqual(resumo(requisicao.headers.authorization ?? ''), this.esperado)) return true
     throw new ErroDaApi(HttpStatus.UNAUTHORIZED, MENSAGEM_DE_TOKEN_DE_SERVICO_INVALIDO)

@@ -24,6 +24,7 @@ export default defineConfig({
       ENTREGAS_TOKEN: 'token-so-dos-testes-e2e-nunca-usado-fora-deles',
       SIMULADOR_URL: 'http://simulador.invalid',
       SIMULADOR_CHAVE_DE_API: 'chave-so-dos-testes-e2e-nunca-usada-fora-deles',
+      SIMULADOR_SEGREDO_DO_WEBHOOK: 'segredo-so-dos-testes-e2e-nunca-usado-fora-deles',
       API_URL: 'http://api.invalid',
     },
   },

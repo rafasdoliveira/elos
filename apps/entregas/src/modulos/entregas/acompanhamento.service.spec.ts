@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config'
 
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
-import { AcompanhamentoService } from './acompanhamento.service.js'
+import { AcompanhamentoService, INTERVALO_MS } from './acompanhamento.service.js'
 import type { Simulador } from './simulador.js'
 
 const REFERENCIA = '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f'
@@ -19,7 +19,9 @@ function entrega(dados: Record<string, unknown> = {}) {
     situacao: 'recebido',
     situacaoEm: new Date('2026-12-10T12:00:00.000Z'),
     avisada: 'recebido',
-    criadaEm: new Date(),
+    // Sem webhook desde a criação, há mais de 5 minutos: a rodada consulta (SPEC-023, CA-14)
+    criadaEm: new Date('2026-12-01T12:00:00.000Z'),
+    ultimoEventoEm: null as Date | null,
     ...dados,
   }
 }
@@ -28,6 +30,12 @@ function montar(guardada: ReturnType<typeof entrega>, situacaoNoProvedor: string
   const prisma = {
     entrega: {
       findMany: vi.fn().mockResolvedValue([guardada]),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue({
+        ...guardada,
+        situacao: situacaoNoProvedor,
+        situacaoEm: new Date('2026-12-10T12:40:00.000Z'),
+      }),
       update: vi.fn((args: { data: Record<string, unknown> }) =>
         Promise.resolve({ ...guardada, ...args.data }),
       ),
@@ -119,5 +127,47 @@ describe('AcompanhamentoService', () => {
 
     // Assert
     expect(simulador.consultar).not.toHaveBeenCalled()
+  })
+
+  it('SPEC-023 CA-14 · a entrega com webhook nos últimos 5 minutos não é consultada', async () => {
+    // Arrange
+    const agora = new Date('2026-12-10T13:00:00.000Z')
+    const { servico, simulador } = montar(
+      entrega({ ultimoEventoEm: new Date('2026-12-10T12:56:00.000Z') }),
+      'coletado',
+    )
+
+    // Act
+    await servico.acompanhar(agora)
+
+    // Assert
+    expect(simulador.consultar).not.toHaveBeenCalled()
+  })
+
+  it('SPEC-023 CA-14 · a entrega sem webhook há mais de 5 minutos é consultada e a api avisada', async () => {
+    // Arrange
+    const agora = new Date('2026-12-10T13:00:00.000Z')
+    const { servico, simulador, prisma } = montar(
+      entrega({ ultimoEventoEm: new Date('2026-12-10T12:54:00.000Z') }),
+      'coletado',
+    )
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }))
+
+    // Act
+    await servico.acompanhar(agora)
+
+    // Assert
+    expect(simulador.consultar).toHaveBeenCalledWith('ENT-K7Q2')
+    expect(prisma.entrega.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ situacao: 'coletado' }) }),
+    )
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('SPEC-023 CA-14 · a rodada de consulta passa a cada 5 minutos', () => {
+    // Assert
+    expect(INTERVALO_MS).toBe(5 * 60 * 1000)
   })
 })

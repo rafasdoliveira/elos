@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { INestApplication } from '@nestjs/common'
 import type { ConfigService } from '@nestjs/config'
+import { SchedulerRegistry } from '@nestjs/schedule'
 import { Test } from '@nestjs/testing'
 import type { NovoPedidoDeEntrega, RespostaDoPedidoDeEntrega } from '@elos/contratos'
 import { PARAMS_PROVIDER_TOKEN } from 'nestjs-pino'
@@ -34,6 +35,10 @@ export async function subir(): Promise<Ambiente> {
     .compile()
   const app = modulo.createNestApplication<INestApplication<App>>()
   await app.init()
+  // Os testes chamam as rodadas com o relógio que querem; a do relógio de verdade mandaria um
+  // webhook no meio de um teste
+  const agenda = app.get(SchedulerRegistry)
+  for (const nome of agenda.getIntervals()) agenda.deleteInterval(nome)
   const prisma = app.get(PrismaService)
   return { app, prisma, logs }
 }

@@ -87,6 +87,29 @@ export const respostaDoPedidoDeEntrega = z.strictObject({
   historico: z.array(z.object({ situacao: situacaoDoPedidoDeEntrega, em: z.iso.datetime() })),
 })
 
+// Webhook da mudança de situação (SPEC-023, ADR-022). A assinatura é o HMAC-SHA256, em
+// hexadecimal, de "<X-Timestamp>.<corpo>" com o segredo do ambiente, precedido de "sha256="
+export const CABECALHO_DA_ASSINATURA = 'x-assinatura'
+export const CABECALHO_DO_TIMESTAMP = 'x-timestamp'
+export const PREFIXO_DA_ASSINATURA = 'sha256='
+// Mais velho ou mais adiantado que isso, o evento é recusado: limita a repetição de um evento capturado
+export const JANELA_DO_EVENTO_EM_SEGUNDOS = 5 * 60
+export const TAMANHO_MINIMO_DO_SEGREDO_DO_WEBHOOK = 32
+export const MENSAGEM_DO_SEGREDO_DO_WEBHOOK = `SIMULADOR_SEGREDO_DO_WEBHOOK precisa de ${TAMANHO_MINIMO_DO_SEGREDO_DO_WEBHOOK} caracteres ou mais.`
+export const MENSAGEM_DE_ASSINATURA_INVALIDA = 'Assinatura inválida.'
+export const MENSAGEM_DE_EVENTO_FORA_DO_PRAZO = 'Evento fora do prazo.'
+export const MENSAGEM_DE_EVENTO_INVALIDO = 'Evento inválido.'
+
+// Sem endereço nem contato: o serviço de entregas já os tem (ADR-008)
+export const eventoDoPedidoDeEntrega = z.strictObject({
+  id: z.uuid(),
+  pedido: z.string().regex(/^ENT-[A-Z2-9]{4}$/),
+  referencia: z.string(),
+  situacao: situacaoDoPedidoDeEntrega,
+  motivoDoCancelamento: motivoDoCancelamentoDaEntrega.optional(),
+  em: z.iso.datetime(),
+})
+
 export type VeiculoDaEntrega = z.infer<typeof veiculoDaEntrega>
 export type PedidoDeCotacao = z.infer<typeof pedidoDeCotacao>
 export type RespostaDaCotacao = z.infer<typeof respostaDaCotacao>
@@ -94,3 +117,4 @@ export type NovoPedidoDeEntrega = z.infer<typeof novoPedidoDeEntrega>
 export type SituacaoDoPedidoDeEntrega = z.infer<typeof situacaoDoPedidoDeEntrega>
 export type MotivoDoCancelamentoDaEntrega = z.infer<typeof motivoDoCancelamentoDaEntrega>
 export type RespostaDoPedidoDeEntrega = z.infer<typeof respostaDoPedidoDeEntrega>
+export type EventoDoPedidoDeEntrega = z.infer<typeof eventoDoPedidoDeEntrega>

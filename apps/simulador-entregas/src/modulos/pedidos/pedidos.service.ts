@@ -125,6 +125,16 @@ export class PedidosService {
       })
       if (count === 0) return false
       await tx.mudancaDeSituacao.create({ data: { pedidoId: id, situacao, em: agora } })
+      // Na mesma transação: a mudança gravada sempre tem o aviso ao serviço de entregas (SPEC-023)
+      await tx.eventoDoWebhook.create({
+        data: {
+          pedidoId: id,
+          situacao,
+          em: agora,
+          proximaEm: agora,
+          ...(motivo && { motivoDoCancelamento: motivo }),
+        },
+      })
       return true
     })
     if (mudou) {
