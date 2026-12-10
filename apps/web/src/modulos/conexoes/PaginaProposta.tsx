@@ -38,7 +38,7 @@ import { Conversa } from '@/modulos/mensagens'
 
 import { ComoChega } from './ComoChega'
 import { useAceitarProposta, useProposta, useRecusarProposta } from './consultas'
-import { AVISO_DA_RECUSA, AVISO_DO_ACEITE, ROTULOS_DAS_SITUACOES } from './formato'
+import { AVISO_DA_RECUSA, AVISO_DO_ACEITE, fraseDaResposta } from './formato'
 import type { EstadoDaLista } from './PaginaPropostas'
 
 // Telas 2.3 e 5.3: a proposta, a pontuação explicada e a resposta (SPEC-011, CA-4 a CA-15)
@@ -163,7 +163,7 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
       {proposta.situacao === 'pendente' ? (
         <Resposta proposta={proposta} />
       ) : (
-        <p className="font-medium">{ROTULOS_DAS_SITUACOES[proposta.situacao]}</p>
+        <p className="font-medium">{fraseDaResposta(proposta)}</p>
       )}
       <ComoChega proposta={proposta} />
       <Retirada proposta={proposta} />

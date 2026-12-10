@@ -728,4 +728,169 @@ describe('Acompanhar a entrega (SPEC-025)', () => {
       await screen.findByText('A entrega não pode mais ser trocada. Atualize a página.'),
     ).toBeInTheDocument()
   })
+
+  describe('Decidir e encerrar a entrega que falha (SPEC-026)', () => {
+    const VALOR = `POST /propostas/${ID}/entrega/valor`
+    const DESISTENCIA = `POST /propostas/${ID}/desistencia`
+
+    function maisCara(valorEmCentavos = 1400) {
+      return queFalhou('cancelado', {
+        proximaTentativaEm: PROXIMA,
+        novaCotacao: { valorEmCentavos, confirmadoEmCentavos: 1308 },
+      })
+    }
+
+    function devolvida(motivoDaDevolucao: string) {
+      return detalhe({ situacao: 'devolvida', motivoDaDevolucao })
+    }
+
+    it('CA-1 · com a entrega mais cara, mostra as três saídas', async () => {
+      // Act
+      await abrirODetalhe(maisCara())
+
+      // Assert
+      for (const nome of ['Confirmar R$ 14,00', 'Trocar para retirada', 'Desistir da doação']) {
+        expect(screen.getByRole('button', { name: nome })).toBeInTheDocument()
+      }
+    })
+
+    it('CA-2 · confirmar envia o valor que está na tela', async () => {
+      // Arrange
+      const adaptador = await abrirODetalhe(maisCara(), { [VALOR]: [{ status: 204 }] })
+
+      // Act
+      clicar('Confirmar R$ 14,00')
+
+      // Assert
+      await vi.waitFor(() => expect(chamadasA(adaptador, VALOR)).toBe(1))
+      const [enviada] =
+        adaptador.mock.calls.find(([config]) => config.url?.endsWith('/valor')) ?? []
+      expect(JSON.parse(String(enviada?.data))).toEqual({ valorEmCentavos: 1400 })
+    })
+
+    it('CA-3 · se o valor mudou, mostra a mensagem e o valor atual', async () => {
+      // Arrange
+      await abrirODetalhe(maisCara(), {
+        [DETALHE]: [{ corpo: maisCara() }, { corpo: maisCara(1500) }],
+        [VALOR]: [erro(409, 'O valor da entrega mudou. Confira o novo valor.')],
+      })
+
+      // Act
+      clicar('Confirmar R$ 14,00')
+
+      // Assert
+      expect(await screen.findByRole('button', { name: 'Confirmar R$ 15,00' })).toBeInTheDocument()
+      expect(
+        screen.getByText('O valor da entrega mudou. Confira o novo valor.'),
+      ).toBeInTheDocument()
+    })
+
+    it('CA-5 · sem a cotação mais cara, só a troca aparece', async () => {
+      // Act
+      await abrirODetalhe(queFalhou('cancelado', { proximaTentativaEm: PROXIMA }))
+
+      // Assert
+      expect(screen.queryByRole('button', { name: /^Confirmar R/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Desistir da doação' })).not.toBeInTheDocument()
+    })
+
+    it('CA-7 · na lista, pede a confirmação do novo valor e entra no contador', async () => {
+      // Act
+      await abrirALista([naLista({ situacao: 'aceita', aguardaValor: true })])
+
+      // Assert
+      expect(await screen.findByText('Confirme o novo valor da entrega')).toBeInTheDocument()
+      expect(screen.getByLabelText('1 aguardando resposta')).toBeInTheDocument()
+    })
+
+    it('CA-8 · desistir pede confirmação e vai à lista com o aviso', async () => {
+      // Arrange
+      await abrirODetalhe(maisCara(), {
+        [DETALHE]: [{ corpo: maisCara() }, { corpo: devolvida('desistencia') }],
+        [DESISTENCIA]: [{ status: 204 }],
+      })
+      clicar('Desistir da doação')
+      const dialogo = await screen.findByRole('dialog', { name: 'Desistir da doação?' })
+      expect(
+        within(dialogo).getByText(
+          'Ela vai para outra instituição, e isso não reduz a sua pontuação.',
+        ),
+      ).toBeInTheDocument()
+
+      // Act
+      clicar('Confirmar desistência')
+
+      // Assert
+      expect(
+        await screen.findByText('Você desistiu da doação. Ela vai para outra instituição.'),
+      ).toBeInTheDocument()
+    })
+
+    it('CA-8 · "Voltar" fecha o diálogo sem desistir', async () => {
+      // Arrange
+      const adaptador = await abrirODetalhe(maisCara())
+      clicar('Desistir da doação')
+      await screen.findByRole('dialog')
+
+      // Act
+      clicar('Voltar')
+
+      // Assert
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(chamadasA(adaptador, DESISTENCIA)).toBe(0)
+    })
+
+    it('CA-10 · mostra até quando a entrega pode sair', async () => {
+      // Act
+      await abrirODetalhe(queFalhou('cancelado', { esperaAte: PROXIMA }))
+
+      // Assert
+      expect(
+        screen.getByText(
+          'Se a entrega não sair até 09/12/2026 17:10, a doação passa para outra instituição.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it.each([
+      [
+        'prazo',
+        'A entrega não saiu a tempo, e a doação passou para outra instituição. Isso não reduz a sua pontuação.',
+      ],
+      [
+        'validade',
+        'A validade da doação terminou antes da entrega. Isso não reduz a sua pontuação.',
+      ],
+      ['desistencia', 'Você desistiu desta doação.'],
+    ])('CA-20 · devolvida por %s, o detalhe diz o porquê', async (motivo, frase) => {
+      // Act
+      await abrirODetalhe(devolvida(motivo))
+
+      // Assert
+      expect(screen.getByText(frase)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Trocar para retirada' })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['prazo', 'Passou para outra instituição'],
+      ['validade', 'Validade vencida'],
+      ['desistencia', 'Você desistiu'],
+    ])('CA-20 · devolvida por %s, a lista mostra o rótulo', async (motivo, rotulo) => {
+      // Act
+      await abrirALista([naLista({ situacao: 'devolvida', motivoDaDevolucao: motivo })])
+
+      // Assert
+      expect(await screen.findByText(rotulo)).toBeInTheDocument()
+    })
+
+    it('CA-21 · entregue, diz quanto somou à necessidade', async () => {
+      // Act
+      await abrirODetalhe(
+        comEntrega({ situacao: 'entregue' }, { entregueEm: PRAZO, quantidadeAceita: 40 }),
+      )
+
+      // Assert
+      expect(screen.getByText('Necessidade atualizada: 40 pacotes de Arroz.')).toBeInTheDocument()
+    })
+  })
 })

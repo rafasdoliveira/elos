@@ -358,6 +358,13 @@ describe('Propor (e2e)', () => {
         'novaCotacaoEmCentavos',
         'proximaTentativaEm',
         'telefoneDaEntrega',
+        // Fim da entrega que falha (SPEC-026): quantidade, prazos e motivo, sem dado das partes
+        'quantidadeAceita',
+        'falhouEm',
+        'esperaAte',
+        'avisoDoValorEm',
+        'devolvidaEm',
+        'motivoDaDevolucao',
         'criadaEm',
         'diasSemDoacao',
         'equidade',

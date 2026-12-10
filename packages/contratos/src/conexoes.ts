@@ -10,7 +10,16 @@ import { situacaoDoPedidoDeEntrega, veiculoDaEntrega } from './simulador-entrega
 export const MENSAGEM_DE_PROPOSTA_NAO_ENCONTRADA = 'Proposta não encontrada.'
 export const MENSAGEM_DE_PROPOSTA_RESPONDIDA = 'Esta proposta não está mais aguardando resposta.'
 
-export const situacaoDaProposta = z.enum(['pendente', 'aceita', 'recusada', 'expirada'])
+export const situacaoDaProposta = z.enum([
+  'pendente',
+  'aceita',
+  'recusada',
+  'expirada',
+  // Aceita que passou adiante sem chegar (SPEC-026)
+  'devolvida',
+])
+
+export const motivoDaDevolucao = z.enum(['prazo', 'validade', 'desistencia'])
 
 export const formaDeChegada = z.enum(['entrega', 'retirada'])
 // refrigerado e limite vêm da oferta (só retirada); dados, do CEP ou do telefone que faltam
@@ -26,6 +35,9 @@ export const propostaNaLista = z.object({
   retiradaEm: z.iso.datetime().optional(),
   // Só depois da entrega concluída (SPEC-019, CA-14)
   entregueEm: z.iso.datetime().optional(),
+  // A entrega ficou mais cara e espera a decisão da instituição (SPEC-026, CA-7)
+  aguardaValor: z.boolean().optional(),
+  motivoDaDevolucao: motivoDaDevolucao.optional(),
 })
 
 export const propostasDaInstituicao = z.array(propostaNaLista)
@@ -51,6 +63,8 @@ export const propostaDaInstituicao = propostaNaLista.extend({
   // Só na aceita e ainda não retirada: o endereço do doador, sem mais nada dele (ADR-018, SPEC-012)
   enderecoDeRetirada: z.string().optional(),
   codigoDeRetirada: z.string().optional(),
+  // Quanto desta doação atende a necessidade; falta nos aceites antigos (SPEC-026)
+  quantidadeAceita: z.number().int().positive().optional(),
   // Como a doação chega (SPEC-019). Sem ela, na aceita, a instituição ainda escolhe
   chegada: formaDeChegada.optional(),
   // Por que a entrega não é oferecida, quando só a retirada vale (CA-2 e CA-3)
@@ -69,6 +83,8 @@ export const propostaDaInstituicao = propostaNaLista.extend({
         .object({
           validadeVencida: z.boolean(),
           podeTrocar: z.boolean(),
+          // Até quando a entrega pode sair antes de a doação passar adiante (SPEC-026)
+          esperaAte: z.iso.datetime().optional(),
           proximaTentativaEm: z.iso.datetime().optional(),
           // A cotação que passou do valor que a instituição confirmou (ADR-027)
           novaCotacao: z
@@ -87,6 +103,9 @@ export const propostaDaInstituicao = propostaNaLista.extend({
 export const MENSAGEM_DE_CHEGADA_ESCOLHIDA = 'A forma de chegada já foi escolhida.'
 export const MENSAGEM_DE_TROCA_INDISPONIVEL =
   'A entrega não pode mais ser trocada. Atualize a página.'
+export const MENSAGEM_DE_VALOR_MUDADO = 'O valor da entrega mudou. Confira o novo valor.'
+export const MENSAGEM_SEM_DECISAO_A_TOMAR =
+  'Esta entrega não está aguardando a sua decisão. Atualize a página.'
 export const MENSAGEM_DE_SO_RETIRADA = 'Esta doação não tem os dados para a entrega: só a retirada.'
 export const MENSAGEM_DE_PROPOSTA_NAO_ACEITA =
   'Aceite a proposta antes de escolher como a doação chega.'
@@ -112,6 +131,9 @@ export const pedidoDeEntregaDaProposta = z.object({
   telefone: telefoneComDdd,
 })
 
+// O valor que a instituição viu na tela: se mudou depois, a api recusa (SPEC-026, CA-3)
+export const confirmacaoDoValor = z.object({ valorEmCentavos: z.number().int().positive() })
+
 export function mensagemDoAceite(falta: number): string {
   return `Informe um número de 1 a ${falta}.`
 }
@@ -133,6 +155,8 @@ export function aceiteDaProposta(falta: number) {
 export const corpoDoAceite = z.object({ atendido: z.unknown() })
 
 export type SituacaoDaProposta = z.infer<typeof situacaoDaProposta>
+export type MotivoDaDevolucao = z.infer<typeof motivoDaDevolucao>
+export type ConfirmacaoDoValor = z.infer<typeof confirmacaoDoValor>
 export type PropostaNaLista = z.infer<typeof propostaNaLista>
 export type PropostaDaInstituicao = z.infer<typeof propostaDaInstituicao>
 export type ComponenteDaPontuacao = z.infer<typeof componenteDaPontuacao>

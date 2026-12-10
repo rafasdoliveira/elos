@@ -275,6 +275,14 @@ enum SituacaoDaProposta {
   aceita
   recusada
   expirada
+  // Aceita que passou adiante sem chegar (SPEC-026)
+  devolvida
+}
+
+enum MotivoDaDevolucao {
+  prazo
+  validade
+  desistencia
 }
 
 // Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
@@ -330,6 +338,16 @@ model Proposta {
 
   mensagens          Mensagem[]
   situacoesDaEntrega SituacaoDaEntrega[]
+  valoresConfirmados ValorConfirmado[]
+
+  // Fim da entrega que falha (SPEC-026): a quantidade que o aceite somou à necessidade, para
+  // desfazê-la; a primeira falha e o prazo que conta dela; o e-mail do novo valor já enviado
+  quantidadeAceita  Int?
+  falhouEm          DateTime?
+  esperaAte         DateTime?
+  avisoDoValorEm    DateTime?
+  devolvidaEm       DateTime?
+  motivoDaDevolucao MotivoDaDevolucao?
 
   @@index([situacao, prazo])
   @@index([ofertaId])
@@ -347,6 +365,18 @@ model SituacaoDaEntrega {
   em         DateTime
 
   @@unique([referencia, situacao])
+  @@index([propostaId])
+}
+
+// Cada valor da entrega que a instituição confirmou, quem e quando (SPEC-026, ADR-027)
+model ValorConfirmado {
+  id              String   @id @default(uuid()) @db.Uuid
+  propostaId      String   @db.Uuid
+  proposta        Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  valorEmCentavos Int
+  contaId         String   @db.Uuid
+  confirmadoEm    DateTime
+
   @@index([propostaId])
 }
 

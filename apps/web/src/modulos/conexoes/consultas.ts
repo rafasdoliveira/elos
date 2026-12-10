@@ -5,6 +5,8 @@ import {
   buscarCotacao,
   buscarProposta,
   buscarPropostas,
+  confirmarValor,
+  desistirDaDoacao,
   escolherRetirada,
   pedirEntrega,
   recusarProposta,
@@ -36,7 +38,8 @@ export function usePropostas() {
 // Contador do item "Propostas" da barra lateral (ADR-026); mesma consulta da lista, sem chamada a mais
 export function usePropostasPendentes(): number {
   const propostas = usePropostas()
-  return propostas.data?.filter((p) => p.situacao === 'pendente').length ?? 0
+  // A entrega mais cara também espera uma resposta (SPEC-026, CA-7)
+  return propostas.data?.filter((p) => p.situacao === 'pendente' || p.aguardaValor).length ?? 0
 }
 
 export function useProposta(id: string) {
@@ -77,6 +80,18 @@ export function useEscolherRetirada() {
 export function useTrocarPorRetirada() {
   const invalidar = useInvalidarPropostas()
   return useMutation({ mutationFn: trocarPorRetirada, onSettled: invalidar })
+}
+
+export function useConfirmarValor() {
+  const invalidar = useInvalidarPropostas()
+  return useMutation({ mutationFn: confirmarValor, onSettled: invalidar })
+}
+
+export function useDesistirDaDoacao() {
+  const invalidar = useInvalidarPropostas()
+  // Sem esperar a busca: com a proposta já devolvida, a tela desmontaria o botão antes de o
+  // onSuccess dele levar à lista
+  return useMutation({ mutationFn: desistirDaDoacao, onSettled: () => void invalidar() })
 }
 
 export function useRecusarProposta() {
