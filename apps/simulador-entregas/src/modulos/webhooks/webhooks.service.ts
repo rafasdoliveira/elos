@@ -77,8 +77,9 @@ export class WebhooksService {
 
   private async enviar(evento: Evento, agora: Date, assinadoEm: Date): Promise<void> {
     const dados = { pedidoId: evento.pedidoId, situacao: evento.situacao }
-    const primeira = evento.tentativas[0]
-    if (primeira && agora.getTime() - primeira.em.getTime() >= DESISTE_DEPOIS_DE) {
+    // O reenvio pelo painel recomeça a contagem das 24 horas (SPEC-024)
+    const desde = evento.tentativasDesde ?? evento.tentativas[0]?.em
+    if (desde && agora.getTime() - desde.getTime() >= DESISTE_DEPOIS_DE) {
       await this.prisma.eventoDoWebhook.update({
         where: { id: evento.id },
         data: { envio: 'esgotado', proximaEm: null },

@@ -45,6 +45,7 @@ export async function subir(): Promise<Ambiente> {
 
 // Cada teste começa sem pedidos e com a configuração da spec, sem falhas sorteadas
 export async function limparBanco(prisma: PrismaService): Promise<void> {
+  await prisma.sessaoDoOperador.deleteMany()
   await prisma.mudancaDeSituacao.deleteMany()
   await prisma.pedido.deleteMany()
   await prisma.cotacao.deleteMany()
@@ -86,4 +87,22 @@ export async function cotar(app: INestApplication<App>): Promise<string> {
 export async function pedir(app: INestApplication<App>): Promise<RespostaDoPedidoDeEntrega> {
   const resposta = await chamar(app).post('/pedidos', corpoDoPedido(await cotar(app)))
   return resposta.body as RespostaDoPedidoDeEntrega
+}
+
+export const SENHA_DO_OPERADOR = 'senha-so-dos-testes-e2e'
+
+// O cookie da sessão do operador, pelo login de verdade (SPEC-024)
+export async function entrar(app: INestApplication<App>): Promise<string> {
+  const resposta = await request(app.getHttpServer())
+    .post('/operador/sessao')
+    .send({ usuario: 'operador', senha: SENHA_DO_OPERADOR })
+  const cookies = resposta.get('Set-Cookie') ?? []
+  return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
+}
+
+export function comoOperador(app: INestApplication<App>, cookie: string) {
+  return {
+    get: (caminho: string) => request(app.getHttpServer()).get(caminho).set('Cookie', cookie),
+    post: (caminho: string) => request(app.getHttpServer()).post(caminho).set('Cookie', cookie),
+  }
 }

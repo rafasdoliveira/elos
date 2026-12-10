@@ -12,5 +12,6 @@ import { Sorteio } from './sorteio.js'
   imports: [ConfiguracaoModule],
   controllers: [PedidosController],
   providers: [PedidosService, AvancoService, LimpezaService, Sorteio, Rodadas],
+  exports: [PedidosService],
 })
 export class PedidosModule {}

@@ -181,6 +181,7 @@ export class PedidosService {
         ...corpo.itens,
         situacao: 'recebido',
         situacaoDesde: agora,
+        recebidoEm: agora,
         historico: { create: { situacao: 'recebido', em: agora } },
       },
       include: COM_DETALHES,

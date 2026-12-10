@@ -130,6 +130,9 @@ services:
       # Avisos assinados ao serviço de entregas (SPEC-023)
       ENTREGAS_URL: http://entregas:3001
       SIMULADOR_SEGREDO_DO_WEBHOOK: ${SIMULADOR_SEGREDO_DO_WEBHOOK:-segredo-do-webhook-so-do-compose-local}
+      # Só local: entra no painel em http://localhost:8081 com operador e operador-local
+      SIMULADOR_OPERADOR_USUARIO: ${SIMULADOR_OPERADOR_USUARIO:-operador}
+      SIMULADOR_OPERADOR_SENHA_HASH: ${SIMULADOR_OPERADOR_SENHA_HASH:-$$argon2id$$v=19$$m=65536,t=3,p=4$$OPjirxBKtUvnQ31l/kXY6Q$$IPZU9vLKM2cKNNDKTdyIHgkE0+ZyUVF29l2TLEhNzUk}
       AMBIENTE: local
     depends_on:
       banco:
