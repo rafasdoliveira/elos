@@ -26,6 +26,7 @@ import { FORMATO_DE_UUID } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import { travar, type Transacao } from '../../compartilhado/prisma/travas.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import { hashDoToken, novoToken } from '../../compartilhado/sessao/tokens.js'
 import { TERMOS_DO_ADMIN } from '../../compartilhado/termos.js'
@@ -36,15 +37,8 @@ const VALIDADE_DO_CONVITE_MS = 72 * 60 * 60 * 1000
 // Outro aceite com o mesmo link passou na frente entre a leitura e a gravação
 class Corrida extends Error {}
 
-type Transacao = Parameters<Parameters<PrismaService['$transaction']>[0]>[0]
-
 // Uma desativação por vez: dois admins que se desativam ao mesmo tempo não deixam o Elos sem admin
 const TRAVA_DAS_DESATIVACOES = 'admins:desativacao'
-
-// Trava da transação no PostgreSQL, solta no commit ou no rollback
-async function travar(tx: Transacao, chave: string): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`
-}
 
 // O acesso já emitido vale até 15 minutos depois da desativação (SPEC-002); quem foi desativado
 // não convida nem desativa nesse intervalo

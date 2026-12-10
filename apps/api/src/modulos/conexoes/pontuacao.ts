@@ -1,21 +1,23 @@
 import {
+  VALORES_INICIAIS_DA_PONTUACAO,
   categoriaAceitaPelaFrente,
   type CategoriaDaNecessidade,
   type FrenteDeAtuacao,
+  type PesosDaPontuacao,
+  type ValoresDaPontuacao,
 } from '@elos/contratos'
 
 // Regras da pontuação da conexão (SPEC-010, ADR-019). Funções puras: o service busca os dados no
 // banco e grava a decisão
 
-export const PESOS = { prioridade: 30, urgencia: 25, proximidade: 20, equidade: 25 } as const
+// Os valores iniciais da SPEC-010; os que valem são os da configuração do admin (SPEC-021)
+export const PESOS = VALORES_INICIAIS_DA_PONTUACAO.pesos
 
-const UM_DIA = 24 * 60 * 60 * 1000
-const DUAS_HORAS = 2 * 60 * 60 * 1000
+const UMA_HORA = 60 * 60 * 1000
+const UM_DIA = 24 * UMA_HORA
 const NOTA_DA_PRIORIDADE = { alta: 100, media: 60, baixa: 20 } as const
 // Índice: quantos dos 5 primeiros dígitos do CEP são iguais
 const NOTA_DA_PROXIMIDADE = [0, 0, 25, 50, 75, 100] as const
-// Menos que isso, a necessidade fica fora: faz o papel da distância máxima de entrega (ADR-019)
-const DIGITOS_MINIMOS_DO_CEP = 2
 
 export type Prioridade = keyof typeof NOTA_DA_PRIORIDADE
 
@@ -102,32 +104,35 @@ export function componentesDa(
 }
 
 // Sobre os componentes já arredondados, que são os gravados e mostrados (CA-4)
-export function pontuacao(c: Componentes): number {
+export function pontuacao(c: Componentes, pesos: PesosDaPontuacao = PESOS): number {
   return Math.round(
-    (PESOS.prioridade * c.prioridade +
-      PESOS.urgencia * c.urgencia +
-      PESOS.proximidade * c.proximidade +
-      PESOS.equidade * c.equidade) /
+    (pesos.prioridade * c.prioridade +
+      pesos.urgencia * c.urgencia +
+      pesos.proximidade * c.proximidade +
+      pesos.equidade * c.equidade) /
       100,
   )
 }
 
-function concorre(oferta: OfertaParaConectar, candidata: Candidata): boolean {
+// Menos dígitos iguais que os da configuração, a necessidade fica fora: faz o papel da distância
+// máxima de entrega (ADR-019, SPEC-021)
+function concorre(oferta: OfertaParaConectar, candidata: Candidata, digitosDoCep: number): boolean {
   if (!categoriaAceitaPelaFrente(oferta.categoria, candidata.frente)) return false
   const iguais = digitosIguais(oferta.cep, candidata.cep)
-  return iguais === null || iguais >= DIGITOS_MINIMOS_DO_CEP
+  return iguais === null || iguais >= digitosDoCep
 }
 
 export function escolher<C extends Candidata>(
   oferta: OfertaParaConectar,
   candidatas: readonly C[],
   hoje: string,
+  valores: ValoresDaPontuacao = VALORES_INICIAIS_DA_PONTUACAO,
 ): Escolha<C> | null {
   let melhor: Escolha<C> | null = null
   for (const candidata of candidatas) {
-    if (!concorre(oferta, candidata)) continue
+    if (!concorre(oferta, candidata, valores.digitosDoCep)) continue
     const componentes = componentesDa(oferta, candidata, hoje)
-    const escolha = { candidata, componentes, pontuacao: pontuacao(componentes) }
+    const escolha = { candidata, componentes, pontuacao: pontuacao(componentes, valores.pesos) }
     // Empate: a necessidade registrada primeiro (ADR-019)
     if (
       !melhor ||
@@ -140,7 +145,14 @@ export function escolher<C extends Candidata>(
   return melhor
 }
 
-// Perecível: a validade vence em até 3 dias, contando hoje (ADR-026: 2 horas; as demais, 24)
-export function prazoParaResponder(validade: string, hoje: string): number {
-  return diasAte(hoje, validade) <= 2 ? DUAS_HORAS : UM_DIA
+// Perecível: a validade vence em até 3 dias, contando hoje. Os prazos são os da configuração, que
+// não aceita menos que os mínimos do ADR-026 (2 horas; as demais, 24)
+export function prazoParaResponder(
+  validade: string,
+  hoje: string,
+  valores: ValoresDaPontuacao = VALORES_INICIAIS_DA_PONTUACAO,
+): number {
+  const horas =
+    diasAte(hoje, validade) <= 2 ? valores.prazoPereciveisHoras : valores.prazoDemaisHoras
+  return horas * UMA_HORA
 }

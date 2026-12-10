@@ -511,10 +511,11 @@ describe('Erros e permissões (e2e)', () => {
   })
 })
 
-// SPEC-012: retirada pelo código, depois do aceite
+// SPEC-012: retirada pelo código, depois do aceite e da escolha da retirada (SPEC-019, CA-9)
 async function aceita(): Promise<Cenario & { cookieDoDoador: string; codigo: string }> {
   const c = await proposta()
   await aceitar(c, 60)
+  await servidor().post(`/propostas/${c.propostaId}/retirada/escolha`).set('Cookie', c.cookie)
   const oferta = await prisma.oferta.findUnique({
     where: { id: c.ofertaId },
     select: { doador: { select: { conta: { select: { email: true } } } } },
@@ -758,7 +759,7 @@ describe('Mensagens: conversa (e2e, SPEC-013)', () => {
     ])
   })
 
-  it('CA-6 · cada mensagem traz só o id, o autor, o texto e a data, as mais antigas primeiro', async () => {
+  it('CA-6 · cada mensagem traz só o id, o autor, o texto, a data e as marcas da denúncia, as mais antigas primeiro', async () => {
     // Arrange
     const c = await aceita()
     await daInstituicao(c).enviar('Posso amanhã às 14h30?')
@@ -773,7 +774,14 @@ describe('Mensagens: conversa (e2e, SPEC-013)', () => {
       'doador',
     ])
     for (const mensagem of resposta.body as object[]) {
-      expect(Object.keys(mensagem).sort()).toEqual(['autor', 'enviadaEm', 'id', 'texto'])
+      expect(Object.keys(mensagem).sort()).toEqual([
+        'autor',
+        'denunciada',
+        'enviadaEm',
+        'id',
+        'removida',
+        'texto',
+      ])
     }
   })
 })
@@ -1136,4 +1144,33 @@ describe('O que a instituição recebeu (e2e, SPEC-016)', () => {
     // Assert
     expect(resposta.status).toBe(status)
   })
+})
+
+describe('Minhas ofertas sem a instituição (e2e, SPEC-020)', () => {
+  const CAMPOS_DA_SPEC_008 = ['categoria', 'id', 'itens', 'modo', 'produto', 'situacao', 'validade']
+
+  it.each([
+    ['conectada', aceita],
+    ['concluida', concluida],
+  ] as const)(
+    'CA-4 · a oferta %s traz só os campos da SPEC-008, sem nada da instituição',
+    async (situacao, cenario) => {
+      // Arrange
+      const c = await cenario()
+
+      // Act
+      const resposta = await servidor().get('/ofertas').set('Cookie', c.cookieDoDoador)
+
+      // Assert
+      expect(resposta.status).toBe(200)
+      expect(resposta.body).toHaveLength(1)
+      const [oferta] = resposta.body as Record<string, unknown>[]
+      expect(oferta).toMatchObject({ id: c.ofertaId, situacao })
+      expect(Object.keys(oferta as object).sort()).toEqual(CAMPOS_DA_SPEC_008)
+      const texto = JSON.stringify(resposta.body)
+      expect(texto).not.toContain(c.necessidadeId)
+      expect(texto).not.toContain(c.propostaId)
+      expect(texto).not.toMatch(/instituicao|cnpj|endereco|frente/i)
+    },
+  )
 })

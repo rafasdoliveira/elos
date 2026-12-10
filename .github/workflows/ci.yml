@@ -100,6 +100,51 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Os relatórios de cobertura dos testes e dos e2e do simulador, para o job de qualidade
+      - name: Guardar a cobertura
+        uses: actions/upload-artifact@v7
+        with:
+          name: cobertura
+          path: |
+            apps/*/coverage/lcov.info
+            apps/simulador-entregas/painel/coverage/lcov.info
+            packages/*/coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+
+  qualidade:
+    name: Qualidade (SonarQube Cloud)
+    # ADR-016: o quality gate reprovado falha o PR. Sem o secret SONAR_TOKEN, o job avisa e passa,
+    # até o dono ligar o projeto no SonarQube Cloud (#17)
+    needs: projeto
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Sem o SONAR_TOKEN
+        if: env.SONAR_TOKEN == ''
+        run: echo "::warning::Secret SONAR_TOKEN ausente; a análise do SonarQube Cloud não rodou."
+
+      - name: Checkout do código
+        if: env.SONAR_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          # O histórico inteiro, para o Sonar saber o que é código novo
+          fetch-depth: 0
+
+      - name: Baixar a cobertura
+        if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v7
+        with:
+          name: cobertura
+
+      - name: Análise e quality gate
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: -Dsonar.qualitygate.wait=true
+
   trivy:
     name: Trivy
     # Dependências e segredos (trivy fs) e configuração dos Dockerfiles e do Terraform (trivy

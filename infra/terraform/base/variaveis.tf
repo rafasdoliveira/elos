@@ -11,14 +11,15 @@ variable "cloudflare_tunnel_token" {
 }
 
 variable "ambientes" {
-  description = "Ambientes atrás do nginx de borda e o domínio de cada um (ADR-034)"
+  description = "Ambientes atrás do nginx de borda, o domínio de cada um e o do painel do simulador (ADR-034, SPEC-024)"
   type = list(object({
-    nome    = string
-    dominio = string
+    nome                 = string
+    dominio              = string
+    dominio_do_simulador = string
   }))
   default = [
-    { nome = "producao", dominio = "elos.amorlin.dev" },
-    { nome = "homologacao", dominio = "elos-homolog.amorlin.dev" },
+    { nome = "producao", dominio = "elos.amorlin.dev", dominio_do_simulador = "elos-simulador.amorlin.dev" },
+    { nome = "homologacao", dominio = "elos-homolog.amorlin.dev", dominio_do_simulador = "elos-simulador-homolog.amorlin.dev" },
   ]
 }
 

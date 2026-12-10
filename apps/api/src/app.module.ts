@@ -18,7 +18,9 @@ import { InstituicoesModule } from './modulos/instituicoes/instituicoes.module.j
 import { MensagensModule } from './modulos/mensagens/mensagens.module.js'
 import { NecessidadesModule } from './modulos/necessidades/necessidades.module.js'
 import { OfertasModule } from './modulos/ofertas/ofertas.module.js'
+import { DenunciasModule } from './modulos/denuncias/denuncias.module.js'
 import { DoadoresModule } from './modulos/doadores/doadores.module.js'
+import { PontuacaoModule } from './modulos/pontuacao/pontuacao.module.js'
 import { SaudeModule } from './modulos/saude/saude.module.js'
 
 @Module({
@@ -36,6 +38,7 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     SaudeModule,
     AuthModule,
     AdminsModule,
+    DenunciasModule,
     DoadoresModule,
     CadastrosModule,
     InstituicoesModule,
@@ -43,6 +46,7 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     OfertasModule,
     MensagensModule,
     ImpactoModule,
+    PontuacaoModule,
     ConexoesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

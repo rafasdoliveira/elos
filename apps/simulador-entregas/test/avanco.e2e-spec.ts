@@ -157,6 +157,64 @@ describe('avanço e limpeza dos pedidos (e2e)', () => {
     expect(gravado.enderecoDeColeta).toBe('Rua Exemplo das Flores, 120')
   })
 
+  describe('previsão da coleta (SPEC-028)', () => {
+    async function consultar(): Promise<RespostaDoPedidoDeEntrega> {
+      const resposta = await chamar(ambiente.app).get(`/pedidos/${pedido.id}`)
+      return resposta.body as RespostaDoPedidoDeEntrega
+    }
+
+    it('CA-1 · em entregador-designado, o GET traz a previsão: a designação mais o tempo até a coleta', async () => {
+      // Act
+      await rodada(2)
+
+      // Assert
+      expect((await consultar()).coletaPrevistaEm).toBe(depoisDe(12).toISOString())
+    })
+
+    it('CA-1 · o evento da designação leva a mesma previsão', async () => {
+      // Act
+      await rodada(2)
+
+      // Assert
+      const evento = await ambiente.prisma.eventoDoWebhook.findFirstOrThrow({
+        where: { pedidoId: pedido.id, situacao: 'entregador-designado' },
+      })
+      expect(evento.coletaPrevistaEm?.toISOString()).toBe(depoisDe(12).toISOString())
+    })
+
+    it('CA-1 · usa o tempo até a coleta da configuração na hora da designação', async () => {
+      // Arrange
+      await configurar({ minutosAteColeta: 25 })
+
+      // Act
+      await rodada(2)
+
+      // Assert
+      expect((await consultar()).coletaPrevistaEm).toBe(depoisDe(27).toISOString())
+    })
+
+    it('CA-1 · em recebido, o GET não traz a previsão', async () => {
+      // Act
+      const corpo = await consultar()
+
+      // Assert
+      expect(corpo).not.toHaveProperty('coletaPrevistaEm')
+    })
+
+    it('CA-1 · em coletado e depois, o GET não traz a previsão', async () => {
+      // Arrange
+      await rodada(2)
+
+      // Act
+      await rodada(12)
+
+      // Assert
+      const corpo = await consultar()
+      expect(corpo.situacao).toBe('coletado')
+      expect(corpo).not.toHaveProperty('coletaPrevistaEm')
+    })
+  })
+
   it('CA-1 · começa com a configuração da spec', async () => {
     // Act
     const { minutosAteDesignar, minutosAteColeta, minutosAteEntrega } = await ambiente.app

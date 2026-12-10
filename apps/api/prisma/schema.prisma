@@ -34,27 +34,30 @@ enum SituacaoDaConsulta {
 
 model Conta {
   // Id opaco: é o que aparece em log e em URL (ADR-008, ADR-014)
-  id                  String               @id @default(uuid()) @db.Uuid
-  email               String               @unique
-  senhaHash           String
-  perfil              Perfil
-  situacao            SituacaoDaConta      @default(pendente)
-  motivoDaRecusa      String?
+  id                       String                    @id @default(uuid()) @db.Uuid
+  email                    String                    @unique
+  senhaHash                String
+  perfil                   Perfil
+  situacao                 SituacaoDaConta           @default(pendente)
+  motivoDaRecusa           String?
   // Decisão do admin sobre o cadastro (SPEC-003): o id opaco do admin, nunca o nome nem o e-mail
-  decididaPor         String?              @db.Uuid
-  decididaEm          DateTime?
+  decididaPor              String?                   @db.Uuid
+  decididaEm               DateTime?
   // Desativação do admin (SPEC-009): o id opaco de quem desativou, nunca o nome nem o e-mail
-  desativadaPor       String?              @db.Uuid
-  desativadaEm        DateTime?
-  emailConfirmadoEm   DateTime?
-  termosAceitosEm     DateTime
-  versaoDosTermos     String
-  criadaEm            DateTime             @default(now())
-  doador              Doador?
-  instituicao         Instituicao?
-  tokensDeConfirmacao TokenDeConfirmacao[]
-  tokensDeRenovacao   TokenDeRenovacao[]
-  tokensDeNovaSenha   TokenDeNovaSenha[]
+  desativadaPor            String?                   @db.Uuid
+  desativadaEm             DateTime?
+  emailConfirmadoEm        DateTime?
+  termosAceitosEm          DateTime
+  versaoDosTermos          String
+  criadaEm                 DateTime                  @default(now())
+  doador                   Doador?
+  instituicao              Instituicao?
+  tokensDeConfirmacao      TokenDeConfirmacao[]
+  tokensDeRenovacao        TokenDeRenovacao[]
+  tokensDeNovaSenha        TokenDeNovaSenha[]
+  // As versões da configuração da pontuação que este admin salvou (SPEC-021)
+  configuracoesDaPontuacao ConfiguracaoDaPontuacao[]
+  denunciasEncerradas      Denuncia[]
 }
 
 model Doador {
@@ -144,21 +147,23 @@ enum SituacaoDaOferta {
 
 // Oferta do doador (SPEC-007): o id é opaco, porque é o que a instituição verá na proposta (ADR-008)
 model Oferta {
-  id          String            @id @default(uuid()) @db.Uuid
-  doadorId    String            @db.Uuid
-  doador      Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
-  produto     String
-  categoria   CategoriaDaOferta
-  validade    DateTime          @db.Date
-  condicoes   String?
-  modo        ModoDaOferta
-  situacao    SituacaoDaOferta  @default(disponivel)
+  id                 String            @id @default(uuid()) @db.Uuid
+  doadorId           String            @db.Uuid
+  doador             Doador            @relation(fields: [doadorId], references: [id], onDelete: Cascade)
+  produto            String
+  categoria          CategoriaDaOferta
+  validade           DateTime          @db.Date
+  condicoes          String?
+  modo               ModoDaOferta
+  // Para o entregador ligar na coleta; só sai da api para o serviço de entregas (SPEC-019)
+  telefoneParaColeta String?
+  situacao           SituacaoDaOferta  @default(disponivel)
   // Quando saiu de disponível (SPEC-008)
-  canceladaEm DateTime?
-  expiradaEm  DateTime?
-  criadaEm    DateTime          @default(now())
-  itens       ItemDaOferta[]
-  propostas   Proposta[]
+  canceladaEm        DateTime?
+  expiradaEm         DateTime?
+  criadaEm           DateTime          @default(now())
+  itens              ItemDaOferta[]
+  propostas          Proposta[]
 
   @@index([doadorId])
   @@index([situacao, validade])
@@ -270,43 +275,111 @@ enum SituacaoDaProposta {
   aceita
   recusada
   expirada
+  // Aceita que passou adiante sem chegar (SPEC-026)
+  devolvida
+}
+
+enum MotivoDaDevolucao {
+  prazo
+  validade
+  desistencia
 }
 
 // Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
 // Guarda a pontuação, os componentes e os pesos da decisão, sem nenhum dado das partes
-model Proposta {
-  id                   String             @id @default(uuid()) @db.Uuid
-  ofertaId             String             @db.Uuid
-  oferta               Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
-  necessidadeId        String             @db.Uuid
-  necessidade          Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
-  situacao             SituacaoDaProposta @default(pendente)
-  pontuacao            Int
-  prioridade           Int
-  urgencia             Int
-  proximidade          Int
-  equidade             Int
-  // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
-  pesos                Json
-  // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
-  diasSemDoacao        Int?
-  aceitasEm30Dias      Int
-  prazo                DateTime
-  lembreteEnviadoEm    DateTime?
-  respondidaEm         DateTime?
-  // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
-  codigoDeRetirada     String?
-  retiradaEm           DateTime?
-  errosDeRetirada      Int                @default(0)
-  errosDeRetiradaDesde DateTime?
-  expiradaEm           DateTime?
-  criadaEm             DateTime           @default(now())
+enum FormaDeChegada {
+  entrega
+  retirada
+}
 
-  mensagens Mensagem[]
+model Proposta {
+  id                        String             @id @default(uuid()) @db.Uuid
+  ofertaId                  String             @db.Uuid
+  oferta                    Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId             String             @db.Uuid
+  necessidade               Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao                  SituacaoDaProposta @default(pendente)
+  pontuacao                 Int
+  prioridade                Int
+  urgencia                  Int
+  proximidade               Int
+  equidade                  Int
+  // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
+  pesos                     Json
+  // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
+  diasSemDoacao             Int?
+  aceitasEm30Dias           Int
+  prazo                     DateTime
+  lembreteEnviadoEm         DateTime?
+  respondidaEm              DateTime?
+  // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
+  codigoDeRetirada          String?
+  retiradaEm                DateTime?
+  // Como a doação chega (SPEC-019): escolhida depois do aceite, ou sozinha na oferta só de retirada
+  chegada                   FormaDeChegada?
+  // Entrega pelo serviço de entregas (ADR-018): o código do provedor, o valor (pagamento
+  // simulado), a última situação avisada e quando chegou
+  codigoDaEntrega           String?
+  valorDaEntregaEmCentavos  Int?
+  situacaoDaEntrega         String?
+  entregueEm                DateTime?
+  // A previsão da coleta do pedido atual, no aviso de entregador designado (SPEC-028)
+  coletaPrevistaEm          DateTime?
+  // Novas tentativas (SPEC-025): a referência do pedido atual no serviço de entregas, a do que está
+  // em envio, o teto confirmado pela instituição (ADR-027) e o telefone, apagado no fim da entrega
+  referenciaDaEntrega       String?            @db.Uuid
+  referenciaEmEnvio         String?            @db.Uuid
+  valorConfirmadoEmCentavos Int?
+  novaCotacaoEmCentavos     Int?
+  proximaTentativaEm        DateTime?
+  telefoneDaEntrega         String?
+  errosDeRetirada           Int                @default(0)
+  errosDeRetiradaDesde      DateTime?
+  expiradaEm                DateTime?
+  criadaEm                  DateTime           @default(now())
+
+  mensagens          Mensagem[]
+  situacoesDaEntrega SituacaoDaEntrega[]
+  valoresConfirmados ValorConfirmado[]
+
+  // Fim da entrega que falha (SPEC-026): a quantidade que o aceite somou à necessidade, para
+  // desfazê-la; a primeira falha e o prazo que conta dela; o e-mail do novo valor já enviado
+  quantidadeAceita  Int?
+  falhouEm          DateTime?
+  esperaAte         DateTime?
+  avisoDoValorEm    DateTime?
+  devolvidaEm       DateTime?
+  motivoDaDevolucao MotivoDaDevolucao?
 
   @@index([situacao, prazo])
   @@index([ofertaId])
   @@index([necessidadeId])
+}
+
+// O histórico da entrega, com a hora de cada situação (SPEC-025). A referência separa os pedidos da
+// mesma proposta, e o mesmo aviso de novo não entra duas vezes
+model SituacaoDaEntrega {
+  id         String   @id @default(uuid()) @db.Uuid
+  propostaId String   @db.Uuid
+  proposta   Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  referencia String   @db.Uuid
+  situacao   String
+  em         DateTime
+
+  @@unique([referencia, situacao])
+  @@index([propostaId])
+}
+
+// Cada valor da entrega que a instituição confirmou, quem e quando (SPEC-026, ADR-027)
+model ValorConfirmado {
+  id              String   @id @default(uuid()) @db.Uuid
+  propostaId      String   @db.Uuid
+  proposta        Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  valorEmCentavos Int
+  contaId         String   @db.Uuid
+  confirmadoEm    DateTime
+
+  @@index([propostaId])
 }
 
 // Convite para administrar o Elos (SPEC-009). Ainda sem conta: a conta nasce no aceite
@@ -340,6 +413,57 @@ model Mensagem {
   autor      AutorDaMensagem
   texto      String
   enviadaEm  DateTime        @default(now())
+  denuncia   Denuncia?
 
   @@index([propostaId, enviadaEm])
+}
+
+enum MotivoDaDenuncia {
+  identificacao
+  desrespeito
+  outro
+}
+
+enum ResultadoDaDenuncia {
+  procedente
+  improcedente
+}
+
+// Denúncia de uma mensagem pela outra parte (SPEC-022): uma por mensagem, porque só quem a recebeu
+// denuncia, e por isso quem denunciou não é guardado (ADR-008). A procedente oculta a mensagem para
+// os dois lados; o texto fica, para o admin
+model Denuncia {
+  id             String               @id @default(uuid()) @db.Uuid
+  mensagemId     String               @unique @db.Uuid
+  mensagem       Mensagem             @relation(fields: [mensagemId], references: [id], onDelete: Cascade)
+  motivo         MotivoDaDenuncia
+  comentario     String?
+  criadaEm       DateTime             @default(now())
+  resultado      ResultadoDaDenuncia?
+  observacao     String?
+  encerradaPorId String?              @db.Uuid
+  encerradaPor   Conta?               @relation(fields: [encerradaPorId], references: [id], onDelete: Restrict)
+  encerradaEm    DateTime?
+
+  @@index([resultado, criadaEm])
+}
+
+// Pesos, prazos e distância da conexão (SPEC-021). Cada salvamento é uma versão nova; a atual é a
+// mais recente, e sem nenhuma valem os valores iniciais da SPEC-010. Nunca muda nem é apagada: é o
+// histórico de quem mudou e quando (ADR-019)
+model ConfiguracaoDaPontuacao {
+  id                   String   @id @default(uuid()) @db.Uuid
+  pesoPrioridade       Int
+  pesoUrgencia         Int
+  pesoProximidade      Int
+  pesoEquidade         Int
+  prazoPereciveisHoras Int
+  prazoDemaisHoras     Int
+  digitosDoCep         Int
+  alteradaPorId        String   @db.Uuid
+  // Restrict: a conta do admin é desativada, nunca apagada (SPEC-009)
+  alteradaPor          Conta    @relation(fields: [alteradaPorId], references: [id], onDelete: Restrict)
+  criadaEm             DateTime @default(now())
+
+  @@index([criadaEm])
 }

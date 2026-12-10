@@ -1,11 +1,14 @@
 import type { Perfil } from '@elos/contratos'
 import {
+  Flag,
   House,
   Inbox,
   List,
   type LucideIcon,
   PackagePlus,
   ShieldCheck,
+  SlidersHorizontal,
+  Truck,
   UserCheck,
   Utensils,
 } from 'lucide-react'
@@ -30,8 +33,8 @@ type Item = {
   destino: string
   icone: LucideIcon
   exato?: boolean
-  // Outra rota em que o item também fica marcado
-  tambem?: string
+  // Outras rotas em que o item também fica marcado
+  tambem?: string | RegExp
 }
 
 const NOME_DO_PERFIL: Record<Perfil, string> = {
@@ -40,7 +43,7 @@ const NOME_DO_PERFIL: Record<Perfil, string> = {
   admin: 'Administração',
 }
 
-// Só as telas que já existem; entregas, mensagens, pesos e denúncias entram com as specs delas
+// Só as telas que já existem; mensagens entram com a spec delas
 const ITENS: Record<Perfil, Item[]> = {
   instituicao: [
     { rotulo: 'Painel', destino: '/instituicao', icone: House, exato: true },
@@ -50,6 +53,13 @@ const ITENS: Record<Perfil, Item[]> = {
   empresa: [
     { rotulo: 'Painel', destino: '/doador', icone: House, exato: true },
     { rotulo: 'Nova oferta', destino: '/doador/ofertas/nova', icone: PackagePlus },
+    {
+      rotulo: 'Entregas e retiradas',
+      destino: '/doador/entregas',
+      icone: Truck,
+      // Só a entrega e a retirada de uma oferta: "/doador/ofertas/nova" é do "Nova oferta"
+      tambem: /^\/doador\/ofertas\/[^/]+\/(entrega|retirada)$/,
+    },
   ],
   admin: [
     {
@@ -60,12 +70,17 @@ const ITENS: Record<Perfil, Item[]> = {
       tambem: '/admin/cadastros/',
     },
     { rotulo: 'Administradores', destino: '/admin/administradores', icone: ShieldCheck },
+    { rotulo: 'Pontuação', destino: '/admin/pontuacao', icone: SlidersHorizontal },
+    { rotulo: 'Denúncias', destino: '/admin/denuncias', icone: Flag },
   ],
 }
 
 // O painel só fica marcado na própria rota; os outros itens, também nas páginas abaixo deles
 function ativo(caminho: string, item: Item): boolean {
-  if (item.tambem && caminho.startsWith(item.tambem)) return true
+  const { tambem } = item
+  if (tambem instanceof RegExp ? tambem.test(caminho) : tambem && caminho.startsWith(tambem)) {
+    return true
+  }
   if (item.exato) return caminho === item.destino
   return caminho === item.destino || caminho.startsWith(`${item.destino}/`)
 }

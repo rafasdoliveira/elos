@@ -9,6 +9,7 @@ import {
   MENSAGEM_DE_PEDIDO_NAO_CANCELAVEL,
   MENSAGEM_DE_PEDIDO_NAO_ENCONTRADO,
   respostaDoPedidoDeEntrega,
+  SITUACOES_FINAIS_DO_PEDIDO,
   type MotivoDoCancelamentoDaEntrega,
   type NovoPedidoDeEntrega,
   type RespostaDoPedidoDeEntrega,
@@ -19,14 +20,15 @@ import { PinoLogger } from 'nestjs-pino'
 import { ErroDaApi } from '../../compartilhado/erros/erro-da-api.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import { Prisma } from '../../generated/prisma/client.js'
+import { ConfiguracaoService } from '../configuracao/configuracao.service.js'
 
 export interface Mudanca {
   situacao: SituacaoDoPedidoDeEntrega
   motivo?: MotivoDoCancelamentoDaEntrega
 }
 
-const FINAIS: readonly SituacaoDoPedidoDeEntrega[] = ['entregue', 'sem-entregador', 'cancelado']
 const CANCELAVEIS: SituacaoDoPedidoDeEntrega[] = ['recebido', 'entregador-designado']
+const MINUTO = 60 * 1000
 const TAMANHO_DO_CODIGO = 4
 const TENTATIVAS_DE_CODIGO = 5
 
@@ -58,6 +60,9 @@ function paraResposta(pedido: PedidoComDetalhes): RespostaDoPedidoDeEntrega {
     valorEmCentavos: pedido.cotacao.valorEmCentavos,
     situacao: pedido.situacao,
     ...(pedido.motivoDoCancelamento && { motivoDoCancelamento: pedido.motivoDoCancelamento }),
+    // Só enquanto o entregador está a caminho da coleta (SPEC-028, CA-1)
+    ...(pedido.situacao === 'entregador-designado' &&
+      pedido.coletaPrevistaEm && { coletaPrevistaEm: pedido.coletaPrevistaEm.toISOString() }),
     historico: pedido.historico.map(({ situacao, em }) => ({ situacao, em: em.toISOString() })),
   })
 }
@@ -66,6 +71,7 @@ function paraResposta(pedido: PedidoComDetalhes): RespostaDoPedidoDeEntrega {
 export class PedidosService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly configuracao: ConfiguracaoService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(PedidosService.name)
@@ -112,6 +118,7 @@ export class PedidosService {
   // avanço podem chegar juntos. Devolve se mudou
   async mudar(id: string, de: string[], mudanca: Mudanca, agora: Date): Promise<boolean> {
     const { situacao, motivo } = mudanca
+    const coletaPrevistaEm = await this.previsaoDaColeta(situacao, agora)
     const mudou = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.pedido.updateMany({
         where: { id, situacao: { in: de } },
@@ -119,12 +126,24 @@ export class PedidosService {
           situacao,
           situacaoDesde: agora,
           ...(situacao === 'coletado' && { coletadoEm: agora }),
-          ...(FINAIS.includes(situacao) && { finalizadoEm: agora }),
+          ...(SITUACOES_FINAIS_DO_PEDIDO.includes(situacao) && { finalizadoEm: agora }),
           ...(motivo && { motivoDoCancelamento: motivo }),
+          coletaPrevistaEm,
         },
       })
       if (count === 0) return false
       await tx.mudancaDeSituacao.create({ data: { pedidoId: id, situacao, em: agora } })
+      // Na mesma transação: a mudança gravada sempre tem o aviso ao serviço de entregas (SPEC-023)
+      await tx.eventoDoWebhook.create({
+        data: {
+          pedidoId: id,
+          situacao,
+          em: agora,
+          proximaEm: agora,
+          ...(motivo && { motivoDoCancelamento: motivo }),
+          coletaPrevistaEm,
+        },
+      })
       return true
     })
     if (mudou) {
@@ -134,6 +153,14 @@ export class PedidosService {
       )
     }
     return mudou
+  }
+
+  // Com o tempo até a coleta da configuração daquele momento, também no modo manual e no avanço pelo
+  // painel (SPEC-028, CA-1). Nas outras situações, a previsão deixa de valer
+  private async previsaoDaColeta(situacao: SituacaoDoPedidoDeEntrega, agora: Date) {
+    if (situacao !== 'entregador-designado') return null
+    const { minutosAteColeta } = await this.configuracao.ler()
+    return new Date(agora.getTime() + minutosAteColeta * MINUTO)
   }
 
   private async porReferencia(referencia: string): Promise<RespostaDoPedidoDeEntrega | null> {
@@ -171,6 +198,7 @@ export class PedidosService {
         ...corpo.itens,
         situacao: 'recebido',
         situacaoDesde: agora,
+        recebidoEm: agora,
         historico: { create: { situacao: 'recebido', em: agora } },
       },
       include: COM_DETALHES,

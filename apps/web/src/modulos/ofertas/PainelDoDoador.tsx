@@ -36,10 +36,12 @@ import { ImpactoDoElos, NossoImpacto } from '@/modulos/impacto'
 
 import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
 import {
+  DESTINO_ANONIMO,
   ROTULOS_DAS_SITUACOES,
   ROTULOS_DOS_MODOS,
   dataDaValidade,
   itensPorExtenso,
+  temDestino,
 } from './formato'
 
 // O aviso da oferta publicada chega no state da navegação
@@ -269,6 +271,9 @@ function LinhaDaOferta({
         <span>{itensPorExtenso(oferta.itens)}</span>
         <span>{ROTULOS_DOS_MODOS[oferta.modo]}</span>
       </div>
+      {temDestino(oferta.situacao) && (
+        <p className="text-muted-foreground text-sm break-words">{DESTINO_ANONIMO}</p>
+      )}
       {oferta.situacao === 'disponivel' && (
         <div>
           <Button variant="outline" size="sm" onClick={() => aoCancelar(oferta)}>
@@ -276,7 +281,13 @@ function LinhaDaOferta({
           </Button>
         </div>
       )}
-      {oferta.situacao === 'conectada' && (
+      {oferta.situacao === 'conectada' && oferta.codigoDaEntrega && (
+        // Na entrega não há código de retirada nem conversa: o doador entrega ao entregador (SPEC-019)
+        <p className="text-sm">
+          Entrega {oferta.codigoDaEntrega}: entregue ao entregador com este código.
+        </p>
+      )}
+      {oferta.situacao === 'conectada' && !oferta.codigoDaEntrega && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => aoRetirar(oferta)}>
             Confirmar retirada

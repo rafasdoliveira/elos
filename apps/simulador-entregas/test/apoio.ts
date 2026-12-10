@@ -1,8 +1,10 @@
+import { getStorageToken, type ThrottlerStorageService } from '@nestjs/throttler'
 import { randomUUID } from 'node:crypto'
 
 import type { INestApplication } from '@nestjs/common'
 import type { ConfigService } from '@nestjs/config'
-import { Test } from '@nestjs/testing'
+import { SchedulerRegistry } from '@nestjs/schedule'
+import { Test, type TestingModuleBuilder } from '@nestjs/testing'
 import type { NovoPedidoDeEntrega, RespostaDoPedidoDeEntrega } from '@elos/contratos'
 import { PARAMS_PROVIDER_TOKEN } from 'nestjs-pino'
 import request from 'supertest'
@@ -22,30 +24,44 @@ export interface Ambiente {
   logs: string[]
 }
 
-export async function subir(): Promise<Ambiente> {
+export async function subir(
+  ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder = (modulo) => modulo,
+): Promise<Ambiente> {
   const logs: string[] = []
   const config = { get: (chave: string) => (chave === 'NODE_ENV' ? 'test' : undefined) }
   const { pinoHttp } = opcoesDoLogger(config as unknown as ConfigService)
-  const modulo = await Test.createTestingModule({ imports: [AppModule] })
+  const construtor = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PARAMS_PROVIDER_TOKEN)
     .useValue({
       pinoHttp: [{ ...pinoHttp, level: 'info' }, { write: (linha: string) => logs.push(linha) }],
     })
-    .compile()
+  const modulo = await ajustar(construtor).compile()
   const app = modulo.createNestApplication<INestApplication<App>>()
   await app.init()
+  // Os testes chamam as rodadas com o relógio que querem; a do relógio de verdade mandaria um
+  // webhook no meio de um teste
+  const agenda = app.get(SchedulerRegistry)
+  for (const nome of agenda.getIntervals()) agenda.deleteInterval(nome)
   const prisma = app.get(PrismaService)
   return { app, prisma, logs }
 }
 
 // Cada teste começa sem pedidos e com a configuração da spec, sem falhas sorteadas
 export async function limparBanco(prisma: PrismaService): Promise<void> {
+  await prisma.sessaoDoOperador.deleteMany()
   await prisma.mudancaDeSituacao.deleteMany()
   await prisma.pedido.deleteMany()
   await prisma.cotacao.deleteMany()
   await prisma.configuracao.update({
     where: { id: 1 },
-    data: { modoManual: false, falhaSemEntregador: 0, falhaCancelamento: 0 },
+    data: {
+      modoManual: false,
+      minutosAteDesignar: 2,
+      minutosAteColeta: 10,
+      minutosAteEntrega: 30,
+      falhaSemEntregador: 0,
+      falhaCancelamento: 0,
+    },
   })
 }
 
@@ -81,4 +97,29 @@ export async function cotar(app: INestApplication<App>): Promise<string> {
 export async function pedir(app: INestApplication<App>): Promise<RespostaDoPedidoDeEntrega> {
   const resposta = await chamar(app).post('/pedidos', corpoDoPedido(await cotar(app)))
   return resposta.body as RespostaDoPedidoDeEntrega
+}
+
+export const SENHA_DO_OPERADOR = 'senha-so-dos-testes-e2e'
+
+// O cookie da sessão do operador, pelo login de verdade (SPEC-024)
+export async function entrar(app: INestApplication<App>): Promise<string> {
+  const resposta = await request(app.getHttpServer())
+    .post('/operador/sessao')
+    .send({ usuario: 'operador', senha: SENHA_DO_OPERADOR })
+  const cookies = resposta.get('Set-Cookie') ?? []
+  return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
+}
+
+// O throttler guarda as contagens em dois mapas; o fechamento zera os dois e a próxima contagem
+// recomeça a varredura. Sem isso, os logins de todos os testes somam no limite do login (CA-3)
+export function zerarLimiteDeEntrada(app: INestApplication<App>): void {
+  app.get<ThrottlerStorageService>(getStorageToken()).onApplicationShutdown()
+}
+
+export function comoOperador(app: INestApplication<App>, cookie: string) {
+  return {
+    get: (caminho: string) => request(app.getHttpServer()).get(caminho).set('Cookie', cookie),
+    post: (caminho: string) => request(app.getHttpServer()).post(caminho).set('Cookie', cookie),
+    put: (caminho: string) => request(app.getHttpServer()).put(caminho).set('Cookie', cookie),
+  }
 }

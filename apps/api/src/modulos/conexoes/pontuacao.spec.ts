@@ -212,3 +212,61 @@ describe('Prazo para responder', () => {
     expect(prazo).toBe(UM_DIA)
   })
 })
+
+describe('Configuração do admin (SPEC-021)', () => {
+  const AJUSTADA = {
+    pesos: { prioridade: 40, urgencia: 20, proximidade: 20, equidade: 20 },
+    prazoPereciveisHoras: 6,
+    prazoDemaisHoras: 48,
+    digitosDoCep: 3,
+  }
+
+  it('CA-8 · a pontuação usa os pesos salvos', () => {
+    // Act
+    const total = pontuacao(
+      { prioridade: 100, urgencia: 50, proximidade: 0, equidade: 100 },
+      AJUSTADA.pesos,
+    )
+
+    // Assert
+    expect(total).toBe(70)
+  })
+
+  it('CA-9 · a oferta perecível recebe o prazo salvo para perecíveis', () => {
+    // Act
+    const prazo = prazoParaResponder('2026-12-11', HOJE, AJUSTADA)
+
+    // Assert
+    expect(prazo).toBe(6 * 60 * 60 * 1000)
+  })
+
+  it('CA-9 · a oferta não perecível recebe o prazo salvo para as demais', () => {
+    // Act
+    const prazo = prazoParaResponder('2026-12-20', HOJE, AJUSTADA)
+
+    // Assert
+    expect(prazo).toBe(48 * 60 * 60 * 1000)
+  })
+
+  it('CA-10 · com 3 dígitos do CEP, fica de fora o CEP com só os 2 primeiros iguais', () => {
+    // Arrange
+    const doisDigitos = candidata({ cep: '60990-000' })
+
+    // Act
+    const escolha = escolher(OFERTA, [doisDigitos], HOJE, AJUSTADA)
+
+    // Assert
+    expect(escolha).toBeNull()
+  })
+
+  it('CA-10 · com 3 dígitos do CEP, concorre o CEP com os 3 primeiros iguais', () => {
+    // Arrange
+    const tresDigitos = candidata({ cep: '60199-000' })
+
+    // Act
+    const escolha = escolher(OFERTA, [tresDigitos], HOJE, AJUSTADA)
+
+    // Assert
+    expect(escolha).not.toBeNull()
+  })
+})

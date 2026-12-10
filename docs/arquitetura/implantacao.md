@@ -14,7 +14,7 @@ Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mu
 | Comando                                     | O que sobe                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
 | `pnpm banco`                                | Só o PostgreSQL, para o `pnpm dev` e os testes e2e                             |
-| `pnpm completo` (perfil `completo`)         | Web, api e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor; entregas, simulador e os outros dois databases entram com os seus apps |
+| `pnpm completo` (perfil `completo`)         | Web, api, entregas, simulador e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` (e o painel do simulador em `http://localhost:8081`) no papel do nginx do servidor |
 | `pnpm observabilidade` (perfil `observabilidade`) | Alloy, Loki, Prometheus e Grafana (em `http://localhost:3001`), com a configuração do servidor |
 
 As imagens são as mesmas do servidor, construídas na máquina ou baixadas do GHCR.
@@ -77,15 +77,18 @@ C4Deployment
   Rel(cloudflared, nginx, "Encaminha", "HTTP")
   Rel(nginx, webP, "Encaminha", "HTTP")
   Rel(nginx, apiP, "Encaminha /api", "HTTP")
-  Rel(nginx, simuladorP, "Encaminha o painel", "HTTP")
+  Rel(nginx, simuladorP, "Encaminha o painel (planejado)", "HTTP")
   Rel(nginx, grafana, "Encaminha", "HTTP")
   Rel(apiP, bancoP, "Lê e grava", "SQL")
   Rel(apiP, entregasP, "Pede entregas", "HTTP interno")
   Rel(entregasP, simuladorP, "Cota e pede", "HTTP interno")
-  Rel(simuladorP, entregasP, "Webhook assinado", "HTTP interno")
+  Rel(entregasP, simuladorP, "Sem evento há 5 min, consulta a situação", "HTTP interno")
+  Rel(simuladorP, entregasP, "Avisa a mudança de situação", "webhook HMAC, HTTP interno")
   Rel(apiP, alloy, "Envia métricas", "OTLP/HTTP")
   Rel(alloy, loki, "Envia logs", "HTTP")
   Rel(alloy, prometheus, "Envia métricas", "remote write")
+  Rel(alloy, bancoH, "Coleta estatísticas", "SQL, usuário monitoracao")
+  Rel(alloy, bancoP, "Coleta estatísticas", "SQL, usuário monitoracao")
   Rel(grafana, prometheus, "Consulta", "PromQL")
   Rel(grafana, loki, "Consulta", "LogQL")
   Rel(backup, objetos, "Envia cópia cifrada", "HTTPS")
@@ -134,7 +137,7 @@ flowchart LR
 | Terraform                 | Infraestrutura como código | provider Docker         | Containers, redes e volumes de cada ambiente e da observabilidade      | `infra/terraform/`              |
 | Cloudflare Tunnel         | Borda           | Cloudflare, `cloudflared`          | DNS, HTTPS e entrada sem porta aberta (ADR-034)                        | `infra/terraform/`              |
 | nginx de borda            | Borda           | nginx                              | Rotas por domínio e caminho, trace id e IP real pelo `CF-Connecting-IP` | `infra/terraform/`             |
-| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/` (web e api; entregas e simulador planejados)              |
+| Web, API, entregas, simulador | Containers  | ver [C2](c2-containers.md)         | Um conjunto por ambiente                                               | `infra/terraform/`              |
 | PostgreSQL                | Container       | PostgreSQL 17                      | Um por ambiente, com um database e um usuário por serviço              | `infra/terraform/`              |
 | Alloy, Loki, Grafana      | Observabilidade | Grafana Alloy, Loki, Grafana       | Logs com trace id, painéis e alertas (ADR-014)                         | `infra/observabilidade/`, `infra/terraform/observabilidade/` |
 | Prometheus                | Observabilidade | Prometheus                         | Métricas dos serviços, do servidor, dos containers e do PostgreSQL (ADR-024) | `infra/terraform/observabilidade/`   |
@@ -145,7 +148,7 @@ flowchart LR
 ## Relações que merecem nota
 
 - Nenhuma porta fica aberta para a internet: o `cloudflared` abre a conexão de saída com a Cloudflare (ADR-034); o SSH aceita só chave, para quem administra o servidor, e só pela rede interna da nuvem privada. O GitHub não acessa o servidor: o runner self-hosted é quem busca os jobs (ADR-010).
-- Cada ambiente tem a sua rede Docker; o banco não é exposto fora dela, e cada serviço só tem usuário no seu database.
+- Cada ambiente tem a sua rede Docker; o banco não é exposto fora dela, e cada serviço só tem usuário no seu database. O Alloy alcança o banco de cada ambiente por uma rede só dos dois (`elos-monitoracao-<ambiente>`), com o usuário `monitoracao` (papel `pg_monitor`), que lê estatísticas e não entra nos databases dos serviços (ADR-024).
 - O serviço de entregas não passa pelo nginx: só a api o chama. Ele fala com o simulador pela rede do ambiente, nas duas direções; do simulador, só o painel passa pelo nginx, com login (ADR-022).
 - Imagem reprovada pelo Trivy (CRITICAL ou HIGH com correção) não é publicada, então não há o que implantar (ADR-023).
 - O nginx gera o trace id e o envia à api no `X-Trace-Id`; os logs saem em JSON e o Alloy os lê pelo socket do Docker (ADR-014).

@@ -8,8 +8,13 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common'
 import {
+  confirmacaoDoValor,
   corpoDoAceite,
+  pedidoDeEntregaDaProposta,
+  type ConfirmacaoDoValor,
   type CorpoDoAceite,
+  type CotacaoDaProposta,
+  type PedidoDeEntregaDaProposta,
   type PropostaDaInstituicao,
   type PropostaNaLista,
 } from '@elos/contratos'
@@ -44,6 +49,49 @@ export class PropostasController {
     @SessaoAtual() sessao: Sessao,
   ): Promise<void> {
     return this.propostas.aceitar(id, corpo.atendido, sessao)
+  }
+
+  @Get(':id/cotacao')
+  cotacao(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<CotacaoDaProposta> {
+    return this.propostas.cotacao(id, sessao)
+  }
+
+  @Post(':id/entrega')
+  @HttpCode(204)
+  pedirEntrega(
+    @Param('id') id: string,
+    @Body({ schema: pedidoDeEntregaDaProposta, pipes: [validar] }) corpo: PedidoDeEntregaDaProposta,
+    @SessaoAtual() sessao: Sessao,
+  ): Promise<void> {
+    return this.propostas.pedirEntrega(id, corpo, sessao)
+  }
+
+  @Post(':id/retirada/escolha')
+  @HttpCode(204)
+  escolherRetirada(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.escolherRetirada(id, sessao)
+  }
+
+  @Post(':id/entrega/retirada')
+  @HttpCode(204)
+  trocarPorRetirada(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.trocarPorRetirada(id, sessao)
+  }
+
+  @Post(':id/entrega/valor')
+  @HttpCode(204)
+  confirmarValor(
+    @Param('id') id: string,
+    @Body({ schema: confirmacaoDoValor, pipes: [validar] }) corpo: ConfirmacaoDoValor,
+    @SessaoAtual() sessao: Sessao,
+  ): Promise<void> {
+    return this.propostas.confirmarValor(id, corpo.valorEmCentavos, sessao)
+  }
+
+  @Post(':id/desistencia')
+  @HttpCode(204)
+  desistir(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.desistir(id, sessao)
   }
 
   @Post(':id/recusa')

@@ -344,6 +344,29 @@ describe('Propor (e2e)', () => {
         'errosDeRetirada',
         'errosDeRetiradaDesde',
         'retiradaEm',
+        // Entrega (SPEC-019): a forma, o código do provedor, o valor e a situação, sem dado das partes
+        'chegada',
+        'codigoDaEntrega',
+        'valorDaEntregaEmCentavos',
+        'situacaoDaEntrega',
+        'entregueEm',
+        // Novas tentativas (SPEC-025). O telefone é só o de quem recebe, vazio até a entrega ser
+        // pedida e apagado no fim dela (CA-17)
+        'referenciaDaEntrega',
+        'referenciaEmEnvio',
+        'valorConfirmadoEmCentavos',
+        'novaCotacaoEmCentavos',
+        'proximaTentativaEm',
+        'telefoneDaEntrega',
+        // Fim da entrega que falha (SPEC-026): quantidade, prazos e motivo, sem dado das partes
+        'quantidadeAceita',
+        'falhouEm',
+        'esperaAte',
+        'avisoDoValorEm',
+        'devolvidaEm',
+        'motivoDaDevolucao',
+        // Previsão da coleta (SPEC-028): só uma hora, sem dado das partes
+        'coletaPrevistaEm',
         'criadaEm',
         'diasSemDoacao',
         'equidade',

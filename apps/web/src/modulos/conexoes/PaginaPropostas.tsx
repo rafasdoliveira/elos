@@ -11,7 +11,7 @@ import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 
 import { usePropostas } from './consultas'
-import { ROTULOS_DAS_SITUACOES } from './formato'
+import { rotuloDaResposta } from './formato'
 
 // O aviso do aceite e da recusa chega no state da navegação
 export type EstadoDaLista = { aviso?: string } | null
@@ -103,7 +103,11 @@ function Item({ proposta }: { proposta: PropostaNaLista }) {
           <span>Responda até {dataEHoraEmFortaleza(proposta.prazo)}</span>
         ) : (
           <span>
-            {proposta.retiradaEm ? 'Retirada concluída' : ROTULOS_DAS_SITUACOES[proposta.situacao]}
+            {proposta.aguardaValor
+              ? 'Confirme o novo valor da entrega'
+              : proposta.retiradaEm
+                ? 'Retirada concluída'
+                : rotuloDaResposta(proposta)}
           </span>
         )}
       </div>

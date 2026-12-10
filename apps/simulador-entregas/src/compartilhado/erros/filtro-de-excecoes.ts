@@ -15,6 +15,9 @@ import { ErroDaApi } from './erro-da-api.js'
 const MENSAGENS_POR_STATUS: Record<number, string> = {
   [HttpStatus.BAD_REQUEST]: 'Dados inválidos.',
   [HttpStatus.NOT_FOUND]: 'Não encontrado.',
+  [HttpStatus.UNAUTHORIZED]: 'Entre de novo para continuar.',
+  [HttpStatus.FORBIDDEN]: 'Ação não permitida.',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'Muitas tentativas. Tente de novo em alguns minutos.',
 }
 
 function mensagemDoErro(excecao: unknown, status: number): string {

@@ -6,7 +6,9 @@ import { AcessoModule } from './compartilhado/acesso/acesso.module.js'
 import { LogsModule } from './compartilhado/logs/logs.module.js'
 import { PrismaModule } from './compartilhado/prisma/prisma.module.js'
 import { CotacoesModule } from './modulos/cotacoes/cotacoes.module.js'
+import { OperadorModule } from './modulos/operador/operador.module.js'
 import { PedidosModule } from './modulos/pedidos/pedidos.module.js'
+import { WebhooksModule } from './modulos/webhooks/webhooks.module.js'
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { PedidosModule } from './modulos/pedidos/pedidos.module.js'
     ScheduleModule.forRoot(),
     CotacoesModule,
     PedidosModule,
+    WebhooksModule,
+    OperadorModule,
   ],
 })
 export class AppModule {}

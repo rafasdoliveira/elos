@@ -1,0 +1,38 @@
+// Banco do serviço de entregas (ADR-018), separado do da api: só este app o lê. Muda por
+// migration (pnpm --filter @elos/entregas prisma:migrar)
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Uma por proposta. Sem endereço nem telefone: eles vão ao provedor no pedido e não ficam aqui
+model Entrega {
+  referencia       String    @id @db.Uuid
+  // Id do pedido no provedor (ENT-XXXX), que doador e instituição veem
+  codigo           String    @unique
+  veiculo          String
+  valorEmCentavos  Int
+  situacao         String
+  situacaoEm       DateTime
+  // A previsão da coleta que o provedor manda em entregador-designado, repassada à api (SPEC-028)
+  coletaPrevistaEm DateTime?
+  // A última situação que a api confirmou ter recebido; diferente da atual, o aviso sai de novo
+  avisada          String?
+  criadaEm         DateTime  @default(now())
+  // O último webhook do simulador; sem nenhum há 5 minutos, a rodada consulta o pedido (SPEC-023)
+  ultimoEventoEm   DateTime?
+
+  @@index([situacao])
+}
+
+// Os ids dos webhooks já recebidos: o mesmo evento de novo não tem efeito (SPEC-023, ADR-022)
+model EventoRecebido {
+  id         String   @id @db.Uuid
+  recebidoEm DateTime @default(now())
+}

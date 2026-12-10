@@ -7,11 +7,13 @@ import { rotasDosAdmins } from '@/modulos/admins'
 import { rotasDaAuth } from '@/modulos/auth'
 import { rotasDosCadastros } from '@/modulos/cadastros'
 import { rotasDasConexoes } from '@/modulos/conexoes'
+import { rotasDasDenuncias } from '@/modulos/denuncias'
 import { rotasDosDoadores } from '@/modulos/doadores'
 import { rotasDasMensagens } from '@/modulos/mensagens'
 import { Raiz } from '@/modulos/navegacao'
 import { rotasDasNecessidades } from '@/modulos/necessidades'
 import { rotasDasOfertas } from '@/modulos/ofertas'
+import { rotasDaPontuacao } from '@/modulos/pontuacao'
 import { rotasDaSaude } from '@/modulos/saude/rotas'
 
 // Cada módulo declara as rotas no próprio rotas.tsx; aqui só se juntam (ADR-013)
@@ -23,6 +25,8 @@ export const rotas: RouteObject[] = [
     children: [
       ...rotasDaAuth,
       ...rotasDosAdmins,
+      ...rotasDaPontuacao,
+      ...rotasDasDenuncias,
       ...rotasDosCadastros,
       ...rotasDosDoadores,
       ...rotasDasOfertas,

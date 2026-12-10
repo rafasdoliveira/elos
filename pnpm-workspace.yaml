@@ -1,5 +1,7 @@
 packages:
   - apps/*
+  # O painel do operador fica dentro do simulador, que o serve (ADR-022)
+  - apps/simulador-entregas/painel
   - packages/*
 
 # Pacotes que podem rodar script de instalação; o pnpm bloqueia os demais

@@ -24,3 +24,13 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-016](SPEC-016-ver-o-que-a-instituicao-recebeu.md) | Ver o que a instituição recebeu | #49 | implementada | #179 |
 | [SPEC-017](SPEC-017-api-do-provedor-simulado.md) | Cotar, pedir e acompanhar entregas no provedor simulado | #60 | implementada | #184 |
 | [SPEC-018](SPEC-018-usar-o-app-no-celular.md) | Usar o app no celular, inclusive sem conexão | #61 | implementada | #190 |
+| [SPEC-019](SPEC-019-escolher-entre-entrega-e-retirada.md) | Escolher entre entrega e retirada | #54 | implementada | #199 |
+| [SPEC-020](SPEC-020-situacao-e-destino-das-ofertas.md) | Ver a situação e o destino anônimo das minhas ofertas | #51 | implementada | #197 |
+| [SPEC-021](SPEC-021-ajustar-pesos-e-prazos.md) | Ajustar pesos e prazos da pontuação | #53 | implementada | #201 |
+| [SPEC-022](SPEC-022-analisar-denuncias-de-mensagens.md) | Denunciar mensagens e analisar as denúncias | #59 | implementada | #204 |
+| [SPEC-023](SPEC-023-webhooks-do-simulador.md) | Avisar o serviço de entregas por webhook assinado | #60 | implementada | #211 |
+| [SPEC-024](SPEC-024-painel-do-operador.md) | Operar os pedidos no painel do simulador | #60 | implementada | #217 |
+| [SPEC-025](SPEC-025-acompanhar-a-entrega.md) | Acompanhar a entrega e tentar de novo quando ela falha | #55 | implementada | #219 |
+| [SPEC-026](SPEC-026-decidir-e-encerrar-a-entrega-que-falha.md) | Decidir sobre a entrega mais cara e passar a doação adiante | #55 | implementada | #222 |
+| [SPEC-027](SPEC-027-configurar-a-simulacao-de-entregas.md) | Configurar a simulação de entregas | #60 | implementada | #225 |
+| [SPEC-028](SPEC-028-acompanhar-a-coleta-da-entrega.md) | Acompanhar a coleta da entrega | #56 | implementada | #231 |

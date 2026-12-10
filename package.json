@@ -1,6 +1,6 @@
 {
   "name": "elos",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Plataforma de doações que conecta estabelecimentos doadores a instituições sociais",
   "type": "module",
@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "simulador": "pnpm --filter @elos/contratos build && pnpm --filter @elos/simulador-entregas dev:simulador",
+    "entregas": "pnpm --filter @elos/contratos build && pnpm --filter @elos/entregas dev:entregas",
     "banco": "docker compose up -d banco",
     "completo": "docker compose --profile completo up -d --build --wait",
     "observabilidade": "docker compose --profile observabilidade up -d --wait"

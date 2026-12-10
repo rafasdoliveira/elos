@@ -1,6 +1,6 @@
 {
   "name": "@elos/contratos",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Tipos e schemas zod compartilhados entre o web e a api",
   "type": "module",
@@ -17,12 +17,13 @@
     "build": "tsc -p tsconfig.build.json",
     "lint": "oxlint src/",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --coverage"
   },
   "dependencies": {
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.58.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
