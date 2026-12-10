@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #60
-- **Issue:** —
+- **Issue:** #211
 - **Tipo:** feat
 - **Área:** `apps/simulador-entregas` (envio dos eventos e novas tentativas), `apps/entregas` (rota `POST /provedor/eventos` e a consulta que vira rede de segurança), `packages/contratos` (`simulador-entregas.ts`)
 - **Origem:** HU #60, segunda das três specs da divisão de 2026-12-09 (comentário na HU); fora de escopo da SPEC-017 e da SPEC-019; decisão do dono de 2026-12-09 (a consulta fica como rede de segurança)
