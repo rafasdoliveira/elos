@@ -56,6 +56,14 @@ describe('painel servido pelo simulador (e2e, SPEC-024)', () => {
     expect(resposta.text).toContain('painel')
   })
 
+  it('um arquivo do build que não existe responde 404, sem a página', async () => {
+    // Act
+    const resposta = await request(app.getHttpServer()).get('/painel/assets/sumiu.js')
+
+    // Assert
+    expect(resposta.status).toBe(404)
+  })
+
   it('CA-4 · a API do provedor continua pedindo a chave de API', async () => {
     // Act
     const resposta = await request(app.getHttpServer()).get('/pedidos/ENT-K7Q2')

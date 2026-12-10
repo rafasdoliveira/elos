@@ -78,6 +78,20 @@ describe('entrar e sair do painel (SPEC-024)', () => {
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
   })
 
+  it('o simulador fora do ar mostra a mensagem, sem levar ao login', async () => {
+    // Arrange
+    rotear({ 'GET /sessao': [erro(503, 'Serviço indisponível. Tente de novo em instantes.')] })
+
+    // Act
+    const { roteador } = renderizarRotas(rotas, '/')
+
+    // Assert
+    expect(
+      await screen.findByText('Serviço indisponível. Tente de novo em instantes.'),
+    ).toBeInTheDocument()
+    expect(roteador.state.location.pathname).toBe('/')
+  })
+
   it('CA-6 · sair apaga a sessão e volta ao login', async () => {
     // Arrange
     const api = rotear({

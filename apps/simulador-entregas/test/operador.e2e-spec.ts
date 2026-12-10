@@ -168,18 +168,44 @@ describe('painel do operador (e2e, SPEC-024)', () => {
       expect(resposta.status).toBe(401)
     })
 
-    it('CA-6 · sair apaga o cookie e a sessão deixa de valer', async () => {
-      // Arrange
+    it('CA-6 · sair responde 204 e apaga o cookie', async () => {
+      // Act
       const saida = await http().delete('/operador/sessao').set('Cookie', cookie)
+
+      // Assert
+      expect(saida.status).toBe(204)
+      expect(saida.get('Set-Cookie')?.[0]).toMatch(/^operador=;/)
+    })
+
+    it('CA-6 · depois de sair, a sessão deixa de valer', async () => {
+      // Arrange
+      await http().delete('/operador/sessao').set('Cookie', cookie)
 
       // Act
       const resposta = await operador().get('/operador/pedidos')
 
       // Assert
-      expect(saida.status).toBe(204)
-      expect(saida.get('Set-Cookie')?.[0]).toMatch(/^operador=;/)
       expect(resposta.status).toBe(401)
     })
+
+    it.each([
+      ['DELETE', '/operador/sessao'],
+      ['POST', '/operador/avisos/00000000-0000-4000-8000-000000000000/reenvio'],
+      ['POST', '/operador/pedidos/ENT-ZZZZ/sem-entregador'],
+    ] as const)(
+      'CA-7 · %s %s com Origin de outro endereço responde 403',
+      async (metodo, caminho) => {
+        // Act
+        const resposta = await http()
+          [metodo === 'DELETE' ? 'delete' : 'post'](caminho)
+          .set('Cookie', cookie)
+          .set('Host', 'painel.exemplo.test')
+          .set('Origin', 'https://outro.exemplo.test')
+
+        // Assert
+        expect(resposta.status).toBe(403)
+      },
+    )
 
     it('CA-7 · a chamada que altera dados com Origin de outro endereço responde 403 e nada muda', async () => {
       // Arrange
@@ -452,7 +478,7 @@ describe('painel do operador (e2e, SPEC-024)', () => {
       expect(await detalhe(pedido.id)).toEqual(antes)
     })
 
-    it('CA-20 · o controle de um pedido que não existe responde 404', async () => {
+    it('o controle de um pedido que não existe responde 404', async () => {
       // Act
       const resposta = await operador().post('/operador/pedidos/ENT-ZZZZ/avanco')
 
@@ -542,6 +568,29 @@ describe('painel do operador (e2e, SPEC-024)', () => {
       expect((await aviso()).envio).toBe('entregue')
     })
 
+    it('CA-22 · depois do reenvio, as novas tentativas recomeçam do primeiro intervalo', async () => {
+      // Arrange
+      await esgotar()
+      const { id } = await aviso()
+      await ambiente.prisma.tentativaDoWebhook.createMany({
+        data: [2, 3, 4, 5, 6, 7, 8].map((numero) => ({
+          eventoId: id,
+          numero,
+          em: new Date(Date.now() - (9 - numero) * 60 * MINUTO),
+          status: 500,
+        })),
+      })
+      await operador().post(`/operador/avisos/${id}/reenvio`)
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 500 }))
+      const agora = new Date()
+
+      // Act
+      await ambiente.app.get(WebhooksService).rodada(agora)
+
+      // Assert
+      expect((await aviso()).proximaEm).toEqual(new Date(agora.getTime() + MINUTO))
+    })
+
     it('CA-23 · reenviar um aviso que não está esgotado responde 409', async () => {
       // Arrange
       const { id } = await aviso()
@@ -554,7 +603,7 @@ describe('painel do operador (e2e, SPEC-024)', () => {
       expect(resposta.body).toMatchObject({ mensagem: 'Só o aviso esgotado pode ser reenviado.' })
     })
 
-    it('CA-23 · reenviar um aviso que não existe responde 404', async () => {
+    it('reenviar um aviso que não existe responde 404', async () => {
       // Act
       const resposta = await operador().post(
         '/operador/avisos/00000000-0000-4000-8000-000000000000/reenvio',
@@ -595,6 +644,21 @@ describe('painel do operador (e2e, SPEC-024)', () => {
           'operador.reenviou',
           'operador.entrou',
           'operador.saiu',
+        ]),
+      )
+      const doPedido = ambiente.logs
+        .map((linha) => JSON.parse(linha) as { acao?: string; pedidoId?: string })
+        .filter(
+          (linha) =>
+            linha.acao && /^operador\.(avancou|cancelou|sem-entregador|reenviou)$/.test(linha.acao),
+        )
+        .map(({ acao, pedidoId }) => [acao, pedidoId])
+      expect(doPedido).toEqual(
+        expect.arrayContaining([
+          ['operador.avancou', pedido.id],
+          ['operador.cancelou', pedido.id],
+          ['operador.sem-entregador', outro.id],
+          ['operador.reenviou', outro.id],
         ]),
       )
       const linhas = ambiente.logs.join('\n')

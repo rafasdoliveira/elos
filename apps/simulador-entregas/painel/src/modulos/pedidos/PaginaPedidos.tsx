@@ -30,7 +30,13 @@ export function PaginaPedidos() {
   }
 
   const [primeira] = consulta.data.pages
-  const pedidos = consulta.data.pages.flatMap((pagina) => pagina.pedidos)
+  // A paginação é por deslocamento: um pedido que chega entre as páginas empurra a lista, e o último
+  // de uma página volta no começo da seguinte
+  const pedidos = [
+    ...new Map(
+      consulta.data.pages.flatMap((pagina) => pagina.pedidos).map((pedido) => [pedido.id, pedido]),
+    ).values(),
+  ]
 
   return (
     <>

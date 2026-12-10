@@ -115,6 +115,13 @@ export type PedidoDeCotacao = z.infer<typeof pedidoDeCotacao>
 export type RespostaDaCotacao = z.infer<typeof respostaDaCotacao>
 export type NovoPedidoDeEntrega = z.infer<typeof novoPedidoDeEntrega>
 export type SituacaoDoPedidoDeEntrega = z.infer<typeof situacaoDoPedidoDeEntrega>
+
+// Situações de onde o pedido não sai mais (SPEC-017): sem controles no painel (SPEC-024)
+export const SITUACOES_FINAIS_DO_PEDIDO: readonly SituacaoDoPedidoDeEntrega[] = [
+  'entregue',
+  'sem-entregador',
+  'cancelado',
+]
 export type MotivoDoCancelamentoDaEntrega = z.infer<typeof motivoDoCancelamentoDaEntrega>
 export type RespostaDoPedidoDeEntrega = z.infer<typeof respostaDoPedidoDeEntrega>
 export type EventoDoPedidoDeEntrega = z.infer<typeof eventoDoPedidoDeEntrega>

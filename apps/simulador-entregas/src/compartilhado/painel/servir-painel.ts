@@ -9,13 +9,14 @@ export const PASTA_DO_PAINEL = join(import.meta.dirname, '..', '..', '..', 'pain
 
 // O servidor do simulador entrega o painel do operador em /painel (ADR-022, SPEC-024). Os arquivos
 // saem antes das rotas do Nest, sem passar pelos guards: são públicos, e os dados ficam nas rotas
-// /operador, que pedem a sessão. Qualquer outro caminho de /painel é uma tela do React Router
+// /operador, que pedem a sessão. Os outros caminhos de /painel sem extensão são telas do React
+// Router; um arquivo que não existe cai no 404 do Nest
 export function servirPainel(app: NestExpressApplication, pasta = PASTA_DO_PAINEL): boolean {
   const pagina = join(pasta, 'index.html')
   if (!existsSync(pagina)) return false
   app.useStaticAssets(pasta, { prefix: '/painel', index: false })
   const express = app.getHttpAdapter().getInstance() as Express
-  express.get(/^\/painel(\/.*)?$/, (_requisicao: Request, resposta: Response) =>
+  express.get(/^\/painel(\/[^.]*)?$/, (_requisicao: Request, resposta: Response) =>
     resposta.sendFile(pagina),
   )
   express.get('/', (_requisicao: Request, resposta: Response) => resposta.redirect('/painel/'))

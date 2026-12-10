@@ -102,7 +102,9 @@ export class WebhooksService {
     const timestamp = String(Math.floor(assinadoEm.getTime() / 1000))
     const status = await this.postar(corpo, timestamp)
     const entregue = status !== null && status >= 200 && status < 300
-    const proxima = INTERVALOS_EM_MINUTOS[numero - 1] ?? INTERVALO_FINAL_EM_MINUTOS
+    // Depois do reenvio, a escala recomeça: contam só as tentativas desde ele (SPEC-024 CA-22)
+    const feitas = evento.tentativas.filter((tentativa) => !desde || tentativa.em >= desde).length
+    const proxima = INTERVALOS_EM_MINUTOS[feitas] ?? INTERVALO_FINAL_EM_MINUTOS
 
     await this.prisma.$transaction([
       this.prisma.tentativaDoWebhook.create({

@@ -65,6 +65,31 @@ describe('lista de pedidos (SPEC-024)', () => {
     expect(api).toHaveBeenCalledTimes(3)
   })
 
+  it('CA-11 · o pedido que volta na página seguinte aparece uma vez só', async () => {
+    // Arrange
+    rotear({
+      'GET /sessao': [SESSAO],
+      'GET /pedidos': [{ corpo: lista({ temMais: true }) }],
+      'GET /pedidos?pular=50': [
+        {
+          corpo: lista({
+            pedidos: [pedidoNaLista(), pedidoNaLista({ id: 'ENT-AB23' })],
+            temMais: false,
+          }),
+        },
+      ],
+    })
+    renderizarRotas(rotas, '/')
+    const botao = await screen.findByRole('button', { name: 'Mostrar mais' })
+
+    // Act
+    fireEvent.click(botao)
+
+    // Assert
+    await screen.findByRole('link', { name: 'ENT-AB23' })
+    expect(screen.getAllByRole('link', { name: 'ENT-K7Q2' })).toHaveLength(1)
+  })
+
   it('CA-12 · sem pedidos, mostra "Nenhum pedido recebido ainda." e os cartões com 0', async () => {
     // Arrange
     const metricas = { emAndamento: 0, entregues: 0, comFalha: 0, avisosEsgotados: 0 }

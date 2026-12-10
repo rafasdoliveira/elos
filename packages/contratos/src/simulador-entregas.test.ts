@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  SITUACOES_FINAIS_DO_PEDIDO,
   detalheDoPedidoDoOperador,
   entradaDoOperador,
   eventoDoPedidoDeEntrega,
@@ -162,5 +163,16 @@ describe('entradaDoOperador (SPEC-024)', () => {
 
     // Assert
     expect(resultado.success).toBe(false)
+  })
+})
+
+describe('situações finais do pedido (SPEC-024)', () => {
+  it('são entregue, sem entregador e cancelado', () => {
+    // Assert
+    expect([...SITUACOES_FINAIS_DO_PEDIDO].sort()).toEqual([
+      'cancelado',
+      'entregue',
+      'sem-entregador',
+    ])
   })
 })

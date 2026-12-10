@@ -8,6 +8,7 @@ import {
   avisoDoPedido,
   detalheDoPedidoDoOperador,
   pedidosDoOperador,
+  SITUACOES_FINAIS_DO_PEDIDO,
   type DetalheDoPedidoDoOperador,
   type PedidosDoOperador,
   type SituacaoDoPedidoDeEntrega,
@@ -18,8 +19,6 @@ import { ErroDaApi } from '../../compartilhado/erros/erro-da-api.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 import { type Mudanca, PedidosService } from '../pedidos/pedidos.service.js'
-
-const FINAIS: SituacaoDoPedidoDeEntrega[] = ['entregue', 'sem-entregador', 'cancelado']
 
 const SEGUINTE: Partial<Record<SituacaoDoPedidoDeEntrega, SituacaoDoPedidoDeEntrega>> = {
   recebido: 'entregador-designado',
@@ -91,7 +90,7 @@ export class PainelService {
         take: TAMANHO_DA_PAGINA_DE_PEDIDOS + 1,
         include: { cotacao: { select: { veiculo: true, valorEmCentavos: true } } },
       }),
-      this.prisma.pedido.count({ where: { situacao: { notIn: FINAIS } } }),
+      this.prisma.pedido.count({ where: { situacao: { notIn: [...SITUACOES_FINAIS_DO_PEDIDO] } } }),
       this.prisma.pedido.count({ where: { situacao: 'entregue' } }),
       this.prisma.pedido.count({ where: { situacao: { in: ['sem-entregador', 'cancelado'] } } }),
       this.prisma.eventoDoWebhook.count({ where: { envio: 'esgotado' } }),

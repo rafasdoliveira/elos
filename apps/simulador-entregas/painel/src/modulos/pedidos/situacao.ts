@@ -1,7 +1,5 @@
-import type { SituacaoDoPedidoDeEntrega } from '@elos/contratos'
-
-export const FINAIS: SituacaoDoPedidoDeEntrega[] = ['entregue', 'sem-entregador', 'cancelado']
+import { SITUACOES_FINAIS_DO_PEDIDO, type SituacaoDoPedidoDeEntrega } from '@elos/contratos'
 
 export function podeAvancar(situacao: SituacaoDoPedidoDeEntrega): boolean {
-  return !FINAIS.includes(situacao)
+  return !SITUACOES_FINAIS_DO_PEDIDO.includes(situacao)
 }

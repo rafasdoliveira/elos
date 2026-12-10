@@ -15,6 +15,9 @@ import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 
 export const DURACAO_DA_SESSAO_MS = 8 * 60 * 60 * 1000
 
+// O formato PHC do argon2id: um hash cortado ao copiar faria cada login responder 500
+const HASH_ARGON2ID = /^\$argon2id\$v=\d+\$m=\d+,t=\d+,p=\d+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$/
+
 function resumo(valor: string): Buffer {
   return createHash('sha256').update(valor).digest()
 }
@@ -32,7 +35,7 @@ export class SessaoService {
   ) {
     this.usuario = config.get<string>('SIMULADOR_OPERADOR_USUARIO')?.trim() ?? ''
     this.hashDaSenha = config.get<string>('SIMULADOR_OPERADOR_SENHA_HASH')?.trim() ?? ''
-    if (!this.usuario || !this.hashDaSenha.startsWith('$argon2id$')) {
+    if (!this.usuario || !HASH_ARGON2ID.test(this.hashDaSenha)) {
       throw new Error(MENSAGEM_DA_CONFIGURACAO_DO_OPERADOR)
     }
     this.logger.setContext(SessaoService.name)
@@ -70,11 +73,10 @@ export class SessaoService {
   }
 
   async sair(token: string | undefined): Promise<void> {
-    if (token) {
-      await this.prisma.sessaoDoOperador.deleteMany({
-        where: { id: resumo(token).toString('hex') },
-      })
-    }
-    this.logger.info({ acao: 'operador.saiu' }, 'operador.saiu')
+    if (!token) return
+    const { count } = await this.prisma.sessaoDoOperador.deleteMany({
+      where: { id: resumo(token).toString('hex') },
+    })
+    if (count > 0) this.logger.info({ acao: 'operador.saiu' }, 'operador.saiu')
   }
 }

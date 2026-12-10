@@ -22,17 +22,26 @@ export function Controles({ pedido }: { pedido: DetalheDoPedidoDoOperador }) {
   const controle = useControle(pedido.id)
   const [cancelando, setCancelando] = useState(false)
 
+  // O alerta fica também no pedido que terminou: o 409 do CA-20 vem quase sempre do relógio, que
+  // levou o pedido a uma situação final
+  const alerta = controle.isError && (
+    <Alert variant="destructive">
+      <AlertDescription>{mensagemDoErro(controle.error)}</AlertDescription>
+    </Alert>
+  )
+
   if (!podeAvancar(pedido.situacao)) {
-    return <p className="text-muted-foreground">{MENSAGEM_DO_PEDIDO_TERMINADO}</p>
+    return (
+      <div className="space-y-3">
+        {alerta}
+        <p className="text-muted-foreground">{MENSAGEM_DO_PEDIDO_TERMINADO}</p>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-3">
-      {controle.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>{mensagemDoErro(controle.error)}</AlertDescription>
-        </Alert>
-      )}
+      {alerta}
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => controle.mutate('avanco')} disabled={controle.isPending}>
           Avançar situação

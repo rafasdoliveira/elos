@@ -28,6 +28,7 @@ describe('SessaoService (SPEC-024)', () => {
     ['sem o hash', 'operador', undefined],
     ['com a senha sem hash', 'operador', 'senha-em-texto'],
     ['com um hash que não é argon2id', 'operador', '$argon2i$v=19$m=4096,t=3,p=1$abc$def'],
+    ['com o hash cortado', 'operador', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ'],
   ])('CA-8 · não sobe %s', (_caso, usuario, hash) => {
     // Act
     const subir = montar(usuario, hash)

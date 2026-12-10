@@ -9,6 +9,7 @@ import {
   MENSAGEM_DE_PEDIDO_NAO_CANCELAVEL,
   MENSAGEM_DE_PEDIDO_NAO_ENCONTRADO,
   respostaDoPedidoDeEntrega,
+  SITUACOES_FINAIS_DO_PEDIDO,
   type MotivoDoCancelamentoDaEntrega,
   type NovoPedidoDeEntrega,
   type RespostaDoPedidoDeEntrega,
@@ -25,7 +26,6 @@ export interface Mudanca {
   motivo?: MotivoDoCancelamentoDaEntrega
 }
 
-const FINAIS: readonly SituacaoDoPedidoDeEntrega[] = ['entregue', 'sem-entregador', 'cancelado']
 const CANCELAVEIS: SituacaoDoPedidoDeEntrega[] = ['recebido', 'entregador-designado']
 const TAMANHO_DO_CODIGO = 4
 const TENTATIVAS_DE_CODIGO = 5
@@ -119,7 +119,7 @@ export class PedidosService {
           situacao,
           situacaoDesde: agora,
           ...(situacao === 'coletado' && { coletadoEm: agora }),
-          ...(FINAIS.includes(situacao) && { finalizadoEm: agora }),
+          ...(SITUACOES_FINAIS_DO_PEDIDO.includes(situacao) && { finalizadoEm: agora }),
           ...(motivo && { motivoDoCancelamento: motivo }),
         },
       })

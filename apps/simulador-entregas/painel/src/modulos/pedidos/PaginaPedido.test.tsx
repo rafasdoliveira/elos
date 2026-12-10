@@ -188,6 +188,23 @@ describe('pedido (SPEC-024)', () => {
     expect(await screen.findByText('Sem entregador', { selector: 'strong' })).toBeInTheDocument()
   })
 
+  it('CA-20 · o 409 com o pedido já terminado mostra a mensagem e "Este pedido já terminou."', async () => {
+    // Arrange
+    abrir([{ corpo: detalhe() }, { corpo: detalhe({ situacao: 'entregue' }) }], {
+      'POST /pedidos/ENT-K7Q2/avanco': [
+        erro(409, 'A situação do pedido mudou. Atualize a página.'),
+      ],
+    })
+    const botao = await screen.findByRole('button', { name: 'Avançar situação' })
+
+    // Act
+    fireEvent.click(botao)
+
+    // Assert
+    expect(await screen.findByText('Este pedido já terminou.')).toBeInTheDocument()
+    expect(screen.getByText('A situação do pedido mudou. Atualize a página.')).toBeInTheDocument()
+  })
+
   it('CA-20 · o 409 mostra "A situação do pedido mudou. Atualize a página."', async () => {
     // Arrange
     abrir([{ corpo: detalhe() }], {

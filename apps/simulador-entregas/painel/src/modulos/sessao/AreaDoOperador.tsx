@@ -1,5 +1,7 @@
 import { Link, Navigate, Outlet, useNavigate } from 'react-router'
 
+import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 
 import { useSair, useSessao } from './consultas'
@@ -11,7 +13,17 @@ export function AreaDoOperador() {
   const navegar = useNavigate()
 
   if (sessao.isPending) return <p className="p-6 text-muted-foreground">Carregando…</p>
-  if (sessao.isError) return <Navigate to="/entrar" replace />
+  if (sessao.isError) {
+    if (sessao.error instanceof ErroDaApi && sessao.error.status === 401) {
+      return <Navigate to="/entrar" replace />
+    }
+    // Simulador fora do ar ou erro inesperado: a tela de entrar não resolveria
+    return (
+      <Alert variant="destructive" className="m-6 w-auto">
+        <AlertDescription>{mensagemDoErro(sessao.error)}</AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <div className="min-h-svh bg-muted">
