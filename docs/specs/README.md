@@ -27,4 +27,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-019](SPEC-019-escolher-entre-entrega-e-retirada.md) | Escolher entre entrega e retirada | #54 | implementada | #199 |
 | [SPEC-020](SPEC-020-situacao-e-destino-das-ofertas.md) | Ver a situação e o destino anônimo das minhas ofertas | #51 | implementada | #197 |
 | [SPEC-021](SPEC-021-ajustar-pesos-e-prazos.md) | Ajustar pesos e prazos da pontuação | #53 | implementada | #201 |
-| [SPEC-022](SPEC-022-analisar-denuncias-de-mensagens.md) | Denunciar mensagens e analisar as denúncias | #59 | aprovada | — |
+| [SPEC-022](SPEC-022-analisar-denuncias-de-mensagens.md) | Denunciar mensagens e analisar as denúncias | #59 | implementada | #204 |
