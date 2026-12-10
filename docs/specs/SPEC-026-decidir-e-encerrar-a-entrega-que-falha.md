@@ -1,9 +1,9 @@
 # SPEC-026 · Decidir sobre a entrega mais cara e passar a doação adiante
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #55
 - **Issue:** —
@@ -97,8 +97,8 @@ As duas rotas novas são só da instituição dona da proposta. O `apps/entregas
 
 ## Riscos e perguntas
 
-- **A necessidade é contada no aceite, não na chegada.** A HU pede a atualização "quando a entrega chega". Mudar a contagem deixaria a necessidade recebendo outras propostas durante a entrega. A proposta é manter o aceite como reserva, desfazê-la se a doação passar adiante (CA-14) e confirmá-la na tela na chegada (CA-21). Não bloqueia o `CA-1`.
-- **Duração do prazo de espera.** Duas horas para perecível são curtas, mas dão perto de 12 tentativas. Não bloqueia o `CA-1`.
+- **A necessidade é contada no aceite, não na chegada.** Decidido em 2026-12-09: fica no aceite. A HU pede a atualização "quando a entrega chega". Mudar a contagem deixaria a necessidade recebendo outras propostas durante a entrega. A proposta é manter o aceite como reserva, desfazê-la se a doação passar adiante (CA-14) e confirmá-la na tela na chegada (CA-21). Não bloqueia o `CA-1`.
+- **Duração do prazo de espera.** Decidido em 2026-12-09: 2 e 24 horas. Duas horas para perecível são curtas, mas dão perto de 12 tentativas. Não bloqueia o `CA-1`.
 - **Aceites antigos sem a quantidade gravada.** Quando a necessidade só tem um aceite, a quantidade é o atendido dela, e a migration a preenche. Com mais de um, não dá para saber: a doação passa adiante sem mexer na necessidade.
 - **Code freeze de 10/12, às 17h** (SPEC-019). Se faltar tempo, o prazo de espera (CA-10 a CA-20) vem antes da decisão sobre o valor, porque é ele que destrava a doação presa.
 - **Textos** são uma proposta; falta conferir com as telas 2.9 a 2.11 do Figma.
