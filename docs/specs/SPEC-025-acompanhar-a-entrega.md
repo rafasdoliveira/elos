@@ -1,12 +1,12 @@
 # SPEC-025 · Acompanhar a entrega e tentar de novo quando ela falha
 
-- **Situação:** rascunho
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #55
-- **Issue:** —
+- **Issue:** #219
 - **Tipo:** feat
 - **Área:** api (`conexoes`), web (proposta da instituição), `packages/contratos` (`conexoes.ts`)
 - **Origem:** HU #55, primeira de duas specs; protótipo, telas 2.5, 2.9 e 2.10
@@ -94,3 +94,34 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `219-acompanhar-a-entrega`. Testes: e2e em `apps/api/test/entregas.e2e-spec.ts`; unitários em `propostas.service.spec.ts` e `tentativas-de-entrega.service.spec.ts` (`apps/api/src/modulos/conexoes/`); web em `apps/web/src/modulos/conexoes/conexoes.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | e2e; web | ✅ |
+| CA-2 | web | ✅ |
+| CA-3 | e2e | ✅ |
+| CA-4 | e2e; web | ✅ |
+| CA-5 | e2e; web | ✅ |
+| CA-6 | e2e; web | ✅ |
+| CA-7 | e2e | ✅ |
+| CA-8 | e2e; web | ✅ |
+| CA-9 | e2e; unitário; web | ✅ |
+| CA-10 | e2e; unitário | ✅ |
+| CA-11 | e2e | ✅ |
+| CA-12 | e2e; web | ✅ |
+| CA-13 | e2e; web | ✅ |
+| CA-14 | e2e; web | ✅ |
+| CA-15 | e2e; unitário; web | ✅ |
+| CA-16 | e2e | ✅ |
+| CA-17 | e2e | ✅ |
+| CA-18 | unitário | ✅ |
+
+Desvios e decisões:
+
+- Se a resposta de um novo pedido se perde, o primeiro aviso dele é aceito como o pedido atual, para a entrega não ficar sem dono. A cotação vencida, que garante que nenhum pedido foi feito, solta a referência.
+- O botão que confirma a troca no diálogo é "Confirmar troca"; a spec não dava o texto.
+- O teste do CA-7 da SPEC-010, que trava os campos da proposta para não guardar dado das partes, passou a aceitar o telefone de quem recebe, como o CA-17 pede. Ele fica vazio até a entrega ser pedida.

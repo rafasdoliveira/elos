@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
 
-import { useCotacao, useEscolherRetirada, usePedirEntrega } from './consultas'
+import { useCotacao, useEscolherRetirada, usePedirEntrega, useTrocarPorRetirada } from './consultas'
 
 const MOTIVOS: Record<MotivoSemEntrega, string> = {
   refrigerado: 'Item refrigerado: a entrega não é oferecida.',
@@ -67,21 +67,112 @@ export function ComoChega({ proposta }: { proposta: PropostaDaInstituicao }) {
   return <Escolha proposta={proposta} />
 }
 
+type EntregaDaProposta = NonNullable<PropostaDaInstituicao['entrega']>
+
 function Entrega({ proposta }: { proposta: PropostaDaInstituicao }) {
   const { entrega } = proposta
   if (!entrega) return null
   return (
-    <section aria-labelledby="entrega" className="space-y-1">
+    <section aria-labelledby="entrega" className="space-y-2">
       <h2 id="entrega" className="font-semibold">
         Entrega {entrega.codigo}
       </h2>
+      {entrega.historico && (
+        <ol aria-label="Histórico da entrega" className="space-y-1 text-sm">
+          {entrega.historico.map(({ situacao, em }) => (
+            <li key={`${situacao}-${em}`}>
+              <span>{SITUACOES[situacao]}</span>{' '}
+              <time dateTime={em} className="text-muted-foreground">
+                {dataEHoraEmFortaleza(em)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
       {proposta.entregueEm ? (
         <p className="text-sm">Entrega concluída em {dataEHoraEmFortaleza(proposta.entregueEm)}</p>
       ) : (
-        <p className="text-sm">{SITUACOES[entrega.situacao]}</p>
+        !entrega.historico && <p className="text-sm">{SITUACOES[entrega.situacao]}</p>
       )}
+      {entrega.falha && <Falha id={proposta.id} entrega={entrega} falha={entrega.falha} />}
       <p className="text-muted-foreground text-sm">{valorSimulado(entrega.valorEmCentavos)}</p>
     </section>
+  )
+}
+
+function mensagemDaFalha(
+  situacao: SituacaoDaEntrega,
+  falha: NonNullable<EntregaDaProposta['falha']>,
+): string | undefined {
+  if (falha.validadeVencida) {
+    return 'A validade da doação terminou. Não vamos tentar a entrega de novo.'
+  }
+  if (!falha.proximaTentativaEm) return undefined
+  const quando = dataEHoraEmFortaleza(falha.proximaTentativaEm)
+  if (falha.novaCotacao) {
+    const { valorEmCentavos, confirmadoEmCentavos } = falha.novaCotacao
+    return `A nova cotação saiu por ${emReais(valorEmCentavos)}, acima dos ${emReais(confirmadoEmCentavos)} que você confirmou. Vamos tentar de novo em ${quando}.`
+  }
+  if (situacao === 'cancelado') {
+    return 'O entregador cancelou a entrega. Estamos fazendo um novo pedido.'
+  }
+  return `Sem entregador disponível. Vamos tentar de novo em ${quando}.`
+}
+
+// A entrega sem entregador ou cancelada: o que a plataforma vai fazer e a saída pela retirada
+// (SPEC-025, CA-5 a CA-15)
+function Falha({
+  id,
+  entrega,
+  falha,
+}: {
+  id: string
+  entrega: EntregaDaProposta
+  falha: NonNullable<EntregaDaProposta['falha']>
+}) {
+  const trocar = useTrocarPorRetirada()
+  const conectado = useConectado()
+  const [trocando, setTrocando] = useState(false)
+  const mensagem = mensagemDaFalha(entrega.situacao, falha)
+
+  return (
+    <>
+      {mensagem && <Aviso>{mensagem}</Aviso>}
+      {trocar.isError && <Recusa>{mensagemDoErro(trocar.error)}</Recusa>}
+      {falha.podeTrocar && (
+        <Button variant="outline" disabled={!conectado} onClick={() => setTrocando(true)}>
+          Trocar para retirada
+        </Button>
+      )}
+      <Dialog
+        open={trocando}
+        onOpenChange={(aberto) => {
+          if (!aberto && !trocar.isPending) setTrocando(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Trocar a entrega pela retirada?</DialogTitle>
+            <DialogDescription>Você busca a doação no endereço do doador.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={trocar.isPending}
+              onClick={() => setTrocando(false)}
+            >
+              Voltar
+            </Button>
+            <Button
+              disabled={trocar.isPending || !conectado}
+              onClick={() => trocar.mutate(id, { onSettled: () => setTrocando(false) })}
+            >
+              Confirmar troca
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

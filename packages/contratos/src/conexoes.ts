@@ -60,12 +60,33 @@ export const propostaDaInstituicao = propostaNaLista.extend({
       codigo: z.string(),
       situacao: situacaoDoPedidoDeEntrega,
       valorEmCentavos: z.number().int().positive(),
+      // As situações com a hora, da mais antiga à mais nova; sem ele, a entrega é de antes da SPEC-025
+      historico: z
+        .array(z.object({ situacao: situacaoDoPedidoDeEntrega, em: z.iso.datetime() }))
+        .optional(),
+      // Só na entrega sem entregador ou cancelada (SPEC-025)
+      falha: z
+        .object({
+          validadeVencida: z.boolean(),
+          podeTrocar: z.boolean(),
+          proximaTentativaEm: z.iso.datetime().optional(),
+          // A cotação que passou do valor que a instituição confirmou (ADR-027)
+          novaCotacao: z
+            .object({
+              valorEmCentavos: z.number().int().positive(),
+              confirmadoEmCentavos: z.number().int().positive(),
+            })
+            .optional(),
+        })
+        .optional(),
     })
     .optional(),
 })
 
 // Escolha entre entrega e retirada (SPEC-019, ADR-018)
 export const MENSAGEM_DE_CHEGADA_ESCOLHIDA = 'A forma de chegada já foi escolhida.'
+export const MENSAGEM_DE_TROCA_INDISPONIVEL =
+  'A entrega não pode mais ser trocada. Atualize a página.'
 export const MENSAGEM_DE_SO_RETIRADA = 'Esta doação não tem os dados para a entrega: só a retirada.'
 export const MENSAGEM_DE_PROPOSTA_NAO_ACEITA =
   'Aceite a proposta antes de escolher como a doação chega.'

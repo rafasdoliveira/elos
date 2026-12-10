@@ -15,6 +15,7 @@ import {
   MENSAGEM_DE_PROPOSTA_NAO_ENCONTRADA,
   MENSAGEM_DE_PROPOSTA_RESPONDIDA,
   MENSAGEM_DE_SO_RETIRADA,
+  MENSAGEM_DE_TROCA_INDISPONIVEL,
   hojeEmFortaleza,
   mensagemDoAceite,
   telefoneValido,
@@ -34,13 +35,20 @@ import {
   EntregasIndisponivel,
   ServicoDeEntregas,
 } from '../../compartilhado/entregas/servico-de-entregas.js'
-import { FORMATO_DE_UUID } from '../../compartilhado/formatos.js'
+import { FORMATO_DE_UUID, inicioDoDia } from '../../compartilhado/formatos.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { contar } from '../../compartilhado/metricas/metricas.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
+import {
+  INTERVALO_DA_TENTATIVA_MS,
+  SELECAO_DA_CHEGADA,
+  SITUACOES_DE_FALHA,
+  montarPedido,
+  falhou,
+} from './entrega.js'
 import { componentesExplicados, fraseDaProximidade } from './frases.js'
 import { diasAte } from './pontuacao.js'
 
@@ -73,31 +81,6 @@ export function motivoSemEntrega(dados: DadosDaChegada): MotivoSemEntrega | unde
   if (!telefoneValido(dados.telefoneParaColeta ?? undefined)) return 'dados'
   return undefined
 }
-
-const SELECAO_DA_CHEGADA = {
-  id: true,
-  situacao: true,
-  chegada: true,
-  entregueEm: true,
-  oferta: {
-    select: {
-      modo: true,
-      telefoneParaColeta: true,
-      itens: {
-        select: {
-          quantidade: true,
-          pesoDaUnidade: true,
-          comprimento: true,
-          largura: true,
-          altura: true,
-          refrigerado: true,
-        },
-      },
-      doador: { select: { endereco: true, cep: true } },
-    },
-  },
-  necessidade: { select: { instituicao: { select: { endereco: true, cep: true } } } },
-} as const
 
 // A instituição vê, aceita e recusa as próprias propostas (SPEC-011). Nada do doador sai daqui:
 // nem nome, CNPJ, endereço, CEP, e-mail, condições nem id (ADR-008, CA-6)
@@ -155,6 +138,11 @@ export class PropostasService {
         valorDaEntregaEmCentavos: true,
         situacaoDaEntrega: true,
         entregueEm: true,
+        referenciaEmEnvio: true,
+        valorConfirmadoEmCentavos: true,
+        novaCotacaoEmCentavos: true,
+        proximaTentativaEm: true,
+        situacoesDaEntrega: { orderBy: { em: 'asc' }, select: { situacao: true, em: true } },
         oferta: {
           select: {
             produto: true,
@@ -217,13 +205,17 @@ export class PropostasService {
         proposta.retiradaEm,
         oferta.doador.endereco,
       ),
-      ...this.chegada(proposta, {
-        modo: oferta.modo,
-        telefoneParaColeta: oferta.telefoneParaColeta,
-        itens: oferta.itens,
-        cepDoDoador: oferta.doador.cep,
-        cepDaInstituicao: necessidade.instituicao.cep,
-      }),
+      ...this.chegada(
+        proposta,
+        {
+          modo: oferta.modo,
+          telefoneParaColeta: oferta.telefoneParaColeta,
+          itens: oferta.itens,
+          cepDoDoador: oferta.doador.cep,
+          cepDaInstituicao: necessidade.instituicao.cep,
+        },
+        validade < hojeEmFortaleza(agora),
+      ),
     }
   }
 
@@ -237,8 +229,14 @@ export class PropostasService {
       valorDaEntregaEmCentavos: number | null
       situacaoDaEntrega: string | null
       entregueEm: Date | null
+      referenciaEmEnvio: string | null
+      valorConfirmadoEmCentavos: number | null
+      novaCotacaoEmCentavos: number | null
+      proximaTentativaEm: Date | null
+      situacoesDaEntrega: { situacao: string; em: Date }[]
     },
     dados: DadosDaChegada,
+    validadeVencida: boolean,
   ): Pick<PropostaDaInstituicao, 'chegada' | 'semEntrega' | 'entrega' | 'entregueEm'> {
     if (proposta.situacao !== 'aceita') return {}
     const semEntrega = proposta.chegada === 'entrega' ? undefined : motivoSemEntrega(dados)
@@ -252,6 +250,30 @@ export class PropostasService {
             codigo: proposta.codigoDaEntrega,
             situacao: (proposta.situacaoDaEntrega ?? 'recebido') as SituacaoDaEntrega,
             valorEmCentavos: proposta.valorDaEntregaEmCentavos,
+            ...(proposta.situacoesDaEntrega.length > 0 && {
+              historico: proposta.situacoesDaEntrega.map(({ situacao, em }) => ({
+                situacao: situacao as SituacaoDaEntrega,
+                em: em.toISOString(),
+              })),
+            }),
+            ...(falhou(proposta.situacaoDaEntrega) && {
+              falha: {
+                validadeVencida,
+                podeTrocar: !validadeVencida && !proposta.referenciaEmEnvio,
+                ...(!validadeVencida &&
+                  proposta.proximaTentativaEm && {
+                    proximaTentativaEm: proposta.proximaTentativaEm.toISOString(),
+                  }),
+                ...(!validadeVencida &&
+                  proposta.novaCotacaoEmCentavos && {
+                    novaCotacao: {
+                      valorEmCentavos: proposta.novaCotacaoEmCentavos,
+                      confirmadoEmCentavos:
+                        proposta.valorConfirmadoEmCentavos ?? proposta.valorDaEntregaEmCentavos,
+                    },
+                  }),
+              },
+            }),
           },
         }),
       ...(proposta.entregueEm && { entregueEm: proposta.entregueEm.toISOString() }),
@@ -364,35 +386,9 @@ export class PropostasService {
     if (motivoSemEntrega(this.dadosDaChegada(proposta))) {
       throw paraQuemUsa(new ConflictException(MENSAGEM_DE_SO_RETIRADA))
     }
-    const { oferta, necessidade } = proposta
     let entrega
     try {
-      entrega = await this.entregas.pedir({
-        referencia: id,
-        cotacao: corpo.cotacao,
-        coleta: {
-          endereco: oferta.doador.endereco,
-          cep: oferta.doador.cep ?? '',
-          contato: oferta.telefoneParaColeta ?? '',
-        },
-        entrega: {
-          endereco: necessidade.instituicao.endereco,
-          cep: necessidade.instituicao.cep ?? '',
-          contato: corpo.telefone,
-        },
-        itens: {
-          volumes: oferta.itens.reduce((soma, item) => soma + item.quantidade, 0),
-          pesoEmKg: oferta.itens.reduce(
-            (soma, item) => soma + item.quantidade * item.pesoDaUnidade,
-            0,
-          ),
-          volumeEmM3: oferta.itens.reduce(
-            (soma, item) =>
-              soma + (item.quantidade * item.comprimento * item.largura * item.altura) / 1_000_000,
-            0,
-          ),
-        },
-      })
+      entrega = await this.entregas.pedir(montarPedido(proposta, id, corpo.cotacao, corpo.telefone))
     } catch (erro) {
       if (erro instanceof CotacaoVencida) {
         throw paraQuemUsa(new ConflictException(MENSAGEM_DE_COTACAO_VENCIDA_NA_PROPOSTA))
@@ -407,9 +403,19 @@ export class PropostasService {
         codigoDaEntrega: entrega.codigo,
         valorDaEntregaEmCentavos: entrega.valorEmCentavos,
         situacaoDaEntrega: entrega.situacao,
+        // O teto das próximas cotações (ADR-027) e o que a nova tentativa precisa (SPEC-025)
+        referenciaDaEntrega: id,
+        valorConfirmadoEmCentavos: entrega.valorEmCentavos,
+        telefoneDaEntrega: corpo.telefone,
       },
     })
     if (count === 0) throw this.chegadaEscolhida()
+    if (entrega.situacao === 'recebido') {
+      await this.prisma.situacaoDaEntrega.createMany({
+        data: [{ propostaId: id, referencia: id, situacao: 'recebido', em: new Date() }],
+        skipDuplicates: true,
+      })
+    }
     this.registro.registrar({
       acao: 'proposta.entrega_pedida',
       contaId: sessao.contaId,
@@ -437,32 +443,105 @@ export class PropostasService {
   // Aviso do serviço de entregas (SPEC-019, CA-14). Entregue, a proposta e a oferta ficam
   // concluídas, como na retirada (SPEC-012). Aviso de entrega que a api não conhece é ignorado,
   // para o serviço não repeti-lo para sempre
-  async registrarEvento(evento: EventoDaEntrega): Promise<void> {
+  async registrarEvento(evento: EventoDaEntrega, agora = new Date()): Promise<void> {
+    const { referencia, codigo, situacao } = evento
     const proposta = await this.prisma.proposta.findFirst({
-      where: { id: evento.referencia, codigoDaEntrega: evento.codigo, chegada: 'entrega' },
-      select: { id: true, ofertaId: true, entregueEm: true },
+      where: {
+        chegada: 'entrega',
+        // Só o pedido atual: o aviso atrasado de um pedido anterior não muda nada (SPEC-025, CA-11).
+        // A referência em envio é de um pedido que o serviço fez e cuja resposta a api perdeu
+        OR: [
+          { referenciaDaEntrega: referencia, codigoDaEntrega: codigo },
+          { referenciaDaEntrega: null, id: referencia, codigoDaEntrega: codigo },
+          { referenciaEmEnvio: referencia },
+        ],
+      },
+      select: {
+        id: true,
+        ofertaId: true,
+        entregueEm: true,
+        telefoneDaEntrega: true,
+        referenciaEmEnvio: true,
+      },
     })
     if (!proposta) {
-      this.logger.warn({ codigo: evento.codigo }, 'Aviso de entrega desconhecida')
+      this.logger.warn({ codigo }, 'Aviso de entrega desconhecida')
       return
     }
+    const emEnvio = proposta.referenciaEmEnvio === referencia
+    // Sem o telefone (entrega de antes da SPEC-025), não há como pedir de novo
+    const espera = situacao === 'cancelado' ? 0 : INTERVALO_DA_TENTATIVA_MS
+    const proximaTentativaEm = proposta.telefoneDaEntrega
+      ? new Date(agora.getTime() + espera)
+      : null
     await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.situacaoDaEntrega.createMany({
+        data: [{ propostaId: proposta.id, referencia, situacao, em: new Date(evento.em) }],
+        skipDuplicates: true,
+      })
+      // O mesmo aviso de novo não pode adiar a próxima tentativa (SPEC-025, CA-3)
+      if (count === 0) return
       await tx.proposta.update({
         where: { id: proposta.id },
         data: {
-          situacaoDaEntrega: evento.situacao,
-          ...(evento.situacao === 'entregue' &&
-            !proposta.entregueEm && { entregueEm: new Date(evento.em) }),
+          situacaoDaEntrega: situacao,
+          ...(emEnvio && {
+            referenciaDaEntrega: referencia,
+            referenciaEmEnvio: null,
+            codigoDaEntrega: codigo,
+            novaCotacaoEmCentavos: null,
+            proximaTentativaEm: null,
+          }),
+          ...(falhou(situacao) && { proximaTentativaEm }),
+          ...(situacao === 'entregue' && {
+            telefoneDaEntrega: null,
+            ...(!proposta.entregueEm && { entregueEm: new Date(evento.em) }),
+          }),
         },
       })
-      if (evento.situacao === 'entregue') {
+      if (situacao === 'entregue') {
         await tx.oferta.updateMany({
           where: { id: proposta.ofertaId, situacao: 'conectada' },
           data: { situacao: 'concluida' },
         })
       }
     })
-    this.logger.log({ acao: 'entrega.situacao', situacao: evento.situacao }, 'Situação da entrega')
+    this.logger.log({ acao: 'entrega.situacao', situacao }, 'Situação da entrega')
+  }
+
+  // A entrega que falhou vira retirada (SPEC-025, CA-14 e CA-15). Tudo na condição da gravação: a
+  // rodada pode estar enviando um novo pedido ao mesmo tempo
+  async trocarPorRetirada(id: string, sessao: Sessao, agora = new Date()): Promise<void> {
+    const daSessao = this.daSessao(id, sessao)
+    if (!(await this.prisma.proposta.findFirst({ where: daSessao, select: { id: true } }))) {
+      throw this.naoEncontrada()
+    }
+    const { count } = await this.prisma.proposta.updateMany({
+      where: {
+        id,
+        situacao: 'aceita',
+        chegada: 'entrega',
+        situacaoDaEntrega: { in: SITUACOES_DE_FALHA },
+        referenciaEmEnvio: null,
+        oferta: { validade: { gte: inicioDoDia(hojeEmFortaleza(agora)) } },
+      },
+      data: {
+        chegada: 'retirada',
+        codigoDeRetirada: sortearCodigo(),
+        telefoneDaEntrega: null,
+        proximaTentativaEm: null,
+        novaCotacaoEmCentavos: null,
+      },
+    })
+    if (count === 0) {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_DE_TROCA_INDISPONIVEL))
+    }
+    this.registro.registrar({
+      acao: 'proposta.trocada_por_retirada',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+      propostaId: id,
+    })
   }
 
   // A proposta da instituição, aceita e sem forma escolhida (SPEC-019, CA-10 e CA-17)

@@ -350,6 +350,14 @@ describe('Propor (e2e)', () => {
         'valorDaEntregaEmCentavos',
         'situacaoDaEntrega',
         'entregueEm',
+        // Novas tentativas (SPEC-025). O telefone é só o de quem recebe, vazio até a entrega ser
+        // pedida e apagado no fim dela (CA-17)
+        'referenciaDaEntrega',
+        'referenciaEmEnvio',
+        'valorConfirmadoEmCentavos',
+        'novaCotacaoEmCentavos',
+        'proximaTentativaEm',
+        'telefoneDaEntrega',
         'criadaEm',
         'diasSemDoacao',
         'equidade',

@@ -8,10 +8,18 @@ import { EventosDaEntregaController } from './eventos-da-entrega.controller.js'
 import { PropostasController } from './propostas.controller.js'
 import { PropostasService } from './propostas.service.js'
 import { RodadaDaConexao } from './rodada-da-conexao.js'
+import { RodadaDaEntrega } from './rodada-da-entrega.js'
+import { TentativasDeEntregaService } from './tentativas-de-entrega.service.js'
 
 @Module({
   imports: [EntregasModule, PontuacaoModule],
   controllers: [PropostasController, EventosDaEntregaController],
-  providers: [ConexoesService, PropostasService, RodadaDaConexao],
+  providers: [
+    ConexoesService,
+    PropostasService,
+    RodadaDaConexao,
+    TentativasDeEntregaService,
+    RodadaDaEntrega,
+  ],
 })
 export class ConexoesModule {}
