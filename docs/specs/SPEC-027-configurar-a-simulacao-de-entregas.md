@@ -6,7 +6,7 @@
 - **Aprovada por:** @rafasdoliveira, 2026-12-10
 - **Data:** 2026-12-10
 - **HU:** #60
-- **Issue:** —
+- **Issue:** #225
 - **Tipo:** feat
 - **Área:** `apps/simulador-entregas` (rotas `/operador/configuracao` no servidor e a tela no painel do operador), `packages/contratos` (`simulador-entregas.ts`)
 - **Origem:** HU #60, última parte; protótipo, tela 6.4. Decisões do dono: URL e segredo do webhook só como leitura (2026-12-09); o servidor entra antes da tela, sem mexer na #217 (2026-12-10)
@@ -84,3 +84,21 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`. Falta a tela (CA-9 a CA-13), depois do painel da #217; até lá, a spec continua `aprovada`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/simulador-entregas/test/configuracao.e2e-spec.ts` | ✅ |
+| CA-2 | `configuracao.e2e-spec.ts`; contratos | ✅ |
+| CA-3 | `configuracao.e2e-spec.ts` | ✅ |
+| CA-4 | `configuracao.e2e-spec.ts` | ✅ |
+| CA-5 | `configuracao.e2e-spec.ts` | ✅ |
+| CA-6 | `configuracao.e2e-spec.ts`; contratos | ✅ |
+| CA-7 | `configuracao.e2e-spec.ts` | ✅ |
+| CA-8 | `configuracao.e2e-spec.ts` | ✅ |
+| CA-9 a CA-13 | — | pendente |
+
+Para quem implementa a #217: as rotas usam o `GuardaDoOperador` (`src/compartilhado/acesso/`), que hoje recusa todos. Ligue nele a sessão da SPEC-024, e tire `/operador/*` da chave de API (`GuardaDaChave`), que ainda vale para toda rota.
