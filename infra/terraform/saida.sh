@@ -14,5 +14,5 @@ docker run --rm \
   -e TF_PLUGIN_CACHE_DIR="$pasta_do_projeto/terraform/plugins" \
   -v "$pasta_do_projeto:$pasta_do_projeto" \
   -v "$raiz:$raiz" -w "$raiz/$estado" \
-  hashicorp/terraform:1.17.3 sh -c 'terraform init -input=false -no-color >/dev/null && terraform output -raw "$0"' "$saida"
+  --entrypoint sh hashicorp/terraform:1.17.3 -c 'terraform init -input=false -no-color >/dev/null && terraform output -raw "$0"' "$saida"
 echo
