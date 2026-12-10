@@ -1,8 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { buscarOfertas, cancelarOferta, confirmarRetirada, publicarOferta } from './api'
+import type { EntregaDoDoador } from '@elos/contratos'
 
-export const chavesDasOfertas = { minhas: ['ofertas'] as const }
+import {
+  buscarChegadas,
+  buscarEntregaDaOferta,
+  buscarOfertas,
+  cancelarOferta,
+  confirmarRetirada,
+  publicarOferta,
+} from './api'
+
+export const chavesDasOfertas = {
+  minhas: ['ofertas'] as const,
+  chegadas: ['ofertas', 'chegadas'] as const,
+  entrega: (id: string) => ['ofertas', id, 'entrega'] as const,
+}
+
+const INTERVALO_DA_ENTREGA_MS = 30_000
 
 // A lista guardada já não vale depois de publicar ou cancelar
 function useInvalidarOfertas() {
@@ -32,4 +47,25 @@ export function useCancelarOferta() {
 export function useConfirmarRetirada() {
   const invalidar = useInvalidarOfertas()
   return useMutation({ mutationFn: confirmarRetirada, onSuccess: invalidar })
+}
+
+export function useChegadas() {
+  return useQuery({
+    queryKey: chavesDasOfertas.chegadas,
+    queryFn: ({ signal }) => buscarChegadas(signal),
+  })
+}
+
+// Entregue, trocada pela retirada ou devolvida, a entrega não muda mais (SPEC-028, CA-10)
+function terminou(entrega: EntregaDoDoador | undefined): boolean {
+  return entrega?.situacao === 'entregue' || entrega?.fim !== undefined
+}
+
+export function useEntregaDaOferta(id: string) {
+  return useQuery({
+    queryKey: chavesDasOfertas.entrega(id),
+    queryFn: ({ signal }) => buscarEntregaDaOferta(id, signal),
+    refetchInterval: ({ state: { data } }) =>
+      data && !terminou(data) ? INTERVALO_DA_ENTREGA_MS : false,
+  })
 }

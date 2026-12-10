@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common'
 import { EntregasModule } from '../../compartilhado/entregas/entregas.module.js'
 import { PontuacaoModule } from '../pontuacao/pontuacao.module.js'
 
+import { AvisosAoDoadorService } from './avisos-ao-doador.service.js'
 import { AvisosDaEntregaService } from './avisos-da-entrega.service.js'
 import { ConexoesService } from './conexoes.service.js'
 import { DevolucaoService } from './devolucao.service.js'
@@ -25,6 +26,7 @@ import { TentativasDeEntregaService } from './tentativas-de-entrega.service.js'
     EsperaDaEntregaService,
     DevolucaoService,
     AvisosDaEntregaService,
+    AvisosAoDoadorService,
     RodadaDaEntrega,
   ],
 })

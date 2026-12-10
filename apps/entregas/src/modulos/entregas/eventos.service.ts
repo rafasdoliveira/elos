@@ -87,7 +87,12 @@ export class EventosService {
         // Só o evento que muda adia a consulta da rodada: o atrasado não diz a situação de agora
         const { count } = await tx.entrega.updateMany({
           where: maisAntigaQue(evento.referencia, em),
-          data: { situacao: evento.situacao, situacaoEm: em, ultimoEventoEm: agora },
+          data: {
+            situacao: evento.situacao,
+            situacaoEm: em,
+            ultimoEventoEm: agora,
+            coletaPrevistaEm: evento.coletaPrevistaEm ? new Date(evento.coletaPrevistaEm) : null,
+          },
         })
         const entrega = await tx.entrega.findUnique({ where: { referencia: evento.referencia } })
         if (!entrega) {

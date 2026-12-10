@@ -431,6 +431,17 @@ describe('painel do operador (e2e, SPEC-024)', () => {
       expect((resposta.body as DetalheDoPedidoDoOperador).situacao).toBe('entregador-designado')
     })
 
+    it('CA-1 (SPEC-028) · avançar até entregador-designado grava a previsão da coleta', async () => {
+      // Act
+      await operador().post(`/operador/pedidos/${pedido.id}/avanco`)
+
+      // Assert
+      const resposta = await chamar(ambiente.app).get(`/pedidos/${pedido.id}`)
+      const corpo = resposta.body as RespostaDoPedidoDeEntrega
+      const designado = Date.parse(corpo.historico[1].em)
+      expect(Date.parse(corpo.coletaPrevistaEm ?? '')).toBe(designado + 10 * MINUTO)
+    })
+
     it('CA-17 · simular sem entregador leva o recebido a sem-entregador, com o aviso', async () => {
       // Act
       const resposta = await operador().post(`/operador/pedidos/${pedido.id}/sem-entregador`)

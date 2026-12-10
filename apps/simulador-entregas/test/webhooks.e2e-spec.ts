@@ -59,6 +59,32 @@ describe('webhooks da mudança de situação (e2e, SPEC-023)', () => {
     })
   }
 
+  it('CA-1 (SPEC-028) · o evento da designação leva a previsão da coleta', async () => {
+    // Arrange
+    const designado = new Date(Date.parse(pedido.historico[0].em) + 2 * MINUTO)
+    await ambiente.app.get(AvancoService).rodada(designado)
+
+    // Act
+    await rodada(designado)
+
+    // Assert
+    expect(JSON.parse(chamada().corpo)).toMatchObject({
+      situacao: 'entregador-designado',
+      coletaPrevistaEm: depois(designado, 10).toISOString(),
+    })
+  })
+
+  it('CA-1 (SPEC-028) · o evento das outras situações vai sem a previsão', async () => {
+    // Arrange
+    const em = await cancelar()
+
+    // Act
+    await rodada(em)
+
+    // Assert
+    expect(JSON.parse(chamada().corpo)).not.toHaveProperty('coletaPrevistaEm')
+  })
+
   it('CA-1 · a mudança de situação sai assinada para o serviço de entregas, sem endereço nem contato', async () => {
     // Arrange
     const em = await cancelar()

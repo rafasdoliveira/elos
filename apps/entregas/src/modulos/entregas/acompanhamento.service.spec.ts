@@ -26,7 +26,11 @@ function entrega(dados: Record<string, unknown> = {}) {
   }
 }
 
-function montar(guardada: ReturnType<typeof entrega>, situacaoNoProvedor: string) {
+function montar(
+  guardada: ReturnType<typeof entrega>,
+  situacaoNoProvedor: string,
+  coletaPrevistaEm?: string,
+) {
   const prisma = {
     entrega: {
       findMany: vi.fn().mockResolvedValue([guardada]),
@@ -35,6 +39,7 @@ function montar(guardada: ReturnType<typeof entrega>, situacaoNoProvedor: string
         ...guardada,
         situacao: situacaoNoProvedor,
         situacaoEm: new Date('2026-12-10T12:40:00.000Z'),
+        coletaPrevistaEm: coletaPrevistaEm ? new Date(coletaPrevistaEm) : null,
       }),
       update: vi.fn((args: { data: Record<string, unknown> }) =>
         Promise.resolve({ ...guardada, ...args.data }),
@@ -49,6 +54,7 @@ function montar(guardada: ReturnType<typeof entrega>, situacaoNoProvedor: string
       distanciaEmKm: 5.8,
       valorEmCentavos: 1308,
       situacao: situacaoNoProvedor,
+      ...(coletaPrevistaEm && { coletaPrevistaEm }),
       historico: [{ situacao: situacaoNoProvedor, em: '2026-12-10T12:40:00.000Z' }],
     }),
   }
@@ -63,6 +69,61 @@ function montar(guardada: ReturnType<typeof entrega>, situacaoNoProvedor: string
 afterEach(() => vi.restoreAllMocks())
 
 describe('AcompanhamentoService', () => {
+  it('CA-2 (SPEC-028) · a consulta de 5 minutos grava a previsão da coleta do pedido', async () => {
+    // Arrange
+    const { servico, prisma } = montar(
+      entrega(),
+      'entregador-designado',
+      '2026-12-10T12:50:00.000Z',
+    )
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }))
+
+    // Act
+    await servico.acompanhar()
+
+    // Assert
+    expect(prisma.entrega.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          coletaPrevistaEm: new Date('2026-12-10T12:50:00.000Z'),
+        }) as object,
+      }),
+    )
+  })
+
+  it('CA-2 (SPEC-028) · o aviso à api leva a mesma previsão da coleta', async () => {
+    // Arrange
+    const { servico } = montar(entrega(), 'entregador-designado', '2026-12-10T12:50:00.000Z')
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }))
+
+    // Act
+    await servico.acompanhar()
+
+    // Assert
+    const [, opcoes] = (fetch.mock.calls[0] ?? []) as [URL, RequestInit]
+    expect(JSON.parse(opcoes.body as string)).toMatchObject({
+      situacao: 'entregador-designado',
+      coletaPrevistaEm: '2026-12-10T12:50:00.000Z',
+    })
+  })
+
+  it('CA-2 (SPEC-028) · sem previsão no pedido, o aviso vai sem o campo', async () => {
+    // Arrange
+    const { servico } = montar(entrega(), 'coletado')
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }))
+
+    // Act
+    await servico.acompanhar()
+
+    // Assert
+    const [, opcoes] = (fetch.mock.calls[0] ?? []) as [URL, RequestInit]
+    expect(JSON.parse(opcoes.body as string)).not.toHaveProperty('coletaPrevistaEm')
+  })
+
   it('CA-14 · avisa a api, com o token, quando a entrega muda para entregue', async () => {
     // Arrange
     const { servico, prisma } = montar(entrega(), 'entregue')

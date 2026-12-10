@@ -81,7 +81,11 @@ export class AcompanhamentoService {
         // banco não deixa a resposta atrasada desfazê-la (SPEC-023, CA-11)
         await this.prisma.entrega.updateMany({
           where: maisAntigaQue(entrega.referencia, em),
-          data: { situacao: pedido.situacao, situacaoEm: em },
+          data: {
+            situacao: pedido.situacao,
+            situacaoEm: em,
+            coletaPrevistaEm: pedido.coletaPrevistaEm ? new Date(pedido.coletaPrevistaEm) : null,
+          },
         })
         atual = await this.prisma.entrega.findUniqueOrThrow({
           where: { referencia: entrega.referencia },
@@ -98,6 +102,7 @@ export class AcompanhamentoService {
       referencia: atual.referencia,
       codigo: atual.codigo,
       situacao: atual.situacao as EventoDaEntrega['situacao'],
+      ...(atual.coletaPrevistaEm && { coletaPrevistaEm: atual.coletaPrevistaEm.toISOString() }),
       em: atual.situacaoEm.toISOString(),
     })
     await this.prisma.entrega.update({

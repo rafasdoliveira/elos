@@ -365,6 +365,8 @@ describe('Propor (e2e)', () => {
         'avisoDoValorEm',
         'devolvidaEm',
         'motivoDaDevolucao',
+        // Previsão da coleta (SPEC-028): só uma hora, sem dado das partes
+        'coletaPrevistaEm',
         'criadaEm',
         'diasSemDoacao',
         'equidade',

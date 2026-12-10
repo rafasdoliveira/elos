@@ -44,6 +44,7 @@ import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
+import { AvisosAoDoadorService } from './avisos-ao-doador.service.js'
 import { DevolucaoService } from './devolucao.service.js'
 import {
   INTERVALO_DA_TENTATIVA_MS,
@@ -96,6 +97,7 @@ export class PropostasService {
     private readonly registro: RegistroDeAcoes,
     private readonly entregas: ServicoDeEntregas,
     private readonly devolucao: DevolucaoService,
+    private readonly doador: AvisosAoDoadorService,
   ) {}
 
   async listar(sessao: Sessao): Promise<PropostaNaLista[]> {
@@ -513,17 +515,21 @@ export class PropostasService {
     const proximaTentativaEm = proposta.telefoneDaEntrega
       ? new Date(agora.getTime() + espera)
       : null
-    await this.prisma.$transaction(async (tx) => {
+    const mudou = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.situacaoDaEntrega.createMany({
         data: [{ propostaId: proposta.id, referencia, situacao, em: new Date(evento.em) }],
         skipDuplicates: true,
       })
       // O mesmo aviso de novo não pode adiar a próxima tentativa (SPEC-025, CA-3)
-      if (count === 0) return
+      if (count === 0) return false
       await tx.proposta.update({
         where: { id: proposta.id },
         data: {
           situacaoDaEntrega: situacao,
+          // A do pedido atual: sem ela no aviso, a de um pedido anterior não vale (SPEC-028, CA-21)
+          ...(situacao === 'entregador-designado' && {
+            coletaPrevistaEm: evento.coletaPrevistaEm ? new Date(evento.coletaPrevistaEm) : null,
+          }),
           ...(emEnvio && {
             referenciaDaEntrega: referencia,
             referenciaEmEnvio: null,
@@ -549,8 +555,12 @@ export class PropostasService {
           data: { situacao: 'concluida' },
         })
       }
+      return true
     })
     this.logger.log({ acao: 'entrega.situacao', situacao }, 'Situação da entrega')
+    // Só o cancelamento: o sem-entregador vem antes de algum entregador ser designado (SPEC-028,
+    // CA-16 e CA-17)
+    if (mudou && situacao === 'cancelado') await this.doador.coletaQueNaoVem(proposta.id, situacao)
   }
 
   // A entrega que falhou vira retirada (SPEC-025, CA-14 e CA-15). Tudo na condição da gravação: a
@@ -586,6 +596,7 @@ export class PropostasService {
       perfil: sessao.perfil,
       propostaId: id,
     })
+    await this.doador.coletaQueNaoVem(id, 'retirada')
   }
 
   // O novo valor vira o teto das próximas cotações, e a rodada pede em seguida (SPEC-026, CA-2)
