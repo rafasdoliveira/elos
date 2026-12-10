@@ -1,6 +1,6 @@
 {
   "name": "@elos/painel-simulador",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Painel do operador do simulador de entregas (SPEC-024, ADR-022), servido pelo próprio simulador",
   "type": "module",
