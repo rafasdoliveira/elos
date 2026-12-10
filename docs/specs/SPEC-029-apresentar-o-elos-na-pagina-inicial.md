@@ -6,7 +6,7 @@
 - **Aprovada por:** @rafasdoliveira, 2026-12-10
 - **Data:** 2026-12-10
 - **HU:** #264
-- **Issue:** —
+- **Issue:** #266
 - **Tipo:** feat
 - **Área:** web (`apps/web`): página inicial (`/`), módulo novo `apresentacao`; `/cadastro` (tipo já escolhido) e `index.html` (prévia do link)
 - **Origem:** conversa com @rafasdoliveira, 2026-12-10
