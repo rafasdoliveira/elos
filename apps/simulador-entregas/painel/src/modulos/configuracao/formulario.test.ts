@@ -42,7 +42,7 @@ describe('formulário da configuração (SPEC-027)', () => {
       'um tempo acima do limite',
       { minutosAteColeta: '1441' },
       undefined,
-      'Use um valor de 0 a 1.440.',
+      'Use um valor de 0 a 1440.',
     ],
     [
       'uma falha acima de 100%',
@@ -50,13 +50,13 @@ describe('formulário da configuração (SPEC-027)', () => {
       undefined,
       'Use um valor de 0 a 100.',
     ],
-    ['um tempo quebrado', { minutosAteDesignar: '1,5' }, undefined, 'Use um valor de 0 a 1.440.'],
-    ['um tempo vazio', { minutosAteEntrega: '' }, undefined, 'Use um valor de 0 a 1.440.'],
-    ['a tarifa base zerada', {}, { base: '0' }, 'Use um valor de 0,01 a 1.000,00.'],
+    ['um tempo quebrado', { minutosAteDesignar: '1,5' }, undefined, 'Use um valor de 0 a 1440.'],
+    ['um tempo vazio', { minutosAteEntrega: '' }, undefined, 'Use um valor de 0 a 1440.'],
+    ['a tarifa base zerada', {}, { base: '0' }, 'Use um valor de 0,01 a 1000,00.'],
     ['o valor por km acima do limite', {}, { porKm: '100,01' }, 'Use um valor de 0,00 a 100,00.'],
-    ['o prazo zerado', {}, { prazo: '0' }, 'Use um valor de 1 a 1.440.'],
-    ['um valor com três casas', {}, { base: '1,234' }, 'Use um valor de 0,01 a 1.000,00.'],
-  ])('CA-11 · recusa %s com "%s"', (_caso, mudanca, tarifa, mensagem) => {
+    ['o prazo zerado', {}, { prazo: '0' }, 'Use um valor de 1 a 1440.'],
+    ['um valor com três casas', {}, { base: '1,234' }, 'Use um valor de 0,01 a 1000,00.'],
+  ])('CA-11 · recusa %s', (_caso, mudanca, tarifa, mensagem) => {
     // Act
     const resultado = validar(mudanca, tarifa)
 

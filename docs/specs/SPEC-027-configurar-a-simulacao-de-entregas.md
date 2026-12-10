@@ -107,4 +107,4 @@ O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`; a tela (CA
 
 Conferido também no `pnpm completo`, pela borda local em `http://localhost:8081`: com a sessão do operador, a leitura e o `PUT` (204) funcionam e a leitura seguinte traz o valor novo; o `PUT` com `Origin` de outro endereço responde 403, e sem sessão, 401. Os limites do formulário vêm de `LIMITES_DA_CONFIGURACAO`, nos contratos, os mesmos do schema do servidor.
 
-Na #217, o `ConfiguracaoController` passou para o módulo `operador` do simulador, com os guards da sessão e do `Origin` da SPEC-024 e fora da chave de API (`@SemChaveDeApi()`); o `GuardaDoOperador`, que recusava todos, saiu. O e2e entra como operador.
+Na #217, o `ConfiguracaoController` passou para o módulo `operador` do simulador, com os guards da sessão e do `Origin` da SPEC-024 e fora da chave de API (`@SemChaveDeApi()`); o `GuardaDoOperador`, que recusava todos, saiu, e a frase do CA-7 "Até a sessão da SPEC-024 existir, toda chamada recebe 401" deixou de valer: com a sessão, as rotas respondem; sem ela, continuam 401. O e2e entra como operador e confere também o 403 com `Origin` de outro endereço.

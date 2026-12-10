@@ -103,7 +103,7 @@ describe('configuração da simulação (SPEC-027, tela 6.4)', () => {
     expect(campo('Até a coleta (min)')).toHaveValue('7')
   })
 
-  it('CA-13 · mostra a URL do webhook só como leitura e não mostra o segredo', async () => {
+  it('CA-13 · mostra a URL do webhook só como leitura e o segredo como "definido no ambiente"', async () => {
     // Act
     abrir()
 
@@ -114,6 +114,20 @@ describe('configuração da simulação (SPEC-027, tela 6.4)', () => {
     )
     expect(webhook.getByLabelText('URL do webhook')).toHaveAttribute('readonly')
     expect(webhook.getByText('Segredo da assinatura: definido no ambiente')).toBeInTheDocument()
+  })
+
+  it('CA-10 · mudar um campo depois de salvar tira "Configuração salva."', async () => {
+    // Arrange
+    abrir({ 'PUT /configuracao': [{ status: 204 }] })
+    await screen.findByLabelText('Até a coleta (min)')
+    salvar()
+    await screen.findByText('Configuração salva.')
+
+    // Act
+    digitar('Até a coleta (min)', '3')
+
+    // Assert
+    expect(screen.queryByText('Configuração salva.')).not.toBeInTheDocument()
   })
 
   it('CA-9 · o cabeçalho leva à configuração', async () => {

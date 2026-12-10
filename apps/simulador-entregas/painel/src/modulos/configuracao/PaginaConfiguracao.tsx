@@ -80,13 +80,16 @@ function Formulario({ configuracao }: { configuracao: RespostaDaConfiguracao }) 
     defaultValues: paraOFormulario(configuracao),
   })
 
+  // O que foi salvo vira o estado limpo do formulário: "Configuração salva." vale até o operador
+  // mudar um campo de novo
+  function enviar(dados: ConfiguracaoDaSimulacao) {
+    const digitados = formulario.getValues()
+    salvar.mutate(dados, { onSuccess: () => formulario.reset(digitados) })
+  }
+
   return (
     <Form {...formulario}>
-      <form
-        onSubmit={formulario.handleSubmit((dados) => salvar.mutate(dados))}
-        className="space-y-6"
-        noValidate
-      >
+      <form onSubmit={formulario.handleSubmit(enviar)} className="space-y-6" noValidate>
         <Secao
           titulo="Tarifas"
           descricao="Valem para as cotações seguintes; a cotação já feita mantém o valor."
@@ -138,7 +141,7 @@ function Formulario({ configuracao }: { configuracao: RespostaDaConfiguracao }) 
             />
           </CardContent>
         </Card>
-        {salvar.isSuccess && (
+        {salvar.isSuccess && !formulario.formState.isDirty && (
           <Alert>
             <AlertDescription>{MENSAGEM_DA_CONFIGURACAO_SALVA}</AlertDescription>
           </Alert>

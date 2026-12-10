@@ -7,8 +7,13 @@ import { z } from 'zod'
 
 type Limite = { min: number; max: number }
 
-const numero = new Intl.NumberFormat('pt-BR')
-const reais = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// Sem ponto de milhar: a mensagem mostra o limite do jeito que o campo aceita (1440, 1000,00)
+const numero = new Intl.NumberFormat('pt-BR', { useGrouping: false })
+const reais = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+})
 
 function mensagem(min: string, max: string): string {
   return `Use um valor de ${min} a ${max}.`
@@ -69,8 +74,8 @@ function tarifaParaOFormulario({
   prazoEmMinutos,
 }: ConfiguracaoDaSimulacao['tarifas']['moto']) {
   return {
-    base: reais.format(baseEmCentavos / 100).replace(/\./g, ''),
-    porKm: reais.format(porKmEmCentavos / 100).replace(/\./g, ''),
+    base: reais.format(baseEmCentavos / 100),
+    porKm: reais.format(porKmEmCentavos / 100),
     prazo: String(prazoEmMinutos),
   }
 }
