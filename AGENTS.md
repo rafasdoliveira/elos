@@ -4,7 +4,7 @@
 
 O Elos é uma plataforma de doações que conecta estabelecimentos comerciais doadores (restaurantes, padarias, supermercados, farmácias e outros) a ONGs e instituições que fazem trabalho social, em três frentes: **alimentação**, **saúde** e **assistência social**. As instituições cadastram suas necessidades prioritárias; os doadores informam o que têm para doar, com quantidade e condições; e a plataforma conecta as ofertas às necessidades, buscando uma distribuição justa e eficiente. O **anonimato entre doadores e instituições** é um pilar do produto (ADR-008): ele evita favorecimentos e que as doações se concentrem nas organizações mais visíveis.
 
-O projeto ainda não tem código nem integrações (ver `docs/agentes/estado-atual.md`). Quando houver API, o contrato dela é a referência: o agente não inventa campos nem endpoints, confere no contrato.
+O contrato da api é a referência: o agente não inventa campos nem endpoints, confere em `packages/contratos` e nas specs. O que está pendente ou em transição fica em `docs/agentes/estado-atual.md`.
 
 Vocabulário do domínio, usado igual nas HUs, nas specs, no código e na interface:
 

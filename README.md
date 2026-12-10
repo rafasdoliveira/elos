@@ -21,14 +21,17 @@ Trabalho final da disciplina Z262 da pós-graduação em Engenharia de Software 
 
 ## Situação
 
-**Em construção.** Já existem:
+**Entregue na v0.4.0 (10/12/2026), em produção e homologação.** O sistema cobre o fluxo completo:
 
-- o esqueleto do monorepo, com a api e o web verificando se o serviço está no ar;
-- as imagens Docker e o sistema inteiro na máquina local;
-- o CI;
-- as decisões de arquitetura;
-- o protótipo;
-- a primeira spec: o cadastro do doador pelo CNPJ ([SPEC-001](docs/specs/SPEC-001-cadastrar-doador-pelo-cnpj.md)).
+- cadastro de doadores e instituições pelo CNPJ ([SPEC-001](docs/specs/SPEC-001-cadastrar-doador-pelo-cnpj.md) e [SPEC-004](docs/specs/SPEC-004-cadastrar-instituicao-pelo-cnpj.md)), com aprovação do admin;
+- publicação de ofertas e registro de necessidades, com expiração automática;
+- conexão por pontuação (prioridade, urgência, proximidade e equidade), com pesos ajustáveis pelo admin e proposta aceita ou recusada pela instituição;
+- entrega simulada (cotação, pagamento simulado, novas tentativas e devolução) ou retirada com mensagens anônimas e código de confirmação;
+- denúncias de mensagens, moderação e painéis de impacto;
+- PWA, com as listas principais disponíveis sem conexão;
+- painel do operador do simulador de entregas.
+
+**Ambientes:** produção em https://elos.amorlin.dev e homologação em https://elos-homolog.amorlin.dev.
 
 O que está pendente ou em transição fica em [`docs/agentes/estado-atual.md`](docs/agentes/estado-atual.md), e o andamento no [quadro do projeto](https://github.com/users/rafasdoliveira/projects/2).
 
@@ -40,9 +43,9 @@ O que está pendente ou em transição fica em [`docs/agentes/estado-atual.md`](
 | API         | NestJS 12, Prisma 7, PostgreSQL 17                                 |
 | Contratos   | zod 4, compartilhados entre a api e o web                          |
 | Testes      | Vitest, Testing Library, supertest                                 |
-| Qualidade   | oxlint, Prettier, SonarQube Cloud e Trivy (planejados)             |
-| Implantação | Docker Compose na máquina local; no servidor, Terraform, Ansible e nginx (ADR-032, planejado) |
-| Observabilidade | logs com trace id no Loki, com o Grafana (ADR-014); métricas no Prometheus (ADR-024, planejadas) |
+| Qualidade   | oxlint, Prettier, SonarQube Cloud e Trivy                          |
+| Implantação | Docker Compose na máquina local; no servidor, Terraform, Ansible, nginx e Cloudflare Tunnel (ADR-010, ADR-032, ADR-034) |
+| Observabilidade | logs com trace id no Loki e no Grafana (ADR-014); métricas no Prometheus (ADR-024) |
 
 TypeScript em tudo, num monorepo pnpm. Os motivos de cada escolha estão nos [ADRs](docs/adr/README.md).
 
@@ -76,7 +79,7 @@ O web abre em http://localhost:5173 e a api em http://localhost:3000. O web cham
 pnpm completo
 ```
 
-Abre em http://localhost:8080. A api responde em http://localhost:8080/api/saude.
+Abre em http://localhost:8080. A api responde em http://localhost:8080/api/saude e o painel do simulador fica em http://localhost:8081.
 
 **Antes de abrir um PR:**
 
@@ -90,13 +93,15 @@ O `pnpm test:e2e` precisa do `pnpm banco` no ar. A lista completa de comandos es
 
 ```
 apps/
-  api/          API NestJS: módulos de domínio, Prisma e testes e2e
-  web/          aplicação React + Vite
+  api/                  API NestJS: módulos de domínio, Prisma e testes e2e
+  web/                  aplicação React + Vite (PWA)
+  entregas/             microsserviço de entregas, com banco próprio
+  simulador-entregas/   provedor de entrega simulado, com painel do operador
 packages/
-  contratos/    schemas zod das requisições e respostas da api
-docs/           specs, ADRs, arquitetura (C4), protótipo e postmortems
-infra/          configuração da infraestrutura (borda local do Compose)
-scripts/        convenções do git, quadro e labels, em Node puro
+  contratos/            schemas zod das requisições e respostas da api
+docs/                   specs, ADRs, arquitetura (C4), protótipo e postmortems
+infra/                  Terraform, Ansible, borda e observabilidade
+scripts/                convenções do git, quadro e labels, em Node puro
 ```
 
 Onde cada arquivo mora está no [mapa do código](docs/agentes/mapa-do-codigo.md).
