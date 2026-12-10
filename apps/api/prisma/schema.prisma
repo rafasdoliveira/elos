@@ -275,6 +275,14 @@ enum SituacaoDaProposta {
   aceita
   recusada
   expirada
+  // Aceita que passou adiante sem chegar (SPEC-026)
+  devolvida
+}
+
+enum MotivoDaDevolucao {
+  prazo
+  validade
+  desistencia
 }
 
 // Proposta da conexão (SPEC-010, ADR-019): o id é opaco, porque vai no link do e-mail (ADR-008).
@@ -285,46 +293,91 @@ enum FormaDeChegada {
 }
 
 model Proposta {
-  id                       String             @id @default(uuid()) @db.Uuid
-  ofertaId                 String             @db.Uuid
-  oferta                   Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
-  necessidadeId            String             @db.Uuid
-  necessidade              Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
-  situacao                 SituacaoDaProposta @default(pendente)
-  pontuacao                Int
-  prioridade               Int
-  urgencia                 Int
-  proximidade              Int
-  equidade                 Int
+  id                        String             @id @default(uuid()) @db.Uuid
+  ofertaId                  String             @db.Uuid
+  oferta                    Oferta             @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  necessidadeId             String             @db.Uuid
+  necessidade               Necessidade        @relation(fields: [necessidadeId], references: [id], onDelete: Cascade)
+  situacao                  SituacaoDaProposta @default(pendente)
+  pontuacao                 Int
+  prioridade                Int
+  urgencia                  Int
+  proximidade               Int
+  equidade                  Int
   // Os pesos usados, para a decisão continuar explicável se eles mudarem (ADR-019)
-  pesos                    Json
+  pesos                     Json
   // O histórico da instituição na hora do cálculo, para as frases da SPEC-011
-  diasSemDoacao            Int?
-  aceitasEm30Dias          Int
-  prazo                    DateTime
-  lembreteEnviadoEm        DateTime?
-  respondidaEm             DateTime?
+  diasSemDoacao             Int?
+  aceitasEm30Dias           Int
+  prazo                     DateTime
+  lembreteEnviadoEm         DateTime?
+  respondidaEm              DateTime?
   // Retirada (SPEC-012): o código sorteado no aceite e os erros da última hora (CA-9)
-  codigoDeRetirada         String?
-  retiradaEm               DateTime?
+  codigoDeRetirada          String?
+  retiradaEm                DateTime?
   // Como a doação chega (SPEC-019): escolhida depois do aceite, ou sozinha na oferta só de retirada
-  chegada                  FormaDeChegada?
+  chegada                   FormaDeChegada?
   // Entrega pelo serviço de entregas (ADR-018): o código do provedor, o valor (pagamento
   // simulado), a última situação avisada e quando chegou
-  codigoDaEntrega          String?
-  valorDaEntregaEmCentavos Int?
-  situacaoDaEntrega        String?
-  entregueEm               DateTime?
-  errosDeRetirada          Int                @default(0)
-  errosDeRetiradaDesde     DateTime?
-  expiradaEm               DateTime?
-  criadaEm                 DateTime           @default(now())
+  codigoDaEntrega           String?
+  valorDaEntregaEmCentavos  Int?
+  situacaoDaEntrega         String?
+  entregueEm                DateTime?
+  // Novas tentativas (SPEC-025): a referência do pedido atual no serviço de entregas, a do que está
+  // em envio, o teto confirmado pela instituição (ADR-027) e o telefone, apagado no fim da entrega
+  referenciaDaEntrega       String?            @db.Uuid
+  referenciaEmEnvio         String?            @db.Uuid
+  valorConfirmadoEmCentavos Int?
+  novaCotacaoEmCentavos     Int?
+  proximaTentativaEm        DateTime?
+  telefoneDaEntrega         String?
+  errosDeRetirada           Int                @default(0)
+  errosDeRetiradaDesde      DateTime?
+  expiradaEm                DateTime?
+  criadaEm                  DateTime           @default(now())
 
-  mensagens Mensagem[]
+  mensagens          Mensagem[]
+  situacoesDaEntrega SituacaoDaEntrega[]
+  valoresConfirmados ValorConfirmado[]
+
+  // Fim da entrega que falha (SPEC-026): a quantidade que o aceite somou à necessidade, para
+  // desfazê-la; a primeira falha e o prazo que conta dela; o e-mail do novo valor já enviado
+  quantidadeAceita  Int?
+  falhouEm          DateTime?
+  esperaAte         DateTime?
+  avisoDoValorEm    DateTime?
+  devolvidaEm       DateTime?
+  motivoDaDevolucao MotivoDaDevolucao?
 
   @@index([situacao, prazo])
   @@index([ofertaId])
   @@index([necessidadeId])
+}
+
+// O histórico da entrega, com a hora de cada situação (SPEC-025). A referência separa os pedidos da
+// mesma proposta, e o mesmo aviso de novo não entra duas vezes
+model SituacaoDaEntrega {
+  id         String   @id @default(uuid()) @db.Uuid
+  propostaId String   @db.Uuid
+  proposta   Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  referencia String   @db.Uuid
+  situacao   String
+  em         DateTime
+
+  @@unique([referencia, situacao])
+  @@index([propostaId])
+}
+
+// Cada valor da entrega que a instituição confirmou, quem e quando (SPEC-026, ADR-027)
+model ValorConfirmado {
+  id              String   @id @default(uuid()) @db.Uuid
+  propostaId      String   @db.Uuid
+  proposta        Proposta @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  valorEmCentavos Int
+  contaId         String   @db.Uuid
+  confirmadoEm    DateTime
+
+  @@index([propostaId])
 }
 
 // Convite para administrar o Elos (SPEC-009). Ainda sem conta: a conta nasce no aceite

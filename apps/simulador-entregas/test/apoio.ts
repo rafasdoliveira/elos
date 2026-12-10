@@ -1,9 +1,10 @@
+import { getStorageToken, type ThrottlerStorageService } from '@nestjs/throttler'
 import { randomUUID } from 'node:crypto'
 
 import type { INestApplication } from '@nestjs/common'
 import type { ConfigService } from '@nestjs/config'
 import { SchedulerRegistry } from '@nestjs/schedule'
-import { Test } from '@nestjs/testing'
+import { Test, type TestingModuleBuilder } from '@nestjs/testing'
 import type { NovoPedidoDeEntrega, RespostaDoPedidoDeEntrega } from '@elos/contratos'
 import { PARAMS_PROVIDER_TOKEN } from 'nestjs-pino'
 import request from 'supertest'
@@ -23,16 +24,18 @@ export interface Ambiente {
   logs: string[]
 }
 
-export async function subir(): Promise<Ambiente> {
+export async function subir(
+  ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder = (modulo) => modulo,
+): Promise<Ambiente> {
   const logs: string[] = []
   const config = { get: (chave: string) => (chave === 'NODE_ENV' ? 'test' : undefined) }
   const { pinoHttp } = opcoesDoLogger(config as unknown as ConfigService)
-  const modulo = await Test.createTestingModule({ imports: [AppModule] })
+  const construtor = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PARAMS_PROVIDER_TOKEN)
     .useValue({
       pinoHttp: [{ ...pinoHttp, level: 'info' }, { write: (linha: string) => logs.push(linha) }],
     })
-    .compile()
+  const modulo = await ajustar(construtor).compile()
   const app = modulo.createNestApplication<INestApplication<App>>()
   await app.init()
   // Os testes chamam as rodadas com o relógio que querem; a do relógio de verdade mandaria um
@@ -100,9 +103,16 @@ export async function entrar(app: INestApplication<App>): Promise<string> {
   return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
 }
 
+// O throttler guarda as contagens em dois mapas; o fechamento zera os dois e a próxima contagem
+// recomeça a varredura. Sem isso, os logins de todos os testes somam no limite do login (CA-3)
+export function zerarLimiteDeEntrada(app: INestApplication<App>): void {
+  app.get<ThrottlerStorageService>(getStorageToken()).onApplicationShutdown()
+}
+
 export function comoOperador(app: INestApplication<App>, cookie: string) {
   return {
     get: (caminho: string) => request(app.getHttpServer()).get(caminho).set('Cookie', cookie),
     post: (caminho: string) => request(app.getHttpServer()).post(caminho).set('Cookie', cookie),
+    put: (caminho: string) => request(app.getHttpServer()).put(caminho).set('Cookie', cookie),
   }
 }

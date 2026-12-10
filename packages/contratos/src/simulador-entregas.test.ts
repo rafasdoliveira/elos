@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  configuracaoDaSimulacao,
   SITUACOES_FINAIS_DO_PEDIDO,
   detalheDoPedidoDoOperador,
   entradaDoOperador,
@@ -174,5 +175,68 @@ describe('situações finais do pedido (SPEC-024)', () => {
       'entregue',
       'sem-entregador',
     ])
+  })
+})
+
+describe('configuracaoDaSimulacao', () => {
+  const CONFIGURACAO = {
+    modoManual: false,
+    minutosAteDesignar: 2,
+    minutosAteColeta: 10,
+    minutosAteEntrega: 30,
+    falhaSemEntregador: 10,
+    falhaCancelamento: 5,
+    tarifas: {
+      moto: { baseEmCentavos: 600, porKmEmCentavos: 122, prazoEmMinutos: 40 },
+      carro: { baseEmCentavos: 1200, porKmEmCentavos: 307, prazoEmMinutos: 70 },
+    },
+  }
+  const { tarifas } = CONFIGURACAO
+
+  function comMoto(tarifa: object) {
+    return { tarifas: { ...tarifas, moto: { ...tarifas.moto, ...tarifa } } }
+  }
+
+  it.each([
+    ['os valores iniciais', {}],
+    ['os tempos no mínimo', { minutosAteDesignar: 0, minutosAteColeta: 0, minutosAteEntrega: 0 }],
+    ['um tempo no máximo', { minutosAteEntrega: 1440 }],
+    ['as falhas nos extremos', { falhaSemEntregador: 0, falhaCancelamento: 100 }],
+    ['a tarifa no mínimo', comMoto({ baseEmCentavos: 1, porKmEmCentavos: 0, prazoEmMinutos: 1 })],
+    [
+      'a tarifa no máximo',
+      comMoto({ baseEmCentavos: 100_000, porKmEmCentavos: 10_000, prazoEmMinutos: 1440 }),
+    ],
+  ])('CA-2 · aceita %s', (_caso, dados) => {
+    // Act
+    const resultado = configuracaoDaSimulacao.safeParse({ ...CONFIGURACAO, ...dados })
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it.each([
+    ['tempo negativo', { minutosAteDesignar: -1 }],
+    ['tempo acima de um dia', { minutosAteColeta: 1441 }],
+    ['tempo quebrado', { minutosAteEntrega: 1.5 }],
+    ['falha negativa', { falhaSemEntregador: -1 }],
+    ['falha acima de 100%', { falhaCancelamento: 101 }],
+    ['modo manual em texto', { modoManual: 'sim' }],
+    ['tarifa base zerada', comMoto({ baseEmCentavos: 0 })],
+    ['tarifa base acima do limite', comMoto({ baseEmCentavos: 100_001 })],
+    ['valor por km negativo', comMoto({ porKmEmCentavos: -1 })],
+    ['valor por km acima do limite', comMoto({ porKmEmCentavos: 10_001 })],
+    ['prazo zerado', comMoto({ prazoEmMinutos: 0 })],
+    ['prazo acima de um dia', comMoto({ prazoEmMinutos: 1441 })],
+    ['campo a mais', { segredo: 'x' }],
+    ['campo a mais na tarifa', comMoto({ taxa: 1 })],
+    ['campo a menos', { modoManual: undefined }],
+    ['veículo a menos', { tarifas: { moto: tarifas.moto } }],
+  ])('CA-6 · recusa %s', (_caso, dados) => {
+    // Act
+    const resultado = configuracaoDaSimulacao.safeParse({ ...CONFIGURACAO, ...dados })
+
+    // Assert
+    expect(resultado.success).toBe(false)
   })
 })

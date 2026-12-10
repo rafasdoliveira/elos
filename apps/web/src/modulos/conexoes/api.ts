@@ -1,6 +1,7 @@
 import {
   cotacaoDaProposta,
   propostaDaInstituicao,
+  type ConfirmacaoDoValor,
   type CotacaoDaProposta,
   type PedidoDeEntregaDaProposta,
   propostasDaInstituicao,
@@ -38,6 +39,23 @@ export function pedirEntrega({
 
 export function escolherRetirada(id: string): Promise<void> {
   return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/retirada/escolha`, undefined)
+}
+
+// A entrega que falhou vira retirada (SPEC-025)
+export function trocarPorRetirada(id: string): Promise<void> {
+  return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/entrega/retirada`, undefined)
+}
+
+// A decisão sobre a entrega mais cara (SPEC-026)
+export function confirmarValor({
+  id,
+  ...valor
+}: ConfirmacaoDoValor & { id: string }): Promise<void> {
+  return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/entrega/valor`, valor)
+}
+
+export function desistirDaDoacao(id: string): Promise<void> {
+  return enviarSemResposta(`/propostas/${encodeURIComponent(id)}/desistencia`, undefined)
 }
 
 export function recusarProposta(id: string): Promise<void> {

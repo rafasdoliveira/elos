@@ -3,7 +3,6 @@ import type {
   PedidosDoOperador,
   RespostaDoPedidoDeEntrega,
 } from '@elos/contratos'
-import { getStorageToken, type ThrottlerStorageService } from '@nestjs/throttler'
 import request from 'supertest'
 
 import { WebhooksService } from '../src/modulos/webhooks/webhooks.service.js'
@@ -16,6 +15,7 @@ import {
   pedir,
   SENHA_DO_OPERADOR,
   subir,
+  zerarLimiteDeEntrada as zerarLimite,
 } from './apoio.js'
 
 const MINUTO = 60 * 1000
@@ -39,10 +39,8 @@ describe('painel do operador (e2e, SPEC-024)', () => {
 
   afterAll(() => ambiente.app.close())
 
-  // O throttler guarda as contagens em dois mapas; o fechamento zera os dois e a próxima contagem
-  // recomeça a varredura. Sem isso, os logins de todos os testes somam no limite do CA-3
   function zerarLimiteDeEntrada(): void {
-    ambiente.app.get<ThrottlerStorageService>(getStorageToken()).onApplicationShutdown()
+    zerarLimite(ambiente.app)
   }
 
   function http() {
