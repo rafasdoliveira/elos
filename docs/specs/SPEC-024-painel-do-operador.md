@@ -1,6 +1,6 @@
 # SPEC-024 · Operar os pedidos no painel do simulador
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
@@ -113,3 +113,37 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `217-operar-os-pedidos-no-painel-do-simulador`. Os testes do servidor (`apps/simulador-entregas/test/operador.e2e-spec.ts`, `test/painel-estatico.e2e-spec.ts` e `src/modulos/operador/sessao.service.spec.ts`) vieram antes do código; os das telas (`apps/simulador-entregas/painel/src/modulos/`) foram escritos junto com elas.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `operador.e2e-spec.ts`; `painel-estatico.e2e-spec.ts`; `sessao/sessao.test.tsx` | ✅ |
+| CA-2 | `operador.e2e-spec.ts`; `sessao/sessao.test.tsx`; contratos | ✅ |
+| CA-3 | `operador.e2e-spec.ts`; `sessao/sessao.test.tsx` | ✅ |
+| CA-4 | `operador.e2e-spec.ts`; `painel-estatico.e2e-spec.ts` | ✅ |
+| CA-5 | `sessao/sessao.test.tsx` | ✅ |
+| CA-6 | `operador.e2e-spec.ts`; `sessao/sessao.test.tsx` | ✅ |
+| CA-7 | `operador.e2e-spec.ts` | ✅ |
+| CA-8 | `sessao.service.spec.ts` | ✅ |
+| CA-9 | `operador.e2e-spec.ts`; `pedidos/PaginaPedidos.test.tsx` | ✅ |
+| CA-10 | `operador.e2e-spec.ts`; `pedidos/PaginaPedidos.test.tsx` | ✅ |
+| CA-11 | `operador.e2e-spec.ts`; `pedidos/PaginaPedidos.test.tsx` | ✅ |
+| CA-12 | `operador.e2e-spec.ts`; `pedidos/PaginaPedidos.test.tsx` | ✅ |
+| CA-13 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx`; contratos | ✅ |
+| CA-14 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-15 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-16 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-17 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-18 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-19 | `pedidos/situacao.test.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-20 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-21 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-22 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-23 | `operador.e2e-spec.ts`; `pedidos/PaginaPedido.test.tsx` | ✅ |
+| CA-24 | `operador.e2e-spec.ts` | ✅ |
+
+Conferido também no `pnpm completo`, pela borda local em `http://localhost:8081`: a raiz leva a `/painel/`, a API do provedor responde 404 nessa porta, o login com a senha local funciona e a chamada com `Origin` de outro endereço responde 403. O painel nos servidores depende das "Pendências de outros times".
+

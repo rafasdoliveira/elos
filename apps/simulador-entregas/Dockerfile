@@ -10,11 +10,15 @@ RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/simulador-entregas/package.json apps/simulador-entregas/
+COPY apps/simulador-entregas/painel/package.json apps/simulador-entregas/painel/
 COPY packages/contratos/package.json packages/contratos/
-RUN pnpm install --frozen-lockfile --filter @elos/simulador-entregas...
+RUN pnpm install --frozen-lockfile --filter @elos/simulador-entregas... --filter @elos/painel-simulador...
 COPY packages/contratos packages/contratos
 COPY apps/simulador-entregas apps/simulador-entregas
-RUN pnpm --filter @elos/contratos build && pnpm --filter @elos/simulador-entregas build
+# O painel do operador (SPEC-024) sai em painel/dist, que o servidor entrega em /painel
+RUN pnpm --filter @elos/contratos build \
+  && pnpm --filter @elos/painel-simulador build \
+  && pnpm --filter @elos/simulador-entregas build
 # --legacy: o workspace não usa inject-workspace-packages, e o deploy copia os contratos assim mesmo
 RUN pnpm --filter @elos/simulador-entregas deploy --prod --legacy /saida
 # Só o WebAssembly do PostgreSQL fica, como na api (#82)

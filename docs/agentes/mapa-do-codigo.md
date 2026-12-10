@@ -40,7 +40,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `pnpm-workspace.yaml` | Pacotes do workspace, os que podem rodar script de instalação (`allowBuilds`) e versões forçadas por vulnerabilidade (`overrides`) |
 | `docker-compose.yml`  | PostgreSQL de desenvolvimento (`pnpm banco`) e o perfil `completo` pelas imagens (`pnpm completo`), com o serviço de entregas e o simulador |
 | `.dockerignore`       | O que fica fora do contexto do build das imagens (`node_modules`, `dist`, `.env`, `.git`) |
-| `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web; `/api/interno` responde 404 |
+| `infra/compose/borda.conf` | nginx da borda do perfil `completo`: `/api` para a api, sem o prefixo, e o resto para o web; `/api/interno` responde 404; na 8081, só `/painel` e `/operador` do simulador (SPEC-024) |
 | `infra/ansible/servidor.yml` | Playbook que prepara o servidor: Docker em versão fixa, runner self-hosted, `/srv/elos/`, SSH só por chave, atualizações de segurança (como rodar em `docs/agentes/infra.md`) |
 | `infra/ansible/ansible.cfg`, `inventario.exemplo.yml` | Configuração do Ansible e modelo do inventário; o `inventario.yml` real fica fora do Git (ADR-034) |
 | `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
@@ -153,12 +153,15 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
 | `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
 | `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `src/modulos/operador/`         | API do painel em `/operador/*` (SPEC-024): login do operador com sessão no banco (`sessao.*`), guards da sessão e do `Origin` (`guardas.ts`), lista, detalhe, controles e reenvio de aviso (`painel.*`) |
+| `src/compartilhado/painel/`     | `servirPainel`: entrega o build do painel em `/painel` e leva a raiz até ele |
+| `painel/`                       | Painel do operador (`@elos/painel-simulador`, React, Vite e shadcn/ui): `modulos/sessao` (entrar, sair, área com sessão) e `modulos/pedidos` (lista, detalhe, controles e avisos), no molde do web |
 | `src/modulos/webhooks/`         | `webhooks.service.ts` assina e envia os eventos de mudança de situação, com novas tentativas por 24 h; `rodada-dos-webhooks.ts` roda o envio a cada 5 s (SPEC-023) |
 | `Dockerfile`, `iniciar.mjs`     | Imagem `elos-simulador`, no molde da api (#199)                |
-| `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
+| `src/compartilhado/acesso/`     | Guard global da chave de API; as rotas com `@SemChaveDeApi()` (as do painel) ficam fora dele |
 | `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
 | `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
-| `test/`                         | E2e por critério da SPEC-017 e da SPEC-023; `apoio.ts` sobe o app sem as rodadas do relógio e captura o log |
+| `test/`                         | E2e por critério da SPEC-017, da SPEC-023 e da SPEC-024; `apoio.ts` sobe o app sem as rodadas do relógio, captura o log e entra como operador |
 
 ### `packages/contratos`
 
@@ -176,6 +179,6 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/denuncias.ts` | `novaDenuncia`, `encerramentoDaDenuncia`, `denunciaNaLista`, `detalheDaDenuncia`, os rótulos dos motivos e as mensagens da denúncia (SPEC-022) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
-| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023) |
+| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023); entrada, lista e detalhe do painel do operador e os rótulos das situações (SPEC-024) |
 | `src/entregas.ts` | API do serviço de entregas para a api: cotação, pedido com a referência e o evento de situação (ADR-018, SPEC-019) |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

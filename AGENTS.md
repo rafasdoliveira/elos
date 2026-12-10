@@ -58,7 +58,7 @@ apps/
     src/compartilhado/    infraestrutura usada por vários módulos (PrismaService; logs com trace id, filtro de exceções e RegistroDeAcoes)
     test/                 testes e2e (*.e2e-spec.ts), com o banco real
   entregas/               NestJS: microsserviço de entregas com provedor simulado e banco próprio (ADR-018)
-  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com banco próprio (ADR-022); webhooks e painel do operador planejados
+  simulador-entregas/     NestJS e React: plataforma de entrega simulada, tratada como sistema externo, com banco próprio (ADR-022); webhooks assinados e painel do operador em `painel/` (React, servido pelo próprio simulador em `/painel`)
   web/                    React + Vite
     src/rotas.tsx         junta as rotas dos módulos, com as páginas de "não encontrado" e de erro
     src/modulos/<modulo>/ telas e componentes de um assunto, com rotas.tsx, api.ts (chamadas à api) e consultas.ts (hooks do TanStack Query)
@@ -88,9 +88,10 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | -------------------------- | ----------------------------------------------------------------------- |
 | Instalar dependências      | `pnpm install`                                                          |
 | Subir o PostgreSQL         | `pnpm banco` (Docker; credenciais no `.env.example`)                    |
-| Sistema inteiro pelas imagens | `pnpm completo` (web, api, entregas, simulador e banco em `http://localhost:8080`; ADR-032) |
+| Sistema inteiro pelas imagens | `pnpm completo` (web, api, entregas, simulador e banco em `http://localhost:8080`, e o painel do simulador em `http://localhost:8081`; ADR-032) |
 | Rodar localmente           | `pnpm dev` (web em `http://localhost:5173`, api em `http://localhost:3000`) |
 | Simulador de entregas      | `pnpm simulador` (porta 3002; fora do `pnpm dev`, ver `docs/agentes/estado-atual.md`) |
+| Painel do simulador        | `pnpm --filter @elos/painel-simulador dev` (porta 5174, com o `pnpm simulador` no ar) |
 | Serviço de entregas        | `pnpm entregas` (porta 3001; fora do `pnpm dev`, com o simulador no ar) |
 | Testes (execução única)    | `pnpm test`                                                             |
 | Testes e2e da api          | `pnpm test:e2e` (precisa do `pnpm banco`; inclui o simulador e o serviço de entregas) |

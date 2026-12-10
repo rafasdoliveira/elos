@@ -1,0 +1,44 @@
+import { Link, Navigate, Outlet, useNavigate } from 'react-router'
+
+import { Button } from '@/components/ui/button'
+
+import { useSair, useSessao } from './consultas'
+
+// As telas que pedem a sessão: sem ela, o painel leva à tela de entrar (CA-5)
+export function AreaDoOperador() {
+  const sessao = useSessao()
+  const sair = useSair()
+  const navegar = useNavigate()
+
+  if (sessao.isPending) return <p className="p-6 text-muted-foreground">Carregando…</p>
+  if (sessao.isError) return <Navigate to="/entrar" replace />
+
+  return (
+    <div className="min-h-svh bg-muted">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+          <Link to="/" className="font-semibold">
+            Entregas Simuladas
+          </Link>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-muted-foreground">{sessao.data.usuario}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                sair.mutate(undefined, {
+                  onSettled: () => void navegar('/entrar', { replace: true }),
+                })
+              }
+            >
+              Sair
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-6">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
