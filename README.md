@@ -1,5 +1,6 @@
 # Elos
 
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=rafasdoliveira_elos&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=rafasdoliveira_elos)
 ![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)

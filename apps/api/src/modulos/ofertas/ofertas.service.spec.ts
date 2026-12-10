@@ -595,7 +595,7 @@ describe('OfertasService · entregas e retiradas (SPEC-028)', () => {
     await service.chegadas(DOADOR)
 
     // Assert
-    const { select } = prisma.proposta.findMany.mock.calls[0]?.[0] as { select: object }
+    const [{ select }] = prisma.proposta.findMany.mock.calls[0] as unknown as [{ select: object }]
     expect(Object.keys(select)).not.toContain('necessidade')
     expect(Object.keys(select)).not.toContain('valorDaEntregaEmCentavos')
   })
@@ -793,7 +793,7 @@ describe('OfertasService · entregas e retiradas (SPEC-028)', () => {
     await service.entrega(ID_DA_OFERTA, DOADOR)
 
     // Assert
-    const { select } = prisma.proposta.findFirst.mock.calls[0]?.[0] as { select: object }
+    const [{ select }] = prisma.proposta.findFirst.mock.calls[0] as unknown as [{ select: object }]
     expect(Object.keys(select)).not.toContain('necessidade')
     expect(Object.keys(select)).not.toContain('valorDaEntregaEmCentavos')
   })

@@ -115,7 +115,7 @@ describe('AvisosAoDoadorService (SPEC-028)', () => {
     await service.coletaQueNaoVem(PROPOSTA, 'cancelado')
 
     // Assert
-    const { select } = prisma.proposta.findUnique.mock.calls[0]?.[0] as { select: object }
+    const [{ select }] = prisma.proposta.findUnique.mock.calls[0] as unknown as [{ select: object }]
     expect(select).not.toHaveProperty('necessidade')
     expect(mensagem(email).texto).not.toMatch(/instituicao\//)
   })

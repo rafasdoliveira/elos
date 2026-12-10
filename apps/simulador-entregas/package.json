@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm prisma:gerar",
     "test": "vitest run",
-    "test:e2e": "pnpm prisma:gerar && vitest run --config ./vitest.config.e2e.ts",
+    "test:e2e": "pnpm prisma:gerar && vitest run --config ./vitest.config.e2e.ts --coverage",
     "prisma:gerar": "prisma generate",
     "prisma:migrar": "prisma migrate dev",
     "prisma:aplicar": "prisma migrate deploy"
@@ -53,6 +53,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "pino-pretty": "^13.2.0",

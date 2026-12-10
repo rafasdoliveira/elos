@@ -552,3 +552,331 @@ describe('motivoSemEntrega', () => {
     expect(motivo).toBeUndefined()
   })
 })
+
+// A proposta como o buscar a lê do banco: aceita, de moto, sem forma escolhida e com a validade
+// longe (SPEC-011, SPEC-012, SPEC-019, SPEC-025, SPEC-026)
+function encontrada(dados: Record<string, unknown> = {}) {
+  return {
+    id: ID,
+    situacao: 'aceita',
+    prazo: new Date('2026-12-09T14:00:00Z'),
+    pontuacao: 72,
+    prioridade: 80,
+    urgencia: 60,
+    proximidade: 70,
+    equidade: 75,
+    diasSemDoacao: 12,
+    aceitasEm30Dias: 1,
+    codigoDeRetirada: null,
+    retiradaEm: null,
+    chegada: null,
+    codigoDaEntrega: null,
+    valorDaEntregaEmCentavos: null,
+    situacaoDaEntrega: null,
+    entregueEm: null,
+    referenciaEmEnvio: null,
+    valorConfirmadoEmCentavos: null,
+    novaCotacaoEmCentavos: null,
+    proximaTentativaEm: null,
+    esperaAte: null,
+    quantidadeAceita: null,
+    motivoDaDevolucao: null,
+    situacoesDaEntrega: [],
+    oferta: {
+      produto: 'Arroz',
+      categoria: 'alimentos',
+      validade: new Date('2027-03-01T00:00:00Z'),
+      modo: 'moto',
+      telefoneParaColeta: '(85) 90000-0001',
+      itens: [{ refrigerado: false }],
+      doador: { endereco: 'Rua do Doador, 10 · Centro · Fortaleza/CE', cep: '60000000' },
+    },
+    necessidade: {
+      descricao: 'Arroz para as refeições',
+      quantidade: 60,
+      atendido: 10,
+      unidade: 'kg',
+      prioridade: 'alta',
+      instituicao: { cep: '60020000' },
+    },
+    ...dados,
+  }
+}
+
+const ENTREGA = {
+  chegada: 'entrega',
+  codigoDaEntrega: 'ENT-7K2M',
+  valorDaEntregaEmCentavos: 1308,
+}
+
+async function buscar(dados: Record<string, unknown> = {}) {
+  const { service, prisma } = montar()
+  prisma.proposta.findFirst.mockResolvedValue(encontrada(dados))
+  return service.buscar(ID, INSTITUICAO, AGORA)
+}
+
+describe('PropostasService.buscar', () => {
+  it('responde 404 sem a proposta da instituição', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+    prisma.proposta.findFirst.mockResolvedValue(null)
+
+    // Act
+    const busca = service.buscar(ID, INSTITUICAO, AGORA)
+
+    // Assert
+    await expect(busca).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('responde 404 com um id fora do formato, sem ir ao banco', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    const busca = service.buscar('1', INSTITUICAO, AGORA)
+
+    // Assert
+    await expect(busca).rejects.toMatchObject({ status: 404 })
+    expect(prisma.proposta.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('a pendente não leva retirada nem chegada', async () => {
+    // Act
+    const proposta = await buscar({ situacao: 'pendente', codigoDeRetirada: '123456' })
+
+    // Assert
+    expect(proposta).not.toHaveProperty('codigoDeRetirada')
+    expect(proposta).not.toHaveProperty('chegada')
+    expect(proposta.necessidade).toEqual({
+      descricao: 'Arroz para as refeições',
+      falta: 50,
+      unidade: 'kg',
+    })
+  })
+
+  it('a devolvida leva o motivo e a quantidade aceita', async () => {
+    // Act
+    const proposta = await buscar({
+      situacao: 'devolvida',
+      motivoDaDevolucao: 'desistencia',
+      quantidadeAceita: 20,
+    })
+
+    // Assert
+    expect(proposta).toMatchObject({ motivoDaDevolucao: 'desistencia', quantidadeAceita: 20 })
+  })
+
+  it('SPEC-012 · antes da retirada, leva o endereço e o código de retirada', async () => {
+    // Act
+    const proposta = await buscar({ chegada: 'retirada', codigoDeRetirada: '123456' })
+
+    // Assert
+    expect(proposta).toMatchObject({
+      chegada: 'retirada',
+      enderecoDeRetirada: 'Rua do Doador, 10 · Centro · Fortaleza/CE',
+      codigoDeRetirada: '123456',
+    })
+  })
+
+  it('SPEC-012 · depois da retirada, só a data, sem o endereço', async () => {
+    // Act
+    const proposta = await buscar({
+      chegada: 'retirada',
+      codigoDeRetirada: '123456',
+      retiradaEm: new Date('2026-12-09T11:00:00Z'),
+    })
+
+    // Assert
+    expect(proposta.retiradaEm).toBe('2026-12-09T11:00:00.000Z')
+    expect(proposta).not.toHaveProperty('enderecoDeRetirada')
+  })
+
+  it('SPEC-019 · sem forma escolhida e com os dados completos, a entrega fica oferecida', async () => {
+    // Act
+    const proposta = await buscar()
+
+    // Assert
+    expect(proposta).toMatchObject({ id: ID, situacao: 'aceita', produto: 'Arroz' })
+    expect(proposta).not.toHaveProperty('semEntrega')
+    expect(proposta).not.toHaveProperty('chegada')
+  })
+
+  it('ADR-008 · nada do doador chega à instituição além do endereço de retirada', async () => {
+    // Act
+    const proposta = await buscar({ chegada: 'retirada', codigoDeRetirada: '123456' })
+
+    // Assert
+    const texto = JSON.stringify(proposta)
+    expect(texto).not.toContain('90000-0001')
+    expect(texto).not.toContain('60000000')
+    expect(texto).not.toContain('60020000')
+  })
+
+  it.each([
+    [
+      'refrigerado',
+      { oferta: { ...encontrada().oferta, modo: 'retirada', itens: [{ refrigerado: true }] } },
+    ],
+    ['limite', { oferta: { ...encontrada().oferta, modo: 'retirada' } }],
+    ['dados', { oferta: { ...encontrada().oferta, telefoneParaColeta: null } }],
+  ])('SPEC-019 · diz o motivo de só haver a retirada (%s)', async (motivo, dados) => {
+    // Act
+    const proposta = await buscar(dados)
+
+    // Assert
+    expect(proposta.semEntrega).toBe(motivo)
+  })
+
+  it('SPEC-025 · a entrega leva o código, a situação, o valor e o histórico', async () => {
+    // Act
+    const proposta = await buscar({
+      ...ENTREGA,
+      situacaoDaEntrega: 'em-transito',
+      situacoesDaEntrega: [{ situacao: 'recebido', em: new Date('2026-12-09T10:00:00Z') }],
+      entregueEm: null,
+    })
+
+    // Assert
+    expect(proposta.entrega).toEqual({
+      codigo: 'ENT-7K2M',
+      situacao: 'em-transito',
+      valorEmCentavos: 1308,
+      historico: [{ situacao: 'recebido', em: '2026-12-09T10:00:00.000Z' }],
+    })
+  })
+
+  it('a entrega antiga, sem situação guardada, aparece como recebida e sem histórico', async () => {
+    // Act
+    const proposta = await buscar({ ...ENTREGA, entregueEm: new Date('2026-12-09T11:00:00Z') })
+
+    // Assert
+    expect(proposta.entrega).toEqual({
+      codigo: 'ENT-7K2M',
+      situacao: 'recebido',
+      valorEmCentavos: 1308,
+    })
+    expect(proposta.entregueEm).toBe('2026-12-09T11:00:00.000Z')
+  })
+
+  it('SPEC-026 · a entrega sem entregador leva o prazo, a nova tentativa e a nova cotação', async () => {
+    // Act
+    const proposta = await buscar({
+      ...ENTREGA,
+      situacaoDaEntrega: 'sem-entregador',
+      esperaAte: new Date('2026-12-10T12:00:00Z'),
+      proximaTentativaEm: new Date('2026-12-09T12:30:00Z'),
+      novaCotacaoEmCentavos: 1500,
+    })
+
+    // Assert
+    expect(proposta.entrega?.falha).toEqual({
+      validadeVencida: false,
+      podeTrocar: true,
+      esperaAte: '2026-12-10T12:00:00.000Z',
+      proximaTentativaEm: '2026-12-09T12:30:00.000Z',
+      novaCotacao: { valorEmCentavos: 1500, confirmadoEmCentavos: 1308 },
+    })
+  })
+
+  it('ADR-027 · a nova cotação compara com o valor que a instituição confirmou', async () => {
+    // Act
+    const proposta = await buscar({
+      ...ENTREGA,
+      situacaoDaEntrega: 'cancelado',
+      novaCotacaoEmCentavos: 1800,
+      valorConfirmadoEmCentavos: 1500,
+      referenciaEmEnvio: 'pedido-em-envio',
+    })
+
+    // Assert
+    expect(proposta.entrega?.falha).toEqual({
+      validadeVencida: false,
+      podeTrocar: false,
+      novaCotacao: { valorEmCentavos: 1800, confirmadoEmCentavos: 1500 },
+    })
+  })
+
+  it('SPEC-025 · com a validade vencida, a falha não oferece troca nem nova tentativa', async () => {
+    // Act
+    const proposta = await buscar({
+      ...ENTREGA,
+      situacaoDaEntrega: 'cancelado',
+      esperaAte: new Date('2026-12-10T12:00:00Z'),
+      proximaTentativaEm: new Date('2026-12-09T12:30:00Z'),
+      novaCotacaoEmCentavos: 1500,
+      oferta: { ...encontrada().oferta, validade: new Date('2026-12-01T00:00:00Z') },
+    })
+
+    // Assert
+    expect(proposta.entrega?.falha).toEqual({ validadeVencida: true, podeTrocar: false })
+  })
+})
+
+describe('PropostasService · a decisão sobre o valor novo (SPEC-026)', () => {
+  function aguardando(...respostas: unknown[]) {
+    const montado = montar()
+    montado.prisma.proposta.findFirst.mockReset()
+    for (const resposta of respostas)
+      montado.prisma.proposta.findFirst.mockResolvedValueOnce(resposta)
+    const valorConfirmado = { create: vi.fn().mockResolvedValue({}) }
+    Object.assign(montado.tx, { valorConfirmado })
+    return { ...montado, valorConfirmado }
+  }
+
+  it('confirma o valor novo, que vira o teto, e registra a ação', async () => {
+    // Arrange
+    const { service, tx, valorConfirmado, registro } = aguardando({ id: ID }, { id: ID })
+
+    // Act
+    await service.confirmarValor(ID, 1500, INSTITUICAO, AGORA)
+
+    // Assert
+    expect(tx.proposta.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          valorConfirmadoEmCentavos: 1500,
+          proximaTentativaEm: AGORA,
+        }),
+      }),
+    )
+    expect(valorConfirmado.create).toHaveBeenCalled()
+    expect(registro.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({ acao: 'proposta.valor_confirmado' }),
+    )
+  })
+
+  it('recusa com 409 quando o valor mudou antes da confirmação', async () => {
+    // Arrange
+    const { service, tx, valorConfirmado } = aguardando({ id: ID }, { id: ID })
+    tx.proposta.updateMany.mockResolvedValueOnce({ count: 0 })
+
+    // Act
+    const confirmacao = service.confirmarValor(ID, 1500, INSTITUICAO, AGORA)
+
+    // Assert
+    await expect(confirmacao).rejects.toMatchObject({ status: 409 })
+    expect(valorConfirmado.create).not.toHaveBeenCalled()
+  })
+
+  it('responde 404 sem a proposta da instituição', async () => {
+    // Arrange
+    const { service } = aguardando(null)
+
+    // Act
+    const desistencia = service.desistir(ID, INSTITUICAO, AGORA)
+
+    // Assert
+    await expect(desistencia).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('recusa com 409 quando não há valor novo a decidir', async () => {
+    // Arrange
+    const { service } = aguardando({ id: ID }, null)
+
+    // Act
+    const desistencia = service.desistir(ID, INSTITUICAO, AGORA)
+
+    // Assert
+    await expect(desistencia).rejects.toMatchObject({ status: 409 })
+  })
+})

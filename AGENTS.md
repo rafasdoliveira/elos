@@ -33,6 +33,7 @@ Decisão e alternativas no ADR-009.
 - **Banco:** PostgreSQL 17 com Prisma 7 (gerador `prisma-client`, adaptador `@prisma/adapter-pg`); o cliente é gerado em `apps/api/src/generated/prisma`, fora do git
 - **Contratos:** zod 4 em `packages/contratos`, usados pela api (tipos das respostas) e pelo web (validação das respostas)
 - **Testes:** Vitest 5 nos três pacotes; Testing Library e jsdom no web; supertest nos e2e da api
+- **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo de 80% de linhas e branches, no `vitest.config.ts` de cada pacote; no simulador, pelos e2e) e SonarQube Cloud (`sonar-project.properties`, job "Qualidade" do `ci.yml`, quality gate obrigatório) (ADR-016)
 - **Logs:** pino (`nestjs-pino`) em JSON, com trace id por requisição, em `apps/api/src/compartilhado/logs/` (ADR-014)
 - **Lint e formatação:** oxlint (com `--type-aware` na api) e Prettier (sem ponto e vírgula, aspas simples, 100 colunas)
 - **Autenticação:** e-mail e senha, JWT em cookie httpOnly, perfis `admin`, `instituicao` e `empresa` (doador); `@nestjs/jwt`, `argon2`, `cookie-parser`, `@nestjs/throttler`, com guards globais em `apps/api/src/compartilhado/sessao/` (ADR-012, SPEC-002)
@@ -43,7 +44,6 @@ Decisão e alternativas no ADR-009.
 
 Decididas e ainda não instaladas (entram com as issues de implementação; ver `docs/agentes/estado-atual.md`):
 
-- **Qualidade:** cobertura com `@vitest/coverage-v8` (mínimo 80%) e SonarQube Cloud (ADR-016)
 - **Implantação:** sem Kubernetes (ADR-032). Na máquina local, o sistema inteiro pelo Docker Compose (perfis `completo` e `observabilidade`); no servidor, o deploy do ADR-010: Terraform com o provider Docker (`infra/terraform/`), nginx na borda atrás do Cloudflare Tunnel (ADR-034) e runner self-hosted, com o servidor preparado pelo Ansible (`infra/ansible/`, como rodar em `docs/agentes/infra.md`)
 
 ## Estrutura
@@ -148,7 +148,7 @@ Valem para qualquer stack:
 - **Contratos:** schema testado com `safeParse` nos casos válidos e inválidos
 - **Mock:** só a fronteira (banco, rede, relógio): na api, o `fetch` e o `PrismaService`; no web, o adaptador do Axios (`src/testes/api-falsa.ts`); nunca funções do próprio módulo
 - Vitest com `globals`: `describe`, `it`, `expect` e `vi` sem import na api e no web
-- **Cobertura (ADR-016):** mínimo de 80% de linhas e branches no que é principal: contratos, services, guards, pipes e funções de `compartilhado/` na api; `api.ts`, `consultas.ts`, hooks e funções no web. Componentes de interface ficam fora da meta e ganham teste quando tiverem regra. Comece os testes pelo principal; interface por último
+- **Cobertura (ADR-016):** o `pnpm test` (no simulador, o `pnpm test:e2e`) mede a cobertura e falha abaixo de 80% de linhas e branches no que é principal: contratos, services, guards, pipes e funções de `compartilhado/` na api; `api.ts`, `consultas.ts`, hooks e funções no web. Componentes de interface ficam fora da meta e ganham teste quando tiverem regra. Comece os testes pelo principal; interface por último
 - **Qualidade:** o quality gate do SonarQube Cloud (código novo) precisa passar no PR
 
 - Comportamento novo ganha teste novo; bug corrigido ganha um teste que o reproduz, escrito antes da correção e visto falhando
