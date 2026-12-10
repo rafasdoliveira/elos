@@ -142,6 +142,115 @@ export type PedidoDeCotacao = z.infer<typeof pedidoDeCotacao>
 export type RespostaDaCotacao = z.infer<typeof respostaDaCotacao>
 export type NovoPedidoDeEntrega = z.infer<typeof novoPedidoDeEntrega>
 export type SituacaoDoPedidoDeEntrega = z.infer<typeof situacaoDoPedidoDeEntrega>
+
+// Situações de onde o pedido não sai mais (SPEC-017): sem controles no painel (SPEC-024)
+export const SITUACOES_FINAIS_DO_PEDIDO: readonly SituacaoDoPedidoDeEntrega[] = [
+  'entregue',
+  'sem-entregador',
+  'cancelado',
+]
 export type MotivoDoCancelamentoDaEntrega = z.infer<typeof motivoDoCancelamentoDaEntrega>
 export type RespostaDoPedidoDeEntrega = z.infer<typeof respostaDoPedidoDeEntrega>
 export type EventoDoPedidoDeEntrega = z.infer<typeof eventoDoPedidoDeEntrega>
+
+// Painel do operador (SPEC-024, ADR-022)
+export const MENSAGEM_DE_ENTRADA_DO_OPERADOR_RECUSADA = 'Usuário ou senha incorretos.'
+export const MENSAGEM_DA_CONFIGURACAO_DO_OPERADOR =
+  'Configure SIMULADOR_OPERADOR_USUARIO e SIMULADOR_OPERADOR_SENHA_HASH (argon2id).'
+export const MENSAGEM_DA_SITUACAO_QUE_MUDOU = 'A situação do pedido mudou. Atualize a página.'
+export const MENSAGEM_DE_AVISO_NAO_REENVIAVEL = 'Só o aviso esgotado pode ser reenviado.'
+export const MENSAGEM_DE_AVISO_NAO_ENCONTRADO = 'Aviso não encontrado.'
+export const MENSAGEM_DO_PEDIDO_TERMINADO = 'Este pedido já terminou.'
+export const MENSAGEM_DO_PONTO_APAGADO = 'Apagado 30 dias depois do fim do pedido.'
+export const TAMANHO_DA_PAGINA_DE_PEDIDOS = 50
+
+export const ROTULOS_DAS_SITUACOES_DO_PEDIDO: Record<SituacaoDoPedidoDeEntrega, string> = {
+  recebido: 'Recebido',
+  'entregador-designado': 'Entregador designado',
+  coletado: 'Coletado',
+  'a-caminho-da-entrega': 'A caminho da entrega',
+  entregue: 'Entregue',
+  'sem-entregador': 'Sem entregador',
+  cancelado: 'Cancelado',
+}
+
+export const envioDoAviso = z.enum(['pendente', 'entregue', 'esgotado'])
+
+export const ROTULOS_DO_ENVIO_DO_AVISO: Record<EnvioDoAviso, string> = {
+  pendente: 'Pendente',
+  entregue: 'Entregue',
+  esgotado: 'Esgotado',
+}
+
+export const entradaDoOperador = z.strictObject({
+  usuario: z.string().trim().min(1).max(200),
+  senha: z.string().min(1).max(200),
+})
+
+export const sessaoDoOperador = z.strictObject({ usuario: z.string() })
+
+export const pedidoNaListaDoOperador = z.strictObject({
+  id: z.string(),
+  situacao: situacaoDoPedidoDeEntrega,
+  veiculo: veiculoDaEntrega,
+  valorEmCentavos: z.number().int(),
+  recebidoEm: z.iso.datetime(),
+  situacaoDesde: z.iso.datetime(),
+})
+
+export const pedidosDoOperador = z.strictObject({
+  metricas: z.strictObject({
+    emAndamento: z.number().int(),
+    entregues: z.number().int(),
+    comFalha: z.number().int(),
+    avisosEsgotados: z.number().int(),
+  }),
+  pedidos: z.array(pedidoNaListaDoOperador),
+  temMais: z.boolean(),
+})
+
+// Endereço e contato só para o operador; sem nome nem CNPJ (ADR-022). Vazio depois da limpeza de 30 dias
+const pontoNoPainel = z
+  .strictObject({ endereco: z.string(), cep: z.string(), contato: z.string() })
+  .nullable()
+
+export const avisoDoPedido = z.strictObject({
+  id: z.uuid(),
+  situacao: situacaoDoPedidoDeEntrega,
+  em: z.iso.datetime(),
+  envio: envioDoAviso,
+  proximaEm: z.iso.datetime().nullable(),
+  tentativas: z.array(
+    z.strictObject({
+      numero: z.number().int().positive(),
+      em: z.iso.datetime(),
+      status: z.number().int().nullable(),
+    }),
+  ),
+})
+
+export const detalheDoPedidoDoOperador = z.strictObject({
+  id: z.string(),
+  situacao: situacaoDoPedidoDeEntrega,
+  motivoDoCancelamento: motivoDoCancelamentoDaEntrega.optional(),
+  veiculo: veiculoDaEntrega,
+  distanciaEmKm: z.number(),
+  valorEmCentavos: z.number().int(),
+  itens: z.strictObject({
+    volumes: z.number().int(),
+    pesoEmKg: z.number(),
+    volumeEmM3: z.number(),
+  }),
+  coleta: pontoNoPainel,
+  entrega: pontoNoPainel,
+  historico: z.array(z.strictObject({ situacao: situacaoDoPedidoDeEntrega, em: z.iso.datetime() })),
+  avisos: z.array(avisoDoPedido),
+})
+
+export type EnvioDoAviso = z.infer<typeof envioDoAviso>
+export type EntradaDoOperador = z.infer<typeof entradaDoOperador>
+export type SessaoDoOperador = z.infer<typeof sessaoDoOperador>
+export type PedidoNaListaDoOperador = z.infer<typeof pedidoNaListaDoOperador>
+export type PedidosDoOperador = z.infer<typeof pedidosDoOperador>
+export type AvisoDoPedido = z.infer<typeof avisoDoPedido>
+export type DetalheDoPedidoDoOperador = z.infer<typeof detalheDoPedidoDoOperador>

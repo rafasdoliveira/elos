@@ -78,8 +78,9 @@ export class WebhooksService {
 
   private async enviar(evento: Evento, agora: Date, assinadoEm: Date): Promise<void> {
     const dados = { pedidoId: evento.pedidoId, situacao: evento.situacao }
-    const primeira = evento.tentativas[0]
-    if (primeira && agora.getTime() - primeira.em.getTime() >= DESISTE_DEPOIS_DE) {
+    // O reenvio pelo painel recomeça a contagem das 24 horas (SPEC-024)
+    const desde = evento.tentativasDesde ?? evento.tentativas[0]?.em
+    if (desde && agora.getTime() - desde.getTime() >= DESISTE_DEPOIS_DE) {
       await this.prisma.eventoDoWebhook.update({
         where: { id: evento.id },
         data: { envio: 'esgotado', proximaEm: null },
@@ -102,7 +103,9 @@ export class WebhooksService {
     const timestamp = String(Math.floor(assinadoEm.getTime() / 1000))
     const status = await this.postar(corpo, timestamp)
     const entregue = status !== null && status >= 200 && status < 300
-    const proxima = INTERVALOS_EM_MINUTOS[numero - 1] ?? INTERVALO_FINAL_EM_MINUTOS
+    // Depois do reenvio, a escala recomeça: contam só as tentativas desde ele (SPEC-024 CA-22)
+    const feitas = evento.tentativas.filter((tentativa) => !desde || tentativa.em >= desde).length
+    const proxima = INTERVALOS_EM_MINUTOS[feitas] ?? INTERVALO_FINAL_EM_MINUTOS
 
     await this.prisma.$transaction([
       this.prisma.tentativaDoWebhook.create({

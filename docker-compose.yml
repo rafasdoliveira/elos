@@ -130,6 +130,9 @@ services:
       # Avisos assinados ao serviço de entregas (SPEC-023)
       ENTREGAS_URL: http://entregas:3001
       SIMULADOR_SEGREDO_DO_WEBHOOK: ${SIMULADOR_SEGREDO_DO_WEBHOOK:-segredo-do-webhook-so-do-compose-local}
+      # Só local: entra no painel em http://localhost:8081 com operador e operador-local
+      SIMULADOR_OPERADOR_USUARIO: ${SIMULADOR_OPERADOR_USUARIO:-operador}
+      SIMULADOR_OPERADOR_SENHA_HASH: ${SIMULADOR_OPERADOR_SENHA_HASH:-$$argon2id$$v=19$$m=65536,t=3,p=4$$OPjirxBKtUvnQ31l/kXY6Q$$IPZU9vLKM2cKNNDKTdyIHgkE0+ZyUVF29l2TLEhNzUk}
       AMBIENTE: local
     depends_on:
       banco:
@@ -153,7 +156,8 @@ services:
       - /tmp
     restart: unless-stopped
 
-  # Faz o papel do nginx do servidor (ADR-010): /api para a api, o resto para o web
+  # Faz o papel do nginx do servidor (ADR-010): /api para a api, o resto para o web; na 8081, o
+  # painel do simulador (SPEC-024)
   borda:
     profiles: [completo]
     image: nginxinc/nginx-unprivileged:1.29-alpine
@@ -164,10 +168,13 @@ services:
       - ./infra/compose/borda.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - '8080:8080'
+      - '8081:8081'
     depends_on:
       api:
         condition: service_healthy
       web:
+        condition: service_started
+      simulador:
         condition: service_started
     read_only: true
     tmpfs:

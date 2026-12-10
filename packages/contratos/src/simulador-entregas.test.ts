@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   configuracaoDaSimulacao,
+  SITUACOES_FINAIS_DO_PEDIDO,
+  detalheDoPedidoDoOperador,
+  entradaDoOperador,
   eventoDoPedidoDeEntrega,
   novoPedidoDeEntrega,
   pedidoDeCotacao,
@@ -114,6 +117,64 @@ describe('eventoDoPedidoDeEntrega (SPEC-023)', () => {
 
     // Assert
     expect(resultado.success).toBe(false)
+  })
+})
+
+describe('detalheDoPedidoDoOperador (SPEC-024)', () => {
+  const DETALHE = {
+    id: 'ENT-K7Q2',
+    situacao: 'recebido',
+    veiculo: 'carro',
+    distanciaEmKm: 6.7,
+    valorEmCentavos: 1983,
+    itens: { volumes: 8, pesoEmKg: 104, volumeEmM3: 0.12 },
+    coleta: PONTO,
+    entrega: null,
+    historico: [{ situacao: 'recebido', em: '2026-12-10T12:00:00.000Z' }],
+    avisos: [],
+  }
+
+  it('CA-13 · aceita os pontos com endereço, CEP e contato, ou vazios depois da limpeza', () => {
+    // Act
+    const resultado = detalheDoPedidoDoOperador.safeParse(DETALHE)
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it.each([
+    ['o nome no ponto', { coleta: { ...PONTO, nome: 'Padaria Exemplo' } }],
+    ['o CNPJ no pedido', { cnpj: '00.000.000/0001-00' }],
+  ])('CA-13 · recusa %s', (_caso, mudanca) => {
+    // Act
+    const resultado = detalheDoPedidoDoOperador.safeParse({ ...DETALHE, ...mudanca })
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+})
+
+describe('entradaDoOperador (SPEC-024)', () => {
+  it.each([
+    ['sem usuário', { usuario: '  ', senha: 'x' }],
+    ['sem senha', { usuario: 'operador', senha: '' }],
+  ])('CA-2 · recusa a entrada %s', (_caso, dados) => {
+    // Act
+    const resultado = entradaDoOperador.safeParse(dados)
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+})
+
+describe('situações finais do pedido (SPEC-024)', () => {
+  it('são entregue, sem entregador e cancelado', () => {
+    // Assert
+    expect([...SITUACOES_FINAIS_DO_PEDIDO].sort()).toEqual([
+      'cancelado',
+      'entregue',
+      'sem-entregador',
+    ])
   })
 })
 

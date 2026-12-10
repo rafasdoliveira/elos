@@ -1,17 +1,19 @@
 import type { ConfiguracaoDaSimulacao, RespostaDoPedidoDeEntrega } from '@elos/contratos'
 import request from 'supertest'
 
-import { GuardaDoOperador } from '../src/compartilhado/acesso/guarda-do-operador.js'
 import { AvancoService } from '../src/modulos/pedidos/avanco.service.js'
 import {
   type Ambiente,
   chamar,
+  comoOperador,
   corpoDaCotacao,
   corpoDoPedido,
   cotar,
+  entrar,
   limparBanco,
   pedir,
   subir,
+  zerarLimiteDeEntrada,
 } from './apoio.js'
 
 const CAMINHO = '/operador/configuracao'
@@ -41,7 +43,7 @@ async function restaurar({ prisma }: Ambiente): Promise<void> {
   await prisma.tarifa.update({ where: { veiculo: 'carro' }, data: tarifas.carro })
 }
 
-function trocarEm({ app }: Ambiente, corpo: object) {
+function trocarComAChave({ app }: Ambiente, corpo: object) {
   return request(app.getHttpServer())
     .put(CAMINHO)
     .set('Authorization', `Bearer ${process.env.SIMULADOR_CHAVE_DE_API}`)
@@ -50,15 +52,17 @@ function trocarEm({ app }: Ambiente, corpo: object) {
 
 describe('configuração da simulação (e2e, SPEC-027)', () => {
   let ambiente: Ambiente
+  let cookie: string
 
   beforeAll(async () => {
-    // No lugar da sessão do operador, que nasce com a SPEC-024
-    ambiente = await subir((modulo) =>
-      modulo.overrideGuard(GuardaDoOperador).useValue({ canActivate: () => true }),
-    )
+    ambiente = await subir()
   })
 
-  beforeEach(() => restaurar(ambiente))
+  beforeEach(async () => {
+    await restaurar(ambiente)
+    zerarLimiteDeEntrada(ambiente.app)
+    cookie = await entrar(ambiente.app)
+  })
 
   afterAll(async () => {
     await restaurar(ambiente)
@@ -66,11 +70,11 @@ describe('configuração da simulação (e2e, SPEC-027)', () => {
   })
 
   function trocar(corpo: object) {
-    return trocarEm(ambiente, corpo)
+    return comoOperador(ambiente.app, cookie).put(CAMINHO).send(corpo)
   }
 
   async function lida(): Promise<unknown> {
-    return (await chamar(ambiente.app).get(CAMINHO)).body
+    return (await comoOperador(ambiente.app, cookie).get(CAMINHO)).body
   }
 
   function rodada(pedido: RespostaDoPedidoDeEntrega, minutos: number): Promise<void> {
@@ -85,7 +89,7 @@ describe('configuração da simulação (e2e, SPEC-027)', () => {
 
   it('CA-1 · lê a configuração e a URL do webhook, sem o segredo', async () => {
     // Act
-    const resposta = await chamar(ambiente.app).get(CAMINHO)
+    const resposta = await comoOperador(ambiente.app, cookie).get(CAMINHO)
 
     // Assert
     expect(resposta.status).toBe(200)
@@ -239,7 +243,7 @@ describe('configuração sem a sessão do operador (e2e, SPEC-027)', () => {
 
   it('CA-7 · a mudança só com a chave de API responde 401 e não muda nada', async () => {
     // Act
-    const resposta = await trocarEm(ambiente, COM_CARRO_NOVO)
+    const resposta = await trocarComAChave(ambiente, COM_CARRO_NOVO)
 
     // Assert
     expect(resposta.status).toBe(401)

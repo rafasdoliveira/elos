@@ -14,7 +14,7 @@ Onde cada container do [C2](c2-containers.md) roda, como chega lá e como uma mu
 | Comando                                     | O que sobe                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
 | `pnpm banco`                                | Só o PostgreSQL, para o `pnpm dev` e os testes e2e                             |
-| `pnpm completo` (perfil `completo`)         | Web, api, entregas, simulador e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` no papel do nginx do servidor |
+| `pnpm completo` (perfil `completo`)         | Web, api, entregas, simulador e PostgreSQL pelas imagens, com uma borda nginx em `http://localhost:8080` (e o painel do simulador em `http://localhost:8081`) no papel do nginx do servidor |
 | `pnpm observabilidade` (perfil `observabilidade`) | Alloy, Loki, Prometheus e Grafana (em `http://localhost:3001`), com a configuração do servidor |
 
 As imagens são as mesmas do servidor, construídas na máquina ou baixadas do GHCR.

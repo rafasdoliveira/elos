@@ -70,6 +70,8 @@ model Pedido {
   // Valores de situacaoDoPedidoDeEntrega dos contratos
   situacao             String
   situacaoDesde        DateTime              @db.Timestamptz(3)
+  // Ordena a lista do painel (SPEC-024)
+  recebidoEm           DateTime              @db.Timestamptz(3)
   coletadoEm           DateTime?             @db.Timestamptz(3)
   finalizadoEm         DateTime?             @db.Timestamptz(3)
   motivoDoCancelamento MotivoDoCancelamento?
@@ -78,6 +80,7 @@ model Pedido {
 
   @@index([cotacaoId])
   @@index([finalizadoEm])
+  @@index([recebidoEm])
 }
 
 model MudancaDeSituacao {
@@ -103,6 +106,9 @@ model EventoDoWebhook {
   envio                String                @default("pendente")
   // Vazio quando não há mais tentativa a fazer
   proximaEm            DateTime?             @db.Timestamptz(3)
+  // Desde quando contam as 24 horas de tentativas; vazio, desde a primeira. O reenvio pelo painel
+  // recomeça a contagem (SPEC-024)
+  tentativasDesde      DateTime?             @db.Timestamptz(3)
   tentativas           TentativaDoWebhook[]
 
   @@index([envio, proximaEm])
@@ -119,4 +125,13 @@ model TentativaDoWebhook {
   status   Int?
 
   @@index([eventoId])
+}
+
+// Sessão do único operador do painel (SPEC-024, ADR-022). Guarda só o SHA-256 do token do cookie:
+// quem lê o banco não consegue entrar com ele
+model SessaoDoOperador {
+  id       String   @id
+  expiraEm DateTime @db.Timestamptz(3)
+
+  @@index([expiraEm])
 }

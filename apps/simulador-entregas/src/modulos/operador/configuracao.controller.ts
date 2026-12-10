@@ -6,12 +6,15 @@ import {
   type RespostaDaConfiguracao,
 } from '@elos/contratos'
 
-import { GuardaDoOperador } from '../../compartilhado/acesso/guarda-do-operador.js'
+import { SemChaveDeApi } from '../../compartilhado/acesso/rota-do-operador.js'
 import { validar } from '../../compartilhado/erros/validar.js'
-import { ConfiguracaoService } from './configuracao.service.js'
+import { ConfiguracaoService } from '../configuracao/configuracao.service.js'
+import { GuardaDaSessao, GuardaDeOrigem } from './guardas.js'
 
+// Tela 6.4 (SPEC-027), com a sessão do operador da SPEC-024
 @Controller('operador/configuracao')
-@UseGuards(GuardaDoOperador)
+@SemChaveDeApi()
+@UseGuards(GuardaDeOrigem, GuardaDaSessao)
 export class ConfiguracaoController {
   constructor(private readonly configuracao: ConfiguracaoService) {}
 

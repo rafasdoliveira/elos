@@ -101,4 +101,4 @@ O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`. Falta a te
 | CA-8 | `configuracao.e2e-spec.ts` | ✅ |
 | CA-9 a CA-13 | — | pendente |
 
-Para quem implementa a #217: as rotas usam o `GuardaDoOperador` (`src/compartilhado/acesso/`), que hoje recusa todos. Ligue nele a sessão da SPEC-024, e tire `/operador/*` da chave de API (`GuardaDaChave`), que ainda vale para toda rota.
+Na #217, o `ConfiguracaoController` passou para o módulo `operador` do simulador, com os guards da sessão e do `Origin` da SPEC-024 e fora da chave de API (`@SemChaveDeApi()`); o `GuardaDoOperador`, que recusava todos, saiu. O e2e entra como operador.
