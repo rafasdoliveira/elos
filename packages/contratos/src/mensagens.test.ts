@@ -65,17 +65,26 @@ describe('novaMensagem (SPEC-013)', () => {
 })
 
 describe('mensagemDaConversa (SPEC-013)', () => {
-  it('CA-6 · descarta qualquer campo além do id, do autor, do texto e da data', () => {
+  it('CA-6 · descarta qualquer campo além do id, do autor, do texto, da data e das marcas da denúncia', () => {
     // Act
     const resultado = mensagemDaConversa.parse({
       id: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
       autor: 'doador',
       texto: 'Pode ser às 15h',
       enviadaEm: '2026-12-09T18:00:00.000Z',
+      denunciada: false,
+      removida: false,
       contaId: '0f1e2d3c-4b5a-4968-8776-655443322110',
     })
 
     // Assert
-    expect(Object.keys(resultado).sort()).toEqual(['autor', 'enviadaEm', 'id', 'texto'])
+    expect(Object.keys(resultado).sort()).toEqual([
+      'autor',
+      'denunciada',
+      'enviadaEm',
+      'id',
+      'removida',
+      'texto',
+    ])
   })
 })

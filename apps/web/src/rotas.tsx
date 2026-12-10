@@ -7,6 +7,7 @@ import { rotasDosAdmins } from '@/modulos/admins'
 import { rotasDaAuth } from '@/modulos/auth'
 import { rotasDosCadastros } from '@/modulos/cadastros'
 import { rotasDasConexoes } from '@/modulos/conexoes'
+import { rotasDasDenuncias } from '@/modulos/denuncias'
 import { rotasDosDoadores } from '@/modulos/doadores'
 import { rotasDasMensagens } from '@/modulos/mensagens'
 import { Raiz } from '@/modulos/navegacao'
@@ -25,6 +26,7 @@ export const rotas: RouteObject[] = [
       ...rotasDaAuth,
       ...rotasDosAdmins,
       ...rotasDaPontuacao,
+      ...rotasDasDenuncias,
       ...rotasDosCadastros,
       ...rotasDosDoadores,
       ...rotasDasOfertas,

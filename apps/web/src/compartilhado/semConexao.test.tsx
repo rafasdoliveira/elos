@@ -359,6 +359,8 @@ describe('O que fica no aparelho (SPEC-018)', () => {
               autor: 'doador',
               texto: 'Pode vir às 15h',
               enviadaEm: '2026-12-09T12:00:00.000Z',
+              denunciada: false,
+              removida: false,
             },
           ],
         },

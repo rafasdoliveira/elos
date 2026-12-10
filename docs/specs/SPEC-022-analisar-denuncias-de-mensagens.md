@@ -1,6 +1,6 @@
 # SPEC-022 · Denunciar mensagens e analisar as denúncias
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
@@ -76,3 +76,34 @@ As rotas de mensagens da SPEC-013 (`GET /api/propostas/:id/mensagens` e `GET /ap
 - **Procedente:** decidido em 2026-12-09: oculta a mensagem para os dois lados (CA-10), sem apagar o texto, que o admin continua vendo.
 - **Tamanho:** são 16 critérios (XL). A denúncia (CA-1 a CA-5) é pré-requisito da análise e entra junto para a HU sair numa entrega só; se a equipe preferir, divide-se em duas specs pelos dois blocos, sem mudar os critérios.
 - **O autor não é avisado:** com a mensagem oculta (CA-10), ele vê que foi removida, mas não quem denunciou nem o motivo; como só há duas partes na conversa, ele deduz que foi a outra. É o mínimo que o ADR-018 aceita, sem revelar identidade.
+
+## Implementação
+
+Branch `204-denunciar-mensagens-e-analisar-as-denuncias`. Arquivos de teste: contrato em `packages/contratos/src/denuncias.test.ts`; services em `apps/api/src/modulos/mensagens/mensagens.service.spec.ts` e `apps/api/src/modulos/denuncias/denuncias.service.spec.ts`; banco real em `apps/api/test/denuncias.e2e-spec.ts`; web em `apps/web/src/modulos/mensagens/denuncia.test.tsx` e `apps/web/src/modulos/denuncias/denuncias.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | contrato; e2e (instituição e doador); web (diálogo, aviso e "Denunciada") | ✅ |
+| CA-2 | e2e (própria mensagem, outra conversa e id fora do formato); web (botão só na da outra parte) | ✅ |
+| CA-3 | contrato; e2e (400); web | ✅ |
+| CA-4 | service (inclusive duas denúncias ao mesmo tempo); e2e (409); web (recusa no diálogo) | ✅ |
+| CA-5 | service; e2e (o autor recebe `denunciada` falso) | ✅ |
+| CA-6 | service (denunciante, código e trecho de 120 caracteres); e2e (a ordem das abertas); web (pelo item da barra lateral) | ✅ |
+| CA-7 | web (as duas abas vazias) | ✅ |
+| CA-8 | service (só a mensagem desta denúncia marcada); e2e (sem dado das contas); web | ✅ |
+| CA-9 | contrato; service; e2e (resultado, observação, admin e momento); web (detalhe e aba "Encerradas") | ✅ |
+| CA-10 | service; e2e (os dois lados sem o texto); web (aviso da moderação na conversa e "Removida" no detalhe) | ✅ |
+| CA-11 | e2e | ✅ |
+| CA-12 | contrato; e2e (400); web | ✅ |
+| CA-13 | service (409 e 404); e2e (o encerramento do primeiro fica); web (aviso e encerramento do outro) | ✅ |
+| CA-14 | service (`denuncia.criada` e `denuncia.encerrada`, sem textos) | ✅ |
+| CA-15 | e2e (doador e instituição nas três rotas, e sem sessão) | ✅ |
+| CA-16 | 👁 uma coluna e quebra de texto longo; conferir em 360 px na homologação | 👁 |
+
+Notas:
+
+- **Quem denunciou:** não é guardado. Só quem recebeu a mensagem denuncia, então o denunciante é sempre o outro lado do autor, e a denúncia é uma por mensagem (índice único em `mensagemId`).
+- **Mensagem removida:** o texto fica no banco para o admin; para os dois lados, a api manda `texto` vazio e `removida` verdadeiro, e a tela mostra "Mensagem removida pela moderação.".
+- **SPEC-013:** a mensagem da conversa ganhou `denunciada` e `removida`; os testes que conferem que ela não traz dado de conta (contrato e e2e) passaram a esperar esses dois campos.
+- **Encerramento:** o `updateMany` só muda a denúncia ainda aberta, então dois admins ao mesmo tempo não encerram os dois, sem trava de transação.
+

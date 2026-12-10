@@ -1,18 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { novaMensagem, type MensagemDaConversa, type NovaMensagem } from '@elos/contratos'
+import {
+  TEXTO_DA_MENSAGEM_REMOVIDA,
+  novaMensagem,
+  type MensagemDaConversa,
+  type NovaMensagem,
+} from '@elos/contratos'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { mensagemDoErro } from '@/compartilhado/api'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { dataEmFortaleza, horaEmFortaleza } from '@/compartilhado/horario'
 import { useConectado } from '@/compartilhado/guardados'
-import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { PrecisaDeConexao } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
 import type { LadoDaConversa } from './api'
 import { useEnviarMensagem, useMensagens } from './consultas'
+import { DialogoDaDenuncia } from './DialogoDaDenuncia'
 
 const AUTORES: Record<MensagemDaConversa['autor'], string> = {
   doador: 'Doador',
@@ -29,6 +36,10 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
   const mensagens = useMensagens(lado)
   const enviar = useEnviarMensagem(lado)
   const conectado = useConectado()
+  const [denunciando, setDenunciando] = useState<string>()
+  const [denunciou, setDenunciou] = useState(false)
+  // A instituição fala pela proposta; o doador, pela oferta
+  const meuLado: MensagemDaConversa['autor'] = lado.tipo === 'proposta' ? 'instituicao' : 'doador'
   const formulario = useForm<NovaMensagem>({
     resolver: zodResolver(novaMensagem),
     defaultValues: { texto: '' },
@@ -61,11 +72,45 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
               <p className="text-muted-foreground text-xs">
                 {AUTORES[mensagem.autor]} · {quando(mensagem.enviadaEm)}
               </p>
-              <p className="break-words whitespace-pre-wrap">{mensagem.texto}</p>
+              {mensagem.removida ? (
+                <p className="text-muted-foreground italic">{TEXTO_DA_MENSAGEM_REMOVIDA}</p>
+              ) : (
+                <p className="break-words whitespace-pre-wrap">{mensagem.texto}</p>
+              )}
+              {mensagem.autor !== meuLado && !mensagem.removida && (
+                <div className="mt-1 text-xs">
+                  {mensagem.denunciada ? (
+                    <span className="text-muted-foreground">Denunciada</span>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs"
+                      onClick={() => {
+                        setDenunciou(false)
+                        setDenunciando(mensagem.id)
+                      }}
+                    >
+                      Denunciar
+                    </Button>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
+      {denunciou && <Aviso>Denúncia enviada. A administração vai analisar.</Aviso>}
+      <DialogoDaDenuncia
+        lado={lado}
+        mensagemId={denunciando}
+        aoFechar={() => setDenunciando(undefined)}
+        aoEnviar={() => {
+          setDenunciando(undefined)
+          setDenunciou(true)
+        }}
+      />
       <Form {...formulario}>
         <form
           noValidate

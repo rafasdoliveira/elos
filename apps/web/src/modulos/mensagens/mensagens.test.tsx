@@ -20,6 +20,8 @@ function mensagem(dados: Record<string, unknown> = {}) {
     autor: 'doador',
     texto: 'Pode ser às 15h',
     enviadaEm: '2026-12-09T18:00:00.000Z',
+    denunciada: false,
+    removida: false,
     ...dados,
   }
 }

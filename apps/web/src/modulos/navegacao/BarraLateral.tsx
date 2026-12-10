@@ -1,5 +1,6 @@
 import type { Perfil } from '@elos/contratos'
 import {
+  Flag,
   House,
   Inbox,
   List,
@@ -41,7 +42,7 @@ const NOME_DO_PERFIL: Record<Perfil, string> = {
   admin: 'Administração',
 }
 
-// Só as telas que já existem; entregas, mensagens, pesos e denúncias entram com as specs delas
+// Só as telas que já existem; entregas e mensagens entram com as specs delas
 const ITENS: Record<Perfil, Item[]> = {
   instituicao: [
     { rotulo: 'Painel', destino: '/instituicao', icone: House, exato: true },
@@ -62,6 +63,7 @@ const ITENS: Record<Perfil, Item[]> = {
     },
     { rotulo: 'Administradores', destino: '/admin/administradores', icone: ShieldCheck },
     { rotulo: 'Pontuação', destino: '/admin/pontuacao', icone: SlidersHorizontal },
+    { rotulo: 'Denúncias', destino: '/admin/denuncias', icone: Flag },
   ],
 }
 
