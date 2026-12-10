@@ -119,4 +119,20 @@ describe('ConsultaDeCnpj', () => {
       expect.anything(),
     )
   })
+
+  it('identifica o Elos no User-Agent, porque a BrasilAPI recusa com 429 o padrão do Node', async () => {
+    // Arrange
+    const fetchFalso = vi.fn().mockResolvedValue(respostaHttp(200, RESPOSTA_DA_BRASILAPI))
+    vi.stubGlobal('fetch', fetchFalso)
+    const consulta = new ConsultaDeCnpj(configFalsa())
+
+    // Act
+    await consulta.consultar('11222333000181')
+
+    // Assert
+    expect(fetchFalso).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ headers: { 'user-agent': 'Elos (+https://elos.amorlin.dev)' } }),
+    )
+  })
 })

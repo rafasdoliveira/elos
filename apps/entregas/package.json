@@ -1,6 +1,6 @@
 {
   "name": "@elos/entregas",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Serviço de entregas: cotação, pedido e acompanhamento pelo provedor simulado (ADR-018)",
   "type": "module",

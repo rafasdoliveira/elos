@@ -30,6 +30,9 @@ interface RespostaDaBrasilApi {
 
 const LIMITE_DA_CONSULTA_MS = 5000
 const URL_PADRAO = 'https://brasilapi.com.br'
+// A BrasilAPI responde 429 ao User-Agent padrão do fetch do Node ("node"), o que deixava toda
+// consulta indisponível (#257)
+const USER_AGENT = 'Elos (+https://elos.amorlin.dev)'
 
 function montarEndereco(dados: RespostaDaBrasilApi): string {
   const rua = [dados.logradouro, dados.numero, dados.complemento].filter(Boolean).join(', ')
@@ -48,6 +51,7 @@ export class ConsultaDeCnpj {
     let resposta: Response
     try {
       resposta = await fetch(`${base}/api/cnpj/v1/${cnpj}`, {
+        headers: { 'user-agent': USER_AGENT },
         signal: AbortSignal.timeout(LIMITE_DA_CONSULTA_MS),
       })
     } catch {

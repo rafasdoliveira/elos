@@ -31,11 +31,10 @@ import { EnvioDeEmail } from '../../compartilhado/email/envio-de-email.js'
 import { paraQuemUsa } from '../../compartilhado/logs/filtro-de-excecoes.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import { VERSAO_DOS_TERMOS } from '../../compartilhado/termos.js'
 
 const TRINTA_MINUTOS_MS = 30 * 60 * 1000
 const VALIDADE_DO_LINK_MS = 24 * 60 * 60 * 1000
-// PENDENTE: versão dos termos de uso quando o texto existir (SPEC-001, "Pendências de outros times")
-const VERSAO_DOS_TERMOS = 'rascunho'
 
 @Injectable()
 export class DoadoresService {

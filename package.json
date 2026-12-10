@@ -1,6 +1,6 @@
 {
   "name": "elos",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Plataforma de doações que conecta estabelecimentos doadores a instituições sociais",
   "type": "module",

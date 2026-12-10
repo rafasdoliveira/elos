@@ -6,6 +6,7 @@ import type { App } from 'supertest/types.js'
 
 import { AppModule } from '../src/app.module.js'
 import { PrismaService } from '../src/compartilhado/prisma/prisma.service.js'
+import { VERSAO_DOS_TERMOS } from '../src/compartilhado/termos.js'
 
 // Precisa do PostgreSQL no ar (pnpm banco). A BrasilAPI é a fronteira: o fetch é falso.
 // CNPJs e e-mails fictícios, apagados antes e depois (SPEC-004)
@@ -310,7 +311,7 @@ describe('Cadastro da instituição (e2e)', () => {
     // Assert
     const gravada = await conta('ca17-aceite')
     expect(gravada?.termosAceitosEm).toBeInstanceOf(Date)
-    expect(gravada?.versaoDosTermos).toBe('rascunho')
+    expect(gravada?.versaoDosTermos).toBe(VERSAO_DOS_TERMOS)
   })
 
   it('CA-18 · POST /instituicoes com a senha curta responde 400', async () => {
