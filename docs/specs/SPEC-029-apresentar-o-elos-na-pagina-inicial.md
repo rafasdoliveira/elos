@@ -1,9 +1,9 @@
 # SPEC-029 · Apresentar o Elos na página inicial
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-10
 - **Data:** 2026-12-10
 - **HU:** #264
 - **Issue:** —
