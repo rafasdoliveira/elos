@@ -759,7 +759,7 @@ describe('Mensagens: conversa (e2e, SPEC-013)', () => {
     ])
   })
 
-  it('CA-6 · cada mensagem traz só o id, o autor, o texto e a data, as mais antigas primeiro', async () => {
+  it('CA-6 · cada mensagem traz só o id, o autor, o texto, a data e as marcas da denúncia, as mais antigas primeiro', async () => {
     // Arrange
     const c = await aceita()
     await daInstituicao(c).enviar('Posso amanhã às 14h30?')
@@ -774,7 +774,14 @@ describe('Mensagens: conversa (e2e, SPEC-013)', () => {
       'doador',
     ])
     for (const mensagem of resposta.body as object[]) {
-      expect(Object.keys(mensagem).sort()).toEqual(['autor', 'enviadaEm', 'id', 'texto'])
+      expect(Object.keys(mensagem).sort()).toEqual([
+        'autor',
+        'denunciada',
+        'enviadaEm',
+        'id',
+        'removida',
+        'texto',
+      ])
     }
   })
 })

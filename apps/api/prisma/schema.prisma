@@ -57,6 +57,7 @@ model Conta {
   tokensDeNovaSenha        TokenDeNovaSenha[]
   // As versões da configuração da pontuação que este admin salvou (SPEC-021)
   configuracoesDaPontuacao ConfiguracaoDaPontuacao[]
+  denunciasEncerradas      Denuncia[]
 }
 
 model Doador {
@@ -357,8 +358,39 @@ model Mensagem {
   autor      AutorDaMensagem
   texto      String
   enviadaEm  DateTime        @default(now())
+  denuncia   Denuncia?
 
   @@index([propostaId, enviadaEm])
+}
+
+enum MotivoDaDenuncia {
+  identificacao
+  desrespeito
+  outro
+}
+
+enum ResultadoDaDenuncia {
+  procedente
+  improcedente
+}
+
+// Denúncia de uma mensagem pela outra parte (SPEC-022): uma por mensagem, porque só quem a recebeu
+// denuncia, e por isso quem denunciou não é guardado (ADR-008). A procedente oculta a mensagem para
+// os dois lados; o texto fica, para o admin
+model Denuncia {
+  id             String               @id @default(uuid()) @db.Uuid
+  mensagemId     String               @unique @db.Uuid
+  mensagem       Mensagem             @relation(fields: [mensagemId], references: [id], onDelete: Cascade)
+  motivo         MotivoDaDenuncia
+  comentario     String?
+  criadaEm       DateTime             @default(now())
+  resultado      ResultadoDaDenuncia?
+  observacao     String?
+  encerradaPorId String?              @db.Uuid
+  encerradaPor   Conta?               @relation(fields: [encerradaPorId], references: [id], onDelete: Restrict)
+  encerradaEm    DateTime?
+
+  @@index([resultado, criadaEm])
 }
 
 // Pesos, prazos e distância da conexão (SPEC-021). Cada salvamento é uma versão nova; a atual é a

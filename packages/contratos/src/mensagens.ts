@@ -45,8 +45,12 @@ export const autorDaMensagem = z.enum(['doador', 'instituicao'])
 export const mensagemDaConversa = z.object({
   id: z.uuid(),
   autor: autorDaMensagem,
+  // Removida: denúncia procedente; chega sem o texto (SPEC-022, CA-10)
   texto: z.string(),
   enviadaEm: z.iso.datetime(),
+  // Só verdadeiro para quem denunciou: o autor não fica sabendo (SPEC-022, CA-5)
+  denunciada: z.boolean(),
+  removida: z.boolean(),
 })
 
 export const mensagensDaConversa = z.array(mensagemDaConversa)

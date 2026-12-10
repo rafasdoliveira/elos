@@ -131,7 +131,8 @@ describe('pedidos (e2e)', () => {
       // Assert
       expect(resposta.status).toBe(200)
       expect(resposta.body).toEqual(pedido)
-      expect(resposta.text).not.toMatch(/Exemplo|90000|601/)
+      // Os CEPs inteiros: só "601" aparece por acaso no UUID da referência
+      expect(resposta.text).not.toMatch(/Exemplo|90000|60110|60115/)
     })
 
     it('CA-10 · responde 404 para o pedido que não existe', async () => {
