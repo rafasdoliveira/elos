@@ -12,6 +12,7 @@ map $host $ambiente {
   default "borda";
 %{ for ambiente in ambientes ~}
   ${ambiente.dominio} ${ambiente.nome};
+  ${ambiente.dominio_do_simulador} ${ambiente.nome};
 %{ endfor ~}
   ${dominio_do_grafana} observabilidade;
 }
@@ -69,6 +70,43 @@ server {
   location / {
     set $web http://${ambiente.nome}-web:8080;
     proxy_pass $web;
+  }
+}
+
+# Painel do operador do simulador (SPEC-024, ADR-022): só o painel e a API dele passam; a API do
+# provedor (/cotacoes, /pedidos) fica na rede interna
+server {
+  listen 8080;
+  server_name ${ambiente.dominio_do_simulador};
+  access_log /dev/stdout json;
+
+  location = / {
+    return 302 /painel/;
+  }
+
+  location = /painel {
+    return 302 /painel/;
+  }
+
+  location /painel/ {
+    set $simulador http://${ambiente.nome}-simulador:3002;
+    proxy_set_header Host $host;
+    proxy_pass $simulador;
+  }
+
+  # O simulador confere o Origin contra o Host (ADR-012)
+  location /operador/ {
+    set $simulador http://${ambiente.nome}-simulador:3002;
+    proxy_set_header Host $host;
+    # Só o IP de quem chegou: um X-Forwarded-For do cliente furaria o limite de tentativas do login
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Trace-Id $request_id;
+    proxy_pass $simulador;
+  }
+
+  location / {
+    return 404;
   }
 }
 %{ endfor ~}

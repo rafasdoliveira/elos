@@ -39,6 +39,44 @@ resource "random_password" "segredo_do_webhook" {
   special = false
 }
 
+# Único operador do painel do simulador (SPEC-024): a senha é sorteada aqui e lida no servidor pela
+# saída senha_do_operador_do_simulador (docs/agentes/infra.md); o simulador recebe só o hash argon2id
+resource "random_password" "senha_do_operador" {
+  length  = 24
+  special = false
+}
+
+# Sal fixo do hash: com a mesma senha, o hash não muda a cada deploy e o simulador não é recriado
+resource "random_password" "sal_do_operador" {
+  length  = 22
+  special = false
+}
+
+# O Terraform não tem argon2: um container de uma vez só, com a imagem da api (que já traz o argon2),
+# calcula o hash e o devolve na saída dele, sem rede
+resource "docker_container" "hash_do_operador" {
+  name         = "${local.prefixo}-hash-do-operador"
+  image        = docker_image.api.image_id
+  command      = ["-e", "const a = require('argon2'); a.hash(process.env.SENHA, { type: a.argon2id, salt: Buffer.from(process.env.SAL) }).then((h) => process.stdout.write(h))"]
+  env          = ["SENHA=${random_password.senha_do_operador.result}", "SAL=${random_password.sal_do_operador.result}"]
+  network_mode = "none"
+  read_only    = true
+  attach       = true
+  logs         = true
+  must_run     = false
+  tty          = true
+
+  lifecycle {
+    # A imagem nova da api, a cada deploy, não refaz o hash: ele só muda com a senha ou o sal
+    ignore_changes = [image]
+
+    postcondition {
+      condition     = can(regex("^\\$argon2id\\$v=\\d+\\$m=\\d+,t=\\d+,p=\\d+\\$[A-Za-z0-9+/]+\\$[A-Za-z0-9+/]+$", trimspace(self.container_logs)))
+      error_message = "O hash da senha do operador do simulador não saiu no formato argon2id."
+    }
+  }
+}
+
 resource "docker_network" "interna" {
   name     = "${local.prefixo}-interna"
   internal = true
@@ -262,12 +300,22 @@ resource "docker_container" "simulador" {
     # Para onde vão os avisos assinados de mudança de situação (SPEC-023)
     "ENTREGAS_URL=http://entregas:3001",
     "SIMULADOR_SEGREDO_DO_WEBHOOK=${random_password.segredo_do_webhook.result}",
+    # Operador do painel (SPEC-024)
+    "SIMULADOR_OPERADOR_USUARIO=operador",
+    "SIMULADOR_OPERADOR_SENHA_HASH=${trimspace(docker_container.hash_do_operador.container_logs)}",
     "AMBIENTE=${var.nome}",
   ]
 
   networks_advanced {
     name    = docker_network.interna.name
     aliases = ["simulador"]
+  }
+
+  # Só para o nginx de borda chegar ao painel do operador (SPEC-024, ADR-034); a API do provedor
+  # (/cotacoes, /pedidos) a borda não encaminha
+  networks_advanced {
+    name    = var.rede_de_borda
+    aliases = ["${var.nome}-simulador"]
   }
 
   # Sem rota de saúde no simulador: basta a porta aceitar conexão

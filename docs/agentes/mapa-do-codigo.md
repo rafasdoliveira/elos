@@ -46,6 +46,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `infra/terraform/base/` | Estado `base`: rede de borda, nginx de borda (`borda.conf.tftpl`) e `cloudflared` (ADR-034) |
 | `infra/terraform/homologacao/`, `producao/` | Estados dos ambientes; chamam o módulo `ambiente` com o domínio e as imagens; o `producao` tem também o container do backup |
 | `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
+| `infra/terraform/saida.sh` | Lê uma saída de um estado no servidor, como a senha do operador do simulador |
 | `infra/backup/` | Imagem e `backup.sh` do backup do banco de produção: pg_dump, restic no R2 e teste de restauração (`docs/agentes/infra.md`, "Backup") |
 | `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api, web, serviço de entregas e simulador de um ambiente, com o token de serviço e a chave do simulador gerados |
 | `infra/terraform/observabilidade/` | Estado `observabilidade`: Loki, Alloy, Prometheus e Grafana, com as redes `elos-observabilidade` e `elos-telemetria` (ADR-014, ADR-024) |
