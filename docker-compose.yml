@@ -88,6 +88,7 @@ services:
       API_URL: http://api:3000
       SIMULADOR_URL: http://simulador:3002
       SIMULADOR_CHAVE_DE_API: ${SIMULADOR_CHAVE_DE_API:-chave-do-simulador-so-do-compose-local}
+      SIMULADOR_SEGREDO_DO_WEBHOOK: ${SIMULADOR_SEGREDO_DO_WEBHOOK:-segredo-do-webhook-so-do-compose-local}
       AMBIENTE: local
     depends_on:
       banco:
@@ -126,6 +127,9 @@ services:
       SIMULADOR_DATABASE_URL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/simulador
       SIMULADOR_PORTA: 3002
       SIMULADOR_CHAVE_DE_API: ${SIMULADOR_CHAVE_DE_API:-chave-do-simulador-so-do-compose-local}
+      # Avisos assinados ao serviço de entregas (SPEC-023)
+      ENTREGAS_URL: http://entregas:3001
+      SIMULADOR_SEGREDO_DO_WEBHOOK: ${SIMULADOR_SEGREDO_DO_WEBHOOK:-segredo-do-webhook-so-do-compose-local}
       AMBIENTE: local
     depends_on:
       banco:

@@ -33,6 +33,12 @@ resource "random_password" "chave_do_simulador" {
   special = false
 }
 
+# Assina os avisos do simulador ao serviço de entregas, conferidos do outro lado (SPEC-023)
+resource "random_password" "segredo_do_webhook" {
+  length  = 48
+  special = false
+}
+
 resource "docker_network" "interna" {
   name     = "${local.prefixo}-interna"
   internal = true
@@ -211,6 +217,7 @@ resource "docker_container" "entregas" {
     "API_URL=http://api:3000",
     "SIMULADOR_URL=http://simulador:3002",
     "SIMULADOR_CHAVE_DE_API=${random_password.chave_do_simulador.result}",
+    "SIMULADOR_SEGREDO_DO_WEBHOOK=${random_password.segredo_do_webhook.result}",
     "AMBIENTE=${var.nome}",
   ]
 
@@ -252,6 +259,9 @@ resource "docker_container" "simulador" {
     "SIMULADOR_DATABASE_URL=postgresql://simulador_entregas:${random_password.database["simulador_entregas"].result}@banco:5432/simulador_entregas",
     "SIMULADOR_PORTA=3002",
     "SIMULADOR_CHAVE_DE_API=${random_password.chave_do_simulador.result}",
+    # Para onde vão os avisos assinados de mudança de situação (SPEC-023)
+    "ENTREGAS_URL=http://entregas:3001",
+    "SIMULADOR_SEGREDO_DO_WEBHOOK=${random_password.segredo_do_webhook.result}",
     "AMBIENTE=${var.nome}",
   ]
 
