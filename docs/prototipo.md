@@ -1,7 +1,7 @@
 # Protótipo navegável
 
 - **Arquivo:** [Elos · Protótipo no Figma](https://www.figma.com/design/0PLpXOXi4qGUunm75SFgDA)
-- **Atualizado em:** 2026-12-07
+- **Atualizado em:** 2026-12-10
 - **Relacionados:** #25, #42, #43, #67, ADR-008, ADR-012, ADR-018 a ADR-022
 
 Protótipo com dados fictícios, feito antes das HUs e specs para validar os fluxos dos três perfis. Não é spec: o que vale para o código são os critérios de aceite das specs que nascerem dele.
@@ -111,4 +111,6 @@ O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5
 | —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (aceito)         | aplicado |
 | D16 | 1.8, 5.17                    | Cadastro recusado mostra só o motivo, que também vai por e-mail: sai o "Corrigir e reenviar" e o texto que pede para corrigir                                      | #47                      | pendente |
 | D17 | 2.1, 3.1, 5.2, 5.6           | Números próprios no mês e no total, por categoria ("no mês" no lugar de "nos últimos 30 dias"); mensagem para quem ainda não tem doação concluída                  | ADR-028 (aceito), #49, #64 | pendente |
-| D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | pendente |
+| D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | pendente — 87 ocorrências |
+
+**Conferência de 2026-12-10 (#253):** o arquivo ainda se chama "Prato Cheio · Protótipo" e a busca por "Prato Cheio" encontra 87 resultados: 1 na Capa, 6 em Componentes, 76 nas Telas e 4 na Arquitetura. A conta usada estava em modo leitura ("Solicitar acesso"), então a aplicação depende de quem tem edição no Figma.
