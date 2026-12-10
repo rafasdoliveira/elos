@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-10
 - **Data:** 2026-12-10
 - **HU:** #56
-- **Issue:** —
+- **Issue:** #231
 - **Tipo:** feat
 - **Área:** api (`ofertas`, `conexoes`), web (`ofertas`, `navegacao`), `apps/entregas` (eventos e acompanhamento), `apps/simulador-entregas` (pedidos e webhooks), `packages/contratos` (`ofertas.ts`, `entregas.ts`, `simulador-entregas.ts`)
 - **Origem:** HU #56, spec única; protótipo, tela 3.5 e ajuste D7 ("Retiradas" vira "Entregas e retiradas"). Decisões do dono de 2026-12-10: a previsão da coleta vem do simulador, como numa plataforma real; o aviso de que o entregador não vem mais sai na tela e por e-mail; o doador ganha o item "Entregas e retiradas" no menu.
