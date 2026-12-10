@@ -2,6 +2,17 @@
 
 Como preparar e operar o servidor do deploy (ADR-032, ADR-034). O desenho está em `docs/arquitetura/implantacao.md`.
 
+## Acessos
+
+Cada senha nasce num lugar e nenhuma fica no repositório. Os comandos "no servidor" rodam assim: entre no servidor (como root), `su - elos-runner` e `cd /opt/actions-runner/_work/elos/elos` (o checkout que o deploy atualiza).
+
+| Acesso | Usuário | Senha |
+| --- | --- | --- |
+| Admin do Elos (homologação e produção) | o e-mail informado ao criar | escolhida ao criar o primeiro admin (ver "Deploy"); os seguintes entram por convite |
+| Contas da demonstração (só homologação) | `admin@`, `padaria@`, `maos-que-alimentam@`... `@demonstracao.elos.test` | escolhida ao rodar o comando dos dados de demonstração (ver "Deploy"); rodar de novo troca |
+| Painel do simulador (`elos-simulador-homolog.amorlin.dev`, `elos-simulador.amorlin.dev`) | `operador` | sorteada pelo Terraform; no servidor: `infra/terraform/saida.sh homologacao senha_do_operador_do_simulador` (ou `producao`, depois da primeira release com o painel) |
+| Grafana (`elos-grafana.amorlin.dev`) | `admin` | o secret `OBSERVABILIDADE_GRAFANA_SENHA` do repositório |
+
 ## Servidor
 
 - Linux Debian 13 com acesso à internet, numa máquina só do projeto (na nuvem privada de um integrante, ADR-034). Funciona também como container LXC sem privilégios, com `nesting` e `keyctl` ligados.
