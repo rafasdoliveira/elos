@@ -16,8 +16,8 @@ function cenario(requisicao: object = { id: TRACE_ID }) {
   const host = {
     switchToHttp: () => ({ getRequest: () => requisicao, getResponse: () => resposta }),
   } as unknown as ArgumentsHost
-  const logger = { error: vi.fn(), warn: vi.fn() } as unknown as PinoLogger
-  return { filtro: new FiltroDeExcecoes(logger), host, resposta, logger }
+  const logger = { error: vi.fn(), warn: vi.fn() }
+  return { filtro: new FiltroDeExcecoes(logger as unknown as PinoLogger), host, resposta, logger }
 }
 
 describe('FiltroDeExcecoes', () => {

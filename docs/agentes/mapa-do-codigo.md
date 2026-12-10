@@ -13,8 +13,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `.claude/agents/`           | Subagentes: `revisor-codigo` e `escritor-testes`                                 |
 | `.claude/`, `.codex/`, `.gemini/`, `.geminiignore` | Permissões de cada ferramenta de IA, equivalentes entre si |
 | `.githooks/`                | Hooks do git (`commit-msg`, `pre-commit`, `pre-push`), ligados pelo `configurar` |
-| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push), implantar (deploy no runner e rollback) e segurança (Trivy semanal nas imagens em uso) |
+| `.github/workflows/`        | CI, convenções do PR, labels do PR, sincronização de labels, issues das specs, release (tag, Release e produção no push da `main`), publicar (homologação depois do CI da `develop`), imagens (build, Trivy e push), implantar (deploy no runner e rollback) e segurança (Trivy semanal nas imagens em uso). O CI tem o job de qualidade, que manda a cobertura ao SonarQube Cloud e espera o quality gate (ADR-016) |
 | `.trivyignore`              | Exceções do Trivy, com motivo e data de revisão na mesma linha                   |
+| `sonar-project.properties`  | SonarQube Cloud: organização, projeto, fontes, testes, os `lcov` de cada pacote e as exclusões da cobertura (ADR-016) |
 | `.github/actionlint.yaml` | Rótulo do runner self-hosted (`elos`), para o actionlint |
 | `.github/ISSUE_TEMPLATE/`   | Modelos de issue: `historia` (HU), `feature`, `bug` e `tarefa`                   |
 | `.github/quadro.json`       | Projeto do quadro, colunas e campos usados pelo `scripts/quadro.mjs`             |
