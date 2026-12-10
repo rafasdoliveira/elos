@@ -79,6 +79,8 @@ server {
   listen 8080;
   server_name ${ambiente.dominio_do_simulador};
   access_log /dev/stdout json;
+  # Location relativo: o absoluto sairia com o http e a porta 8080 de dentro do túnel
+  absolute_redirect off;
 
   location = / {
     return 302 /painel/;
