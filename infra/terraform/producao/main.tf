@@ -72,6 +72,12 @@ output "containers" {
   value = module.ambiente.containers
 }
 
+# Lida no servidor com infra/terraform/saida.sh (docs/agentes/infra.md)
+output "senha_do_operador_do_simulador" {
+  value     = module.ambiente.senha_do_operador_do_simulador
+  sensitive = true
+}
+
 # Backup do banco (ADR-017, #21): pg_dump diário, cifrado pelo restic e enviado ao Cloudflare R2,
 # com teste de restauração semanal. Só sobe com os secrets PRODUCAO_BACKUP_*; sem eles, o alerta
 # "sem backup" do Grafana continua disparando

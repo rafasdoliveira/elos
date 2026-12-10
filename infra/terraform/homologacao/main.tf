@@ -79,3 +79,9 @@ module "ambiente" {
 output "containers" {
   value = module.ambiente.containers
 }
+
+# Lida no servidor com infra/terraform/saida.sh (docs/agentes/infra.md)
+output "senha_do_operador_do_simulador" {
+  value     = module.ambiente.senha_do_operador_do_simulador
+  sensitive = true
+}
