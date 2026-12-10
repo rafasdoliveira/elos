@@ -110,7 +110,7 @@ Os textos de tela iguais aos da SPEC-001 estão repetidos aqui para o teste não
 
 ## Pendências de outros times
 
-- **Termos de uso e política de privacidade:** o mesmo texto provisório da SPEC-001, em `/termos`, até o dono entregar o definitivo.
+- **Termos de uso e política de privacidade:** o mesmo texto da SPEC-001, em `/termos`, na versão `2026-12-10` (#251).
 
 ---
 

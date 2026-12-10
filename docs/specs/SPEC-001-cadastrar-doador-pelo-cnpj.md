@@ -87,7 +87,7 @@ Da resposta da BrasilAPI, a api usa só: `razao_social`, `descricao_situacao_cad
 
 ## Pendências de outros times
 
-- **Termos de uso e política de privacidade:** o texto não existe. O dono providencia; até lá, o link aponta para uma página com o texto provisório, e a versão gravada no aceite (CA-9) é `rascunho`.
+- **Termos de uso e política de privacidade:** o texto está em `/termos` desde a #251, na versão `2026-12-10`, que é a gravada no aceite (CA-9). Antes dele, a versão gravada era `rascunho`.
 
 ---
 
@@ -130,4 +130,4 @@ Branches `75-cadastrar-doador-pelo-cnpj` (contratos e api, PR #92) e `125-tela-d
 
 **CA-21:** conferido no Chrome sem interface a 360 × 800, com o CNPJ consultado e as mensagens de erro dos campos na tela: uma coluna, `scrollWidth` igual à largura (360), sem rolagem horizontal.
 
-O link dos termos (CA-9) abre `/termos`, com o texto provisório, até o dono entregar o definitivo. A escolha entre "Sou estabelecimento (doador)" e "Sou instituição (ONG)" da tela 1.2 entra com a HU #46: até lá, `/cadastro` é só o do doador.
+O link dos termos (CA-9) abre `/termos`, com o texto dos termos de uso e da política de privacidade (#251); a versão gravada no aceite é a `VERSAO_DOS_TERMOS` de `compartilhado/termos.ts`. A escolha entre "Sou estabelecimento (doador)" e "Sou instituição (ONG)" da tela 1.2 entra com a HU #46: até lá, `/cadastro` é só o do doador.

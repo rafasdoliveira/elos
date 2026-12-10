@@ -246,7 +246,7 @@ describe('DoadoresService.cadastrar', () => {
     // Assert
     expect(prisma.conta.create.mock.calls[0]?.[0].data).toMatchObject({
       termosAceitosEm: AGORA,
-      versaoDosTermos: 'rascunho',
+      versaoDosTermos: '2026-12-10',
     })
   })
 
