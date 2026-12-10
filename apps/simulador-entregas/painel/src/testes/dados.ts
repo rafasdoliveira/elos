@@ -3,6 +3,7 @@ import type {
   DetalheDoPedidoDoOperador,
   PedidoNaListaDoOperador,
   PedidosDoOperador,
+  RespostaDaConfiguracao,
 } from '@elos/contratos'
 
 // Só dados fictícios (AGENTS.md)
@@ -65,6 +66,23 @@ export function detalhe(dados: Partial<DetalheDoPedidoDoOperador> = {}): Detalhe
     entrega: { endereco: 'Av. Exemplo, 455', cep: '60115150', contato: '(85) 90000-0002' },
     historico: [{ situacao: 'recebido', em: '2026-12-10T15:05:00.000Z' }],
     avisos: [],
+    ...dados,
+  }
+}
+
+export function configuracao(dados: Partial<RespostaDaConfiguracao> = {}): RespostaDaConfiguracao {
+  return {
+    modoManual: false,
+    minutosAteDesignar: 2,
+    minutosAteColeta: 10,
+    minutosAteEntrega: 30,
+    falhaSemEntregador: 10,
+    falhaCancelamento: 5,
+    tarifas: {
+      moto: { baseEmCentavos: 600, porKmEmCentavos: 122, prazoEmMinutos: 40 },
+      carro: { baseEmCentavos: 1200, porKmEmCentavos: 307, prazoEmMinutos: 70 },
+    },
+    urlDoWebhook: 'http://entregas.exemplo.test/provedor/eventos',
     ...dados,
   }
 }

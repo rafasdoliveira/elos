@@ -209,6 +209,20 @@ describe('configuração da simulação (e2e, SPEC-027)', () => {
     expect(await lida()).toMatchObject(INICIAL)
   })
 
+  it('o PUT com Origin de outro endereço responde 403 e não muda nada', async () => {
+    // Act
+    const resposta = await comoOperador(ambiente.app, cookie)
+      .put(CAMINHO)
+      .set('Host', 'painel.exemplo.test')
+      .set('Origin', 'https://outro.exemplo.test')
+      .send(COM_CARRO_NOVO)
+
+    // Assert
+    expect(resposta.status).toBe(403)
+    const carro = await ambiente.prisma.tarifa.findUniqueOrThrow({ where: { veiculo: 'carro' } })
+    expect(carro).toMatchObject(INICIAL.tarifas.carro)
+  })
+
   it('CA-8 · o log registra a mudança, sem os valores', async () => {
     // Arrange
     ambiente.logs.length = 0

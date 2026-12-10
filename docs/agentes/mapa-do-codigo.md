@@ -156,7 +156,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/configuracao/`     | Lê e troca as tarifas, os tempos, as falhas e o modo manual (SPEC-027) |
 | `src/modulos/operador/`         | API do painel em `/operador/*` (SPEC-024): login do operador com sessão no banco (`sessao.*`), guards da sessão e do `Origin` (`guardas.ts`), lista, detalhe, controles e reenvio de aviso (`painel.*`); `GET` e `PUT /operador/configuracao` (SPEC-027, `configuracao.controller.ts`) |
 | `src/compartilhado/painel/`     | `servirPainel`: entrega o build do painel em `/painel` e leva a raiz até ele |
-| `painel/`                       | Painel do operador (`@elos/painel-simulador`, React, Vite e shadcn/ui): `modulos/sessao` (entrar, sair, área com sessão) e `modulos/pedidos` (lista, detalhe, controles e avisos), no molde do web |
+| `painel/`                       | Painel do operador (`@elos/painel-simulador`, React, Vite e shadcn/ui): `modulos/sessao` (entrar, sair, área com sessão), `modulos/pedidos` (lista, detalhe, controles e avisos) e `modulos/configuracao` (tela 6.4, SPEC-027), no molde do web |
 | `src/modulos/webhooks/`         | `webhooks.service.ts` assina e envia os eventos de mudança de situação, com novas tentativas por 24 h; `rodada-dos-webhooks.ts` roda o envio a cada 5 s (SPEC-023) |
 | `Dockerfile`, `iniciar.mjs`     | Imagem `elos-simulador`, no molde da api (#199)                |
 | `src/compartilhado/acesso/`     | Guard global da chave de API; as rotas com `@SemChaveDeApi()` (as do painel) ficam fora dele |

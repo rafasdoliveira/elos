@@ -51,3 +51,7 @@ export async function enviar<T>(caminho: string, corpo: unknown, schema: z.ZodTy
 export async function apagar(caminho: string): Promise<void> {
   await clienteHttp.delete(caminho)
 }
+
+export async function trocar(caminho: string, corpo: unknown): Promise<void> {
+  await clienteHttp.put(caminho, corpo)
+}
