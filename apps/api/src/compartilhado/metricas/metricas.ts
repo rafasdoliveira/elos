@@ -25,7 +25,7 @@ export const LABELS_PERMITIDAS = [
 export type Label = (typeof LABELS_PERMITIDAS)[number]
 export type Labels = Partial<Record<Label, string>>
 
-// O nome vira prato_cheio_<nome>_total no Prometheus
+// O nome vira elos_<nome>_total no Prometheus
 const DESCRICOES = {
   ofertas_publicadas: 'Ofertas publicadas pelos doadores',
   necessidades_criadas: 'Necessidades registradas pelas instituições',
@@ -42,7 +42,7 @@ export type Metrica = keyof typeof DESCRICOES
 function contador(nome: Metrica): Counter {
   return metrics
     .getMeter('elos-api')
-    .createCounter(`prato_cheio_${nome}`, { description: DESCRICOES[nome] })
+    .createCounter(`elos_${nome}`, { description: DESCRICOES[nome] })
 }
 
 // Só as labels da lista seguem: qualquer outra é descartada, mesmo que chegue por engano

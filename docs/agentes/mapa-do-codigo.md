@@ -64,7 +64,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/main.ts`                        | Sobe a api na `PORT`, com o logger pino e CORS para o `WEB_URL`   |
 | `src/app.module.ts`                  | Módulo raiz: `ConfigModule`, `LogsModule`, `PrismaModule` e os módulos de domínio |
 | `src/compartilhado/logs/`            | Logger pino com trace id, filtro global de exceções (`respostaDeErro`, `paraQuemUsa`) e `RegistroDeAcoes` |
-| `src/compartilhado/metricas/`        | `contar()` e os contadores `prato_cheio_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
+| `src/compartilhado/metricas/`        | `contar()` e os contadores `elos_*` com as labels permitidas (`metricas.ts`); `telemetria.ts` sobe o SDK do OpenTelemetry (ADR-024) |
 | `src/compartilhado/prisma/`          | `PrismaService` (cliente com o adaptador pg) e o módulo global; `travas.ts`, a trava de transação do PostgreSQL usada pelos admins e pela pontuação |
 | `src/compartilhado/entregas/`        | `ServicoDeEntregas`: cliente HTTP do `apps/entregas` (`ENTREGAS_URL`, `ENTREGAS_TOKEN`) e a conferência do token nos avisos (ADR-018, SPEC-019) |
 | `src/compartilhado/cnpj/`            | `ConsultaDeCnpj`: consulta pública do CNPJ na BrasilAPI, só com os campos usados (ADR-021); `situacao-do-cnpj.ts`, com as mensagens e a regra de um cadastro por CNPJ, de doador ou de instituição (SPEC-004) |

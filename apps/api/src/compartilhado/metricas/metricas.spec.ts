@@ -29,14 +29,14 @@ async function medir(acao: () => void) {
 }
 
 describe('métricas de negócio (ADR-024)', () => {
-  it('conta com o prefixo prato_cheio e as labels permitidas', async () => {
+  it('conta com o prefixo elos e as labels permitidas', async () => {
     // Act
     const pontos = await medir(() => contar('ofertas_publicadas', { categoria: 'alimentos' }))
 
     // Assert
     expect(pontos).toEqual([
       expect.objectContaining({
-        nome: 'prato_cheio_ofertas_publicadas',
+        nome: 'elos_ofertas_publicadas',
         attributes: { categoria: 'alimentos' },
         value: 1,
       }),
@@ -87,19 +87,19 @@ describe('métricas de negócio (ADR-024)', () => {
     expect(pontos).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          nome: 'prato_cheio_cadastros_decididos',
+          nome: 'elos_cadastros_decididos',
           attributes: { resultado: 'aprovado' },
         }),
         expect.objectContaining({
-          nome: 'prato_cheio_conexoes_criadas',
+          nome: 'elos_conexoes_criadas',
           attributes: { categoria: 'alimentos' },
         }),
         expect.objectContaining({
-          nome: 'prato_cheio_propostas_respondidas',
+          nome: 'elos_propostas_respondidas',
           attributes: { situacao: 'expirada' },
         }),
         expect.objectContaining({
-          nome: 'prato_cheio_necessidades_criadas',
+          nome: 'elos_necessidades_criadas',
           attributes: { categoria: 'higiene', frente: 'assistencia_social' },
         }),
       ]),
@@ -116,8 +116,7 @@ describe('métricas de negócio (ADR-024)', () => {
     // Assert
     expect(
       pontos.filter(
-        (p) =>
-          p.nome === 'prato_cheio_cadastros_decididos' && p.attributes.resultado === 'aprovado',
+        (p) => p.nome === 'elos_cadastros_decididos' && p.attributes.resultado === 'aprovado',
       ),
     ).toEqual([expect.objectContaining({ value: 1 })])
   })
