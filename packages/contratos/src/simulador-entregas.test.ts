@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { novoPedidoDeEntrega, pedidoDeCotacao } from './simulador-entregas.js'
+import {
+  eventoDoPedidoDeEntrega,
+  novoPedidoDeEntrega,
+  pedidoDeCotacao,
+} from './simulador-entregas.js'
 
 const COTACAO = {
   veiculo: 'carro',
@@ -63,6 +67,49 @@ describe('novoPedidoDeEntrega', () => {
   ])('CA-9 · recusa o pedido com %s', (_caso, corpo) => {
     // Act
     const resultado = novoPedidoDeEntrega.safeParse(corpo)
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+})
+
+const EVENTO = {
+  id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+  pedido: 'ENT-K7Q2',
+  referencia: '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f',
+  situacao: 'cancelado',
+  motivoDoCancelamento: 'entregador',
+  em: '2026-12-10T12:00:00.000Z',
+}
+
+describe('eventoDoPedidoDeEntrega (SPEC-023)', () => {
+  it('CA-1 · aceita o evento com o id, o pedido, a referência, a situação e o momento', () => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse(EVENTO)
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it.each([
+    ['o endereço', { endereco: 'Rua Exemplo, 120' }],
+    ['o contato', { contato: '(85) 90000-0001' }],
+  ])('CA-1 · recusa o evento com %s', (_campo, extra) => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse({ ...EVENTO, ...extra })
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+
+  it.each([
+    ['sem id', { id: undefined }],
+    ['com o id fora do formato', { id: 'evento-1' }],
+    ['com a situação desconhecida', { situacao: 'perdido' }],
+    ['com o pedido fora do formato', { pedido: 'K7Q2' }],
+  ])('CA-10 · recusa o evento %s', (_caso, mudanca) => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse({ ...EVENTO, ...mudanca })
 
     // Assert
     expect(resultado.success).toBe(false)

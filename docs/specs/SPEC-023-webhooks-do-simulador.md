@@ -1,6 +1,6 @@
 # SPEC-023 · Avisar o serviço de entregas por webhook assinado
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-09
@@ -81,4 +81,30 @@ A rota e os formatos nascem com esta spec; os schemas ficam em `packages/contrat
 
 ## Pendências de outros times
 
-- **Segredo por ambiente:** `SIMULADOR_SEGREDO_DO_WEBHOOK` precisa existir no deploy de homologação e de produção, nas duas aplicações. Os secrets do repositório e os arquivos de implantação são do dono (@rafasdoliveira); a implementação entrega a variável no `.env.example` e pede a configuração no PR.
+- **Segredo por ambiente:** `SIMULADOR_SEGREDO_DO_WEBHOOK` precisa existir em homologação e em produção, nas duas aplicações. Como o `ENTREGAS_TOKEN`, ele é sorteado pelo Terraform (`random_password`), sem secret no GitHub; a mudança no Terraform, no `docker-compose.yml` e no `.env.example` é a #210, que precisa entrar antes desta implementação.
+
+## Implementação
+
+Branch `211-avisar-o-servico-de-entregas-por-webhook-assinado`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts`; `packages/contratos/src/simulador-entregas.test.ts` | ✅ |
+| CA-2 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts` | ✅ |
+| CA-3 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts` | ✅ |
+| CA-4 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts` | ✅ |
+| CA-5 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts` | ✅ |
+| CA-6 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-7 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-8 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-9 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-10 | `apps/entregas/test/eventos.e2e-spec.ts`; `packages/contratos/src/simulador-entregas.test.ts` | ✅ |
+| CA-11 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-12 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-13 | `apps/entregas/test/eventos.e2e-spec.ts` | ✅ |
+| CA-14 | `apps/entregas/src/modulos/entregas/acompanhamento.service.spec.ts` | ✅ |
+| CA-15 | `apps/simulador-entregas/src/modulos/webhooks/webhooks.service.spec.ts`; `apps/entregas/src/modulos/entregas/eventos.service.spec.ts` | ✅ |
+| CA-16 | `apps/simulador-entregas/test/webhooks.e2e-spec.ts`; `apps/entregas/src/modulos/entregas/eventos.service.spec.ts` | ✅ |
+
+O evento é criado na mesma transação da mudança de situação e enviado por uma rodada a cada 5 segundos, que retoma sozinha depois de um reinício (CA-5).
+

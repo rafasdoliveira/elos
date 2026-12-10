@@ -23,6 +23,8 @@ export default defineConfig({
     env: {
       SIMULADOR_DATABASE_URL: url.href,
       SIMULADOR_CHAVE_DE_API: 'chave-so-dos-testes-e2e-nunca-usada-fora-deles',
+      SIMULADOR_SEGREDO_DO_WEBHOOK: 'segredo-so-dos-testes-e2e-nunca-usado-fora-deles',
+      ENTREGAS_URL: 'http://entregas.invalid',
     },
   },
 })

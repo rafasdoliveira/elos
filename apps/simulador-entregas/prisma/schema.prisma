@@ -74,6 +74,7 @@ model Pedido {
   finalizadoEm         DateTime?             @db.Timestamptz(3)
   motivoDoCancelamento MotivoDoCancelamento?
   historico            MudancaDeSituacao[]
+  eventos              EventoDoWebhook[]
 
   @@index([cotacaoId])
   @@index([finalizadoEm])
@@ -87,4 +88,35 @@ model MudancaDeSituacao {
   em       DateTime @db.Timestamptz(3)
 
   @@index([pedidoId])
+}
+
+// Um aviso por mudança de situação, enviado ao serviço de entregas (SPEC-023, ADR-022). Fica depois
+// da limpeza de 30 dias: é o histórico que o painel do operador mostra
+model EventoDoWebhook {
+  id                   String                @id @default(uuid()) @db.Uuid
+  pedidoId             String
+  pedido               Pedido                @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  situacao             String
+  motivoDoCancelamento MotivoDoCancelamento?
+  em                   DateTime              @db.Timestamptz(3)
+  // pendente, entregue ou esgotado
+  envio                String                @default("pendente")
+  // Vazio quando não há mais tentativa a fazer
+  proximaEm            DateTime?             @db.Timestamptz(3)
+  tentativas           TentativaDoWebhook[]
+
+  @@index([envio, proximaEm])
+  @@index([pedidoId])
+}
+
+model TentativaDoWebhook {
+  id       Int             @id @default(autoincrement())
+  eventoId String          @db.Uuid
+  evento   EventoDoWebhook @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  numero   Int
+  em       DateTime        @db.Timestamptz(3)
+  // O status HTTP da resposta; vazio quando a conexão falhou ou não houve resposta em 10 segundos
+  status   Int?
+
+  @@index([eventoId])
 }

@@ -139,8 +139,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | ------------------------------- | -------------------------------------------------------------- |
 | `Dockerfile`, `iniciar.mjs`     | Imagem `elos-entregas`, no molde da api: aplica as migrations e sobe |
 | `prisma/`                       | Schema e migrations do banco `entregas`: uma linha por entrega, pela referência (id da proposta) |
-| `src/modulos/entregas/`         | `POST /cotacoes` e `POST /entregas` (idempotente pela referência); `simulador.ts` é o cliente do provedor; `acompanhamento.service.ts` consulta a situação a cada 15 s e avisa a api |
-| `src/compartilhado/acesso/`     | Guard global do `ENTREGAS_TOKEN`; `/saude` fica aberta |
+| `src/modulos/entregas/`         | `POST /cotacoes` e `POST /entregas` (idempotente pela referência); `simulador.ts` é o cliente do provedor; `provedor.controller.ts` e `eventos.service.ts` recebem o webhook assinado do simulador (SPEC-023); `acompanhamento.service.ts` avisa a api e, a cada 5 min, consulta a entrega sem evento há mais de 5 min |
+| `src/compartilhado/acesso/`     | Guard global do `ENTREGAS_TOKEN`; `/saude` e `/provedor/eventos` (que confere a assinatura) ficam fora dele |
 | `src/compartilhado/erros/`, `logs/`, `prisma/` | Copiados do simulador, porque os apps não se importam (ADR-018) |
 | `test/`                         | E2e das rotas com o provedor trocado e o banco `entregas_teste` |
 
@@ -152,11 +152,12 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
 | `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
 | `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `src/modulos/webhooks/`         | `webhooks.service.ts` assina e envia os eventos de mudança de situação, com novas tentativas por 24 h; `rodada-dos-webhooks.ts` roda o envio a cada 5 s (SPEC-023) |
 | `Dockerfile`, `iniciar.mjs`     | Imagem `elos-simulador`, no molde da api (#199)                |
 | `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
 | `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
 | `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
-| `test/`                         | E2e por critério da SPEC-017; `apoio.ts` sobe o app e captura o log |
+| `test/`                         | E2e por critério da SPEC-017 e da SPEC-023; `apoio.ts` sobe o app sem as rodadas do relógio e captura o log |
 
 ### `packages/contratos`
 
@@ -174,6 +175,6 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/denuncias.ts` | `novaDenuncia`, `encerramentoDaDenuncia`, `denunciaNaLista`, `detalheDaDenuncia`, os rótulos dos motivos e as mensagens da denúncia (SPEC-022) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
-| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017) |
+| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023) |
 | `src/entregas.ts` | API do serviço de entregas para a api: cotação, pedido com a referência e o evento de situação (ADR-018, SPEC-019) |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

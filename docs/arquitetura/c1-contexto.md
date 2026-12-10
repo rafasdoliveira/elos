@@ -37,7 +37,8 @@ C4Context
   Person(operador, "Operador da simulação", "Quem demonstra e testa as entregas")
   System_Ext(simulador, "Simulador de entregas", "Faz o papel da plataforma de entrega, como Uber ou 99 (ADR-022)")
   Rel(elos, simulador, "Pede cotação e entrega, com endereços e contatos só depois do aceite")
-  Rel(elos, simulador, "Consulta a situação da entrega (webhook assinado planejado)")
+  Rel(elos, simulador, "Cota, pede e consulta a entrega")
+  Rel(simulador, elos, "Avisa a mudança de situação", "webhook assinado")
   Rel(operador, simulador, "Avança as entregas e provoca falhas")
 ```
 
