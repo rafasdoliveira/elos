@@ -6,7 +6,7 @@ import {
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics'
 
-import { contar, labelsPermitidas } from './metricas.js'
+import { contar, labelsPermitidas, zerarContadores } from './metricas.js'
 
 // Um MeterProvider de verdade, guardando em memória: prova o que sai, e não a chamada ao SDK
 async function medir(acao: () => void) {
@@ -76,5 +76,49 @@ describe('métricas de negócio (ADR-024)', () => {
 
     // Assert
     expect(contarSemSdk).not.toThrow()
+  })
+
+  it('ao subir, registra cada contador com 0 para o primeiro evento aparecer no increase', async () => {
+    // Act
+    const pontos = await medir(() => zerarContadores())
+
+    // Assert
+    expect(pontos.every((p) => p.value === 0)).toBe(true)
+    expect(pontos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          nome: 'prato_cheio_cadastros_decididos',
+          attributes: { resultado: 'aprovado' },
+        }),
+        expect.objectContaining({
+          nome: 'prato_cheio_conexoes_criadas',
+          attributes: { categoria: 'alimentos' },
+        }),
+        expect.objectContaining({
+          nome: 'prato_cheio_propostas_respondidas',
+          attributes: { situacao: 'expirada' },
+        }),
+        expect.objectContaining({
+          nome: 'prato_cheio_necessidades_criadas',
+          attributes: { categoria: 'higiene', frente: 'assistencia_social' },
+        }),
+      ]),
+    )
+  })
+
+  it('depois de zerado, o primeiro evento soma 1 na mesma série', async () => {
+    // Act
+    const pontos = await medir(() => {
+      zerarContadores()
+      contar('cadastros_decididos', { resultado: 'aprovado' })
+    })
+
+    // Assert
+    expect(
+      pontos.filter(
+        (p) =>
+          p.nome === 'prato_cheio_cadastros_decididos' && p.attributes.resultado === 'aprovado',
+      ),
+    ).toEqual([expect.objectContaining({ value: 1 })])
   })
 })
