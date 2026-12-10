@@ -10,6 +10,10 @@ terraform {
       source  = "kreuzwerker/docker"
       version = "~> 4.7"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
   }
 
   # No servidor; nunca no repositório (docs/agentes/infra.md)
@@ -21,6 +25,8 @@ terraform {
 provider "docker" {}
 
 locals {
+  # Os ambientes cujo PostgreSQL o Alloy coleta (ADR-024)
+  ambientes       = toset(["homologacao", "producao"])
   configuracao    = "${path.module}/../../observabilidade"
   paineis         = fileset("${local.configuracao}/grafana/paineis", "*.json")
   provisionamento = fileset("${local.configuracao}/grafana/provisionamento", "**/*.yaml")
@@ -75,6 +81,23 @@ resource "docker_volume" "prometheus" {
 resource "docker_network" "telemetria" {
   name     = "elos-telemetria"
   internal = true
+}
+
+# Uma rede por ambiente, só com o banco dele e o Alloy, sem saída (ADR-024, #175): o Alloy não
+# alcança a api nem os outros serviços, e os bancos dos dois ambientes não se enxergam. O banco
+# entra nela pelo estado do ambiente, aplicado depois deste
+resource "docker_network" "monitoracao" {
+  for_each = local.ambientes
+  name     = "elos-monitoracao-${each.key}"
+  internal = true
+}
+
+# A senha do usuário monitoracao de cada PostgreSQL, que o estado do ambiente lê deste para criar o
+# usuário. Fica só nos estados, no servidor
+resource "random_password" "monitoracao" {
+  for_each = local.ambientes
+  length   = 32
+  special  = false
 }
 
 # Recebe só do Alloy, por remote write; sem scrape dos serviços e sem porta publicada (ADR-024).
@@ -136,11 +159,22 @@ resource "docker_container" "alloy" {
   name    = "elos-alloy"
   image   = docker_image.alloy.image_id
   restart = "unless-stopped"
-  command = ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/elos.alloy"]
+  # A pasta inteira: o Alloy junta os arquivos .alloy dela numa configuração só
+  command = ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy"]
+
+  # Conexão de cada PostgreSQL, só com o usuário de estatísticas, lida pelo postgres.alloy
+  env = [for ambiente in local.ambientes :
+    "ELOS_POSTGRES_${upper(ambiente)}=postgresql://monitoracao:${random_password.monitoracao[ambiente].result}@elos-${ambiente}-banco:5432/postgres?sslmode=disable"
+  ]
 
   upload {
     file    = "/etc/alloy/elos.alloy"
     content = file("${local.configuracao}/config.alloy")
+  }
+
+  upload {
+    file    = "/etc/alloy/postgres.alloy"
+    content = file("${local.configuracao}/postgres.alloy")
   }
 
   volumes {
@@ -179,6 +213,13 @@ resource "docker_container" "alloy" {
   networks_advanced {
     name    = docker_network.telemetria.name
     aliases = ["alloy"]
+  }
+
+  dynamic "networks_advanced" {
+    for_each = docker_network.monitoracao
+    content {
+      name = networks_advanced.value.name
+    }
   }
 
   depends_on = [docker_container.loki, docker_container.prometheus]
@@ -249,4 +290,15 @@ resource "docker_container" "grafana" {
   }
 
   depends_on = [docker_container.loki, docker_container.prometheus]
+}
+
+output "redes_de_monitoracao" {
+  description = "Rede de monitoração de cada ambiente, onde o Alloy acha o banco dele (ADR-024)"
+  value       = { for ambiente, rede in docker_network.monitoracao : ambiente => rede.name }
+}
+
+output "senhas_de_monitoracao" {
+  description = "Senha do usuário monitoracao do PostgreSQL de cada ambiente, lida pelo estado do ambiente"
+  value       = { for ambiente, senha in random_password.monitoracao : ambiente => senha.result }
+  sensitive   = true
 }

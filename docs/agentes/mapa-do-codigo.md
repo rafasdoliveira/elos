@@ -48,9 +48,9 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `infra/terraform/aplicar.sh` | `terraform init` e `apply` de um estado no servidor, num container, pelo socket do Docker; usado pelo `implantar.yml` |
 | `infra/terraform/saida.sh` | Lê uma saída de um estado no servidor, como a senha do operador do simulador |
 | `infra/backup/` | Imagem e `backup.sh` do backup do banco de produção: pg_dump, restic no R2 e teste de restauração (`docs/agentes/infra.md`, "Backup") |
-| `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`), api, web, serviço de entregas e simulador de um ambiente, com o token de serviço e a chave do simulador gerados |
-| `infra/terraform/observabilidade/` | Estado `observabilidade`: Loki, Alloy, Prometheus e Grafana, com as redes `elos-observabilidade` e `elos-telemetria` (ADR-014, ADR-024) |
-| `infra/observabilidade/` | Configuração do Loki, do Alloy (`config.alloy`: logs, OTLP, servidor e containers) e do Prometheus, e o provisionamento do Grafana (fontes, painéis em `grafana/paineis/`, alertas), iguais no compose e no servidor |
+| `infra/terraform/modulos/ambiente/` | PostgreSQL 17 (databases e usuários por serviço em `databases.sh.tftpl`; usuário de monitoração do Alloy em `monitoracao.sql`), api, web, serviço de entregas e simulador de um ambiente, com o token de serviço e a chave do simulador gerados |
+| `infra/terraform/observabilidade/` | Estado `observabilidade`: Loki, Alloy, Prometheus e Grafana, com as redes `elos-observabilidade`, `elos-telemetria` e `elos-monitoracao-<ambiente>` (esta só com o banco do ambiente e o Alloy), e as senhas do usuário de monitoração do PostgreSQL de cada ambiente, nas saídas lidas pelos estados dos ambientes (ADR-014, ADR-024) |
+| `infra/observabilidade/` | Configuração do Loki, do Alloy (`config.alloy`: logs, OTLP, servidor e containers; `postgres.alloy` no servidor e `postgres.local.alloy` no compose: o PostgreSQL) e do Prometheus, e o provisionamento do Grafana (fontes, painéis em `grafana/paineis/`, alertas), iguais no compose e no servidor |
 | `.env.example`        | Variáveis de ambiente da api e do banco                             |
 | `.prettierrc.json`    | Formatação: sem ponto e vírgula, aspas simples, 100 colunas                 |
 

@@ -1,0 +1,26 @@
+// PostgreSQL do compose (ADR-024): o mesmo do postgres.alloy do servidor, com o banco local e o
+// usuário de desenvolvimento do .env.example, que só existe na máquina de quem desenvolve
+
+prometheus.exporter.postgres "local" {
+  data_source_names = [sys.env("ELOS_POSTGRES_LOCAL")]
+}
+
+prometheus.scrape "postgres_local" {
+  targets         = prometheus.exporter.postgres.local.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.postgres_local.receiver]
+}
+
+prometheus.relabel "postgres_local" {
+  rule {
+    target_label = "ambiente"
+    replacement  = "local"
+  }
+
+  rule {
+    target_label = "servico"
+    replacement  = "banco"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}

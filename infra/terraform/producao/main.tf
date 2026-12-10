@@ -55,6 +55,16 @@ variable "chave_do_resend" {
   default     = ""
 }
 
+# A rede e a senha do usuário de monitoração do PostgreSQL vêm do estado observabilidade, no mesmo
+# servidor: nenhuma senha passa pelo GitHub nem pelo repositório (#175)
+data "terraform_remote_state" "observabilidade" {
+  backend = "local"
+
+  config = {
+    path = "/srv/elos/terraform/observabilidade.tfstate"
+  }
+}
+
 module "ambiente" {
   source = "../modulos/ambiente"
 
@@ -66,6 +76,11 @@ module "ambiente" {
   imagem_do_simulador = var.imagem_do_simulador
   senha_do_postgres   = var.senha_do_postgres
   chave_do_resend     = var.chave_do_resend
+
+  # Do estado observabilidade, aplicado antes deste em todo deploy (ADR-024)
+  # Sem as saídas (servidor novo, estado antigo), o ambiente sobe sem a monitoração
+  rede_de_monitoracao  = try(data.terraform_remote_state.observabilidade.outputs.redes_de_monitoracao["producao"], "")
+  senha_de_monitoracao = try(data.terraform_remote_state.observabilidade.outputs.senhas_de_monitoracao["producao"], "")
 }
 
 output "containers" {

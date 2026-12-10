@@ -1,0 +1,52 @@
+// PostgreSQL de cada ambiente no servidor (ADR-024, #175): conexões, tamanho dos databases e a
+// transação mais longa em andamento. Só com o usuário monitoracao (papel pg_monitor), pela rede de
+// monitoração do ambiente; a conexão vem da variável de ambiente que o Terraform põe no Alloy.
+// No compose, o postgres.local.alloy toma o lugar deste arquivo
+
+prometheus.exporter.postgres "homologacao" {
+  data_source_names = [sys.env("ELOS_POSTGRES_HOMOLOGACAO")]
+}
+
+prometheus.scrape "postgres_homologacao" {
+  targets         = prometheus.exporter.postgres.homologacao.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.postgres_homologacao.receiver]
+}
+
+prometheus.relabel "postgres_homologacao" {
+  rule {
+    target_label = "ambiente"
+    replacement  = "homologacao"
+  }
+
+  rule {
+    target_label = "servico"
+    replacement  = "banco"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.exporter.postgres "producao" {
+  data_source_names = [sys.env("ELOS_POSTGRES_PRODUCAO")]
+}
+
+prometheus.scrape "postgres_producao" {
+  targets         = prometheus.exporter.postgres.producao.targets
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.postgres_producao.receiver]
+}
+
+prometheus.relabel "postgres_producao" {
+  rule {
+    target_label = "ambiente"
+    replacement  = "producao"
+  }
+
+  rule {
+    target_label = "servico"
+    replacement  = "banco"
+  }
+
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
