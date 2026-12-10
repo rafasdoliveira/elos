@@ -32,4 +32,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-024](SPEC-024-painel-do-operador.md) | Operar os pedidos no painel do simulador | #60 | aprovada | — |
 | [SPEC-025](SPEC-025-acompanhar-a-entrega.md) | Acompanhar a entrega e tentar de novo quando ela falha | #55 | implementada | #219 |
 | [SPEC-026](SPEC-026-decidir-e-encerrar-a-entrega-que-falha.md) | Decidir sobre a entrega mais cara e passar a doação adiante | #55 | implementada | #222 |
-| [SPEC-027](SPEC-027-configurar-a-simulacao-de-entregas.md) | Configurar a simulação de entregas | #60 | aprovada | — |
+| [SPEC-027](SPEC-027-configurar-a-simulacao-de-entregas.md) | Configurar a simulação de entregas | #60 | aprovada | #225 |

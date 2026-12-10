@@ -110,6 +110,33 @@ export const eventoDoPedidoDeEntrega = z.strictObject({
   em: z.iso.datetime(),
 })
 
+// Configuração da simulação, trocada inteira pelo operador (SPEC-027)
+export const MENSAGEM_DE_CONFIGURACAO_INVALIDA = 'Configuração inválida. Confira os valores.'
+
+const minutos = z.number().int().min(0).max(1440)
+const porcentagem = z.number().int().min(0).max(100)
+const tarifaDoVeiculo = z.strictObject({
+  // Nunca zero: o valor da cotação é sempre positivo
+  baseEmCentavos: z.number().int().min(1).max(100_000),
+  porKmEmCentavos: z.number().int().min(0).max(10_000),
+  prazoEmMinutos: z.number().int().min(1).max(1440),
+})
+
+export const configuracaoDaSimulacao = z.strictObject({
+  modoManual: z.boolean(),
+  minutosAteDesignar: minutos,
+  minutosAteColeta: minutos,
+  minutosAteEntrega: minutos,
+  falhaSemEntregador: porcentagem,
+  falhaCancelamento: porcentagem,
+  tarifas: z.strictObject({ moto: tarifaDoVeiculo, carro: tarifaDoVeiculo }),
+})
+
+// O segredo da assinatura nunca sai do servidor
+export const respostaDaConfiguracao = configuracaoDaSimulacao.extend({ urlDoWebhook: z.url() })
+
+export type ConfiguracaoDaSimulacao = z.infer<typeof configuracaoDaSimulacao>
+export type RespostaDaConfiguracao = z.infer<typeof respostaDaConfiguracao>
 export type VeiculoDaEntrega = z.infer<typeof veiculoDaEntrega>
 export type PedidoDeCotacao = z.infer<typeof pedidoDeCotacao>
 export type RespostaDaCotacao = z.infer<typeof respostaDaCotacao>

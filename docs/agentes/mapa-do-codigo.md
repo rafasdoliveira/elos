@@ -152,10 +152,10 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `prisma/`                       | Schema e migrations do banco do simulador, com a configuração inicial da SPEC-017 |
 | `src/modulos/cotacoes/`         | `POST /cotacoes`; `calculo.ts` tem a distância fictícia pelos CEPs e o valor |
 | `src/modulos/pedidos/`          | Pedidos: criar, consultar e cancelar; `avanco.service.ts` muda a situação, `limpeza.service.ts` apaga endereços após 30 dias e `rodadas.ts` agenda os dois |
-| `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco                  |
+| `src/modulos/configuracao/`     | Lê as tarifas, os tempos e as falhas do banco, e os troca em `GET` e `PUT /operador/configuracao` (SPEC-027) |
 | `src/modulos/webhooks/`         | `webhooks.service.ts` assina e envia os eventos de mudança de situação, com novas tentativas por 24 h; `rodada-dos-webhooks.ts` roda o envio a cada 5 s (SPEC-023) |
 | `Dockerfile`, `iniciar.mjs`     | Imagem `elos-simulador`, no molde da api (#199)                |
-| `src/compartilhado/acesso/`     | Guard global da chave de API                                   |
+| `src/compartilhado/acesso/`     | Guard global da chave de API; `guarda-do-operador.ts`, a sessão do operador, fechada até a #217 |
 | `src/compartilhado/erros/`      | `ErroDaApi` (a única mensagem que sai na resposta), o filtro e `validar` |
 | `src/compartilhado/logs/`       | Logger com trace id e id do pedido; copiado da api, porque os apps não se importam (ADR-022) |
 | `test/`                         | E2e por critério da SPEC-017 e da SPEC-023; `apoio.ts` sobe o app sem as rodadas do relógio e captura o log |
@@ -176,6 +176,6 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/denuncias.ts` | `novaDenuncia`, `encerramentoDaDenuncia`, `denunciaNaLista`, `detalheDaDenuncia`, os rótulos dos motivos e as mensagens da denúncia (SPEC-022) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
 | `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
-| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023) |
+| `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023); configuração da simulação (SPEC-027) |
 | `src/entregas.ts` | API do serviço de entregas para a api: cotação, pedido com a referência e o evento de situação (ADR-018, SPEC-019) |
 | `src/instituicoes.ts` | `cadastroDeInstituicao`, `frenteDeAtuacao` e a tabela das naturezas jurídicas aceitas (SPEC-004) |

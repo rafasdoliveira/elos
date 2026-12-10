@@ -14,6 +14,7 @@ import { PinoLogger } from 'nestjs-pino'
 
 import { HEADER_DO_TRACE_ID } from '../../compartilhado/logs/trace-id.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import { urlDoWebhook } from '../../compartilhado/url-do-webhook.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 
 const MINUTO = 60 * 1000
@@ -51,7 +52,7 @@ export class WebhooksService {
       throw new Error(MENSAGEM_DO_SEGREDO_DO_WEBHOOK)
     }
     this.segredo = segredo
-    this.url = new URL('/provedor/eventos', config.getOrThrow<string>('ENTREGAS_URL'))
+    this.url = urlDoWebhook(config)
     this.logger.setContext(WebhooksService.name)
   }
 
