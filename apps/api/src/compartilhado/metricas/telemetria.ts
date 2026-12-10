@@ -9,6 +9,8 @@ import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
 import { NodeSDK } from '@opentelemetry/sdk-node'
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions'
 
+import { zerarContadores } from './metricas.js'
+
 // Ainda "incubating" nas convenções semânticas: o nome fica escrito aqui
 const ATTR_DEPLOYMENT_ENVIRONMENT_NAME = 'deployment.environment.name'
 
@@ -54,6 +56,8 @@ export function iniciarTelemetria(ambiente: Ambiente): NodeSDK | null {
     ],
   })
   sdk.start()
+  // Depois do start: antes dele, o Meter global ainda é o de no-op
+  zerarContadores()
   // Manda o último lote antes de o docker stop encerrar o processo
   process.once('SIGTERM', () => void sdk.shutdown())
   return sdk
