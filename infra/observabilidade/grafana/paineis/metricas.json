@@ -901,7 +901,7 @@
       "id": 18,
       "type": "stat",
       "title": "Nas últimas 24 horas",
-      "description": "Contadores de negócio da api (prato_cheio_*), sem nenhum dado de quem doa ou recebe (ADR-024)",
+      "description": "Contadores de negócio da api (elos_*), sem nenhum dado de quem doa ou recebe (ADR-024)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -919,7 +919,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(prato_cheio_ofertas_publicadas_total{ambiente=\"$ambiente\"}[24h]))",
+          "expr": "sum(increase(elos_ofertas_publicadas_total{ambiente=\"$ambiente\"}[24h]))",
           "legendFormat": "Ofertas publicadas"
         },
         {
@@ -928,7 +928,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(prato_cheio_necessidades_criadas_total{ambiente=\"$ambiente\"}[24h]))",
+          "expr": "sum(increase(elos_necessidades_criadas_total{ambiente=\"$ambiente\"}[24h]))",
           "legendFormat": "Necessidades registradas"
         },
         {
@@ -937,7 +937,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(prato_cheio_conexoes_criadas_total{ambiente=\"$ambiente\"}[24h]))",
+          "expr": "sum(increase(elos_conexoes_criadas_total{ambiente=\"$ambiente\"}[24h]))",
           "legendFormat": "Propostas criadas"
         },
         {
@@ -946,7 +946,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(prato_cheio_doacoes_concluidas_total{ambiente=\"$ambiente\"}[24h]))",
+          "expr": "sum(increase(elos_doacoes_concluidas_total{ambiente=\"$ambiente\"}[24h]))",
           "legendFormat": "Doações concluídas"
         },
         {
@@ -955,7 +955,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(prato_cheio_cadastros_decididos_total{ambiente=\"$ambiente\"}[24h]))",
+          "expr": "sum(increase(elos_cadastros_decididos_total{ambiente=\"$ambiente\"}[24h]))",
           "legendFormat": "Cadastros decididos"
         }
       ],
@@ -998,7 +998,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (situacao) (increase(prato_cheio_propostas_respondidas_total{ambiente=\"$ambiente\"}[1d]))",
+          "expr": "sum by (situacao) (increase(elos_propostas_respondidas_total{ambiente=\"$ambiente\"}[1d]))",
           "legendFormat": "{{situacao}}"
         }
       ],
@@ -1045,7 +1045,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (categoria) (increase(prato_cheio_doacoes_concluidas_total{ambiente=\"$ambiente\"}[1d]))",
+          "expr": "sum by (categoria) (increase(elos_doacoes_concluidas_total{ambiente=\"$ambiente\"}[1d]))",
           "legendFormat": "{{categoria}}"
         }
       ],
