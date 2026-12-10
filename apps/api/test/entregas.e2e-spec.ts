@@ -1580,7 +1580,8 @@ describe('Acompanhar a entrega (e2e, SPEC-025)', () => {
       )
     })
 
-    it('CA-19 · por desistência, não há e-mail', async () => {
+    // O doador recebe o aviso da SPEC-028 (CA-16); a instituição, que desistiu, não recebe nada
+    it('CA-19 · por desistência, não há e-mail à instituição', async () => {
       // Arrange
       const c = await maisCara()
       email.limpar()
@@ -1589,7 +1590,9 @@ describe('Acompanhar a entrega (e2e, SPEC-025)', () => {
       await desistir(c)
 
       // Assert
-      expect(email.enviados).toEqual([])
+      expect(email.enviados.map(({ para, assunto }) => [para.split(/\d/)[0], assunto])).toEqual([
+        ['empresa', 'O entregador não vem mais buscar a sua doação'],
+      ])
     })
 
     it('CA-20 · a devolvida traz o motivo, sem código, entrega nem endereço', async () => {
@@ -1730,5 +1733,162 @@ describe('Acompanhar a entrega (e2e, SPEC-025)', () => {
       // Assert
       expect(registrar.mock.calls).toEqual([['proposta.devolvida']])
     })
+  })
+})
+
+describe('Acompanhar a coleta da entrega (e2e, SPEC-028)', () => {
+  const PREVISTA = '2026-12-10T13:10:00.000Z'
+
+  function evento(c: Cenario, situacao: string, extra: object = {}) {
+    return {
+      referencia: c.propostaId,
+      codigo: 'ENT-7K2M',
+      situacao,
+      em: new Date().toISOString(),
+      ...extra,
+    }
+  }
+
+  function daOferta(c: Cenario, cookie = c.cookieDoDoador) {
+    return servidor().get(`/ofertas/${c.ofertaId}/entrega`).set('Cookie', cookie)
+  }
+
+  function chegadas(cookie: string) {
+    return servidor().get('/ofertas/chegadas').set('Cookie', cookie)
+  }
+
+  it('CA-7 · o doador vê o código e a previsão da coleta avisada pelo serviço de entregas', async () => {
+    // Arrange
+    const c = await comEntrega()
+    await avisar(evento(c, 'entregador-designado', { coletaPrevistaEm: PREVISTA }))
+
+    // Act
+    const resposta = await daOferta(c)
+
+    // Assert
+    expect(resposta.status).toBe(200)
+    expect(resposta.body).toMatchObject({
+      codigo: 'ENT-7K2M',
+      situacao: 'entregador-designado',
+      coletaPrevistaEm: PREVISTA,
+    })
+  })
+
+  it('CA-4 · a lista do doador traz a linha da entrega com o código e a situação', async () => {
+    // Arrange
+    const c = await comEntrega()
+
+    // Act
+    const resposta = await chegadas(c.cookieDoDoador)
+
+    // Assert
+    expect(resposta.body).toEqual([
+      {
+        oferta: c.ofertaId,
+        produto: 'Arroz',
+        forma: 'entrega',
+        codigo: 'ENT-7K2M',
+        situacao: 'recebido',
+      },
+    ])
+  })
+
+  it('CA-22 · a lista e a entrega não trazem nada da instituição nem o valor', async () => {
+    // Arrange
+    const c = await comEntrega()
+    await avisar(evento(c, 'entregador-designado', { coletaPrevistaEm: PREVISTA }))
+
+    // Act
+    const [lista, entrega] = await Promise.all([chegadas(c.cookieDoDoador), daOferta(c)])
+
+    // Assert
+    const corpos = JSON.stringify([lista.body, entrega.body])
+    expect(corpos).not.toMatch(/ASSOCIACAO|Joana|RUA EXEMPLO, 200|60110-100|90000-0002|1308/)
+    expect(corpos).not.toMatch(/necessidade|instituicao/i)
+  })
+
+  it('CA-20 · o aviso atrasado do pedido anterior não muda a previsão do pedido atual', async () => {
+    // Arrange
+    const c = await comEntrega()
+    await avisar(evento(c, 'cancelado'))
+    pedirAoServico.mockImplementationOnce((corpo) =>
+      Promise.resolve({
+        referencia: corpo.referencia,
+        codigo: 'ENT-NVVA',
+        veiculo: 'moto',
+        valorEmCentavos: 1308,
+        situacao: 'recebido',
+      }),
+    )
+    await tentativas.rodada(new Date(Date.now() + 60 * 1000))
+
+    // Act
+    await avisar(evento(c, 'entregador-designado', { coletaPrevistaEm: PREVISTA }))
+
+    // Assert
+    const { body } = await daOferta(c)
+    expect(body).toMatchObject({ codigo: 'ENT-NVVA', situacao: 'recebido' })
+    expect(body).not.toHaveProperty('coletaPrevistaEm')
+  })
+
+  it('CA-16 · o cancelamento pelo entregador manda o e-mail ao doador', async () => {
+    // Arrange
+    const c = await comEntrega()
+
+    // Act
+    await avisar(evento(c, 'cancelado'))
+
+    // Assert
+    const enviado = email.enviados.find(
+      ({ assunto }) => assunto === 'O entregador não vem mais buscar a sua doação',
+    )
+    expect(enviado?.para).toMatch(/^empresa/)
+    expect(enviado?.texto).toContain(`/doador/ofertas/${c.ofertaId}/entrega`)
+  })
+
+  it('CA-19 · a entrega da oferta de outro doador responde 404', async () => {
+    // Arrange
+    const c = await comEntrega()
+    const outro = await comEntrega()
+
+    // Act
+    const resposta = await daOferta(c, outro.cookieDoDoador)
+
+    // Assert
+    expect(resposta.status).toBe(404)
+  })
+
+  it('CA-19 · a oferta sem entrega responde 404', async () => {
+    // Arrange
+    const c = await aceita()
+    await escolherRetirada(c)
+
+    // Act
+    const resposta = await daOferta(c)
+
+    // Assert
+    expect(resposta.status).toBe(404)
+  })
+
+  it('CA-19 · a instituição pedindo a entrega e a lista responde 403', async () => {
+    // Arrange
+    const c = await comEntrega()
+
+    // Act
+    const respostas = await Promise.all([daOferta(c, c.cookie), chegadas(c.cookie)])
+
+    // Assert
+    expect(respostas.map(({ status }) => status)).toEqual([403, 403])
+  })
+
+  it('CA-19 · sem sessão, a entrega e a lista respondem 401', async () => {
+    // Arrange
+    const c = await comEntrega()
+
+    // Act
+    const respostas = await Promise.all([daOferta(c, ''), chegadas('')])
+
+    // Assert
+    expect(respostas.map(({ status }) => status)).toEqual([401, 401])
   })
 })

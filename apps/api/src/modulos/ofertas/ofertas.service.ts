@@ -9,6 +9,7 @@ import {
 import { ThrottlerException } from '@nestjs/throttler'
 import {
   MENSAGEM_DE_CATEGORIA_FECHADA,
+  MENSAGEM_DE_ENTREGA_NAO_ENCONTRADA,
   MENSAGEM_DE_CODIGO_ERRADO,
   MENSAGEM_DO_CODIGO,
   corpoDaRetirada,
@@ -19,7 +20,11 @@ import {
   hojeEmFortaleza,
   modoDaEntrega,
   validadeJaPassou,
+  type ChegadaDoDoador,
+  type EntregaDoDoador,
+  type FimDaEntrega,
   type NovaOferta,
+  type SituacaoDaEntrega,
   type OfertaDoDoador,
   type RespostaDaOferta,
   type SituacaoDaOferta,
@@ -45,6 +50,18 @@ const SITUACAO_DO_CONTRATO = {
 
 const UMA_HORA = 60 * 60 * 1000
 const LIMITE_DE_ERROS = 5
+
+// A proposta aceita com a forma de chegada escolhida, inclusive a devolvida (SPEC-028)
+const COM_CHEGADA = {
+  situacao: { in: ['aceita' as const, 'devolvida' as const] },
+  chegada: { not: null },
+}
+
+// Sem aviso ainda, o pedido acabou de ser recebido (SPEC-019). Sem conferência: a coluna só recebe
+// situações do contrato, vindas do aviso já validado do serviço de entregas
+function situacaoAtual(situacao: string | null): SituacaoDaEntrega {
+  return (situacao ?? 'recebido') as SituacaoDaEntrega
+}
 
 @Injectable()
 export class OfertasService {
@@ -219,6 +236,99 @@ export class OfertasService {
       contaId: sessao.contaId,
       perfil: sessao.perfil,
     })
+  }
+
+  // Uma linha por oferta, pela proposta mais recente com a forma escolhida (SPEC-028, CA-4). Nada
+  // da instituição nem o valor da entrega (ADR-008, CA-22)
+  async chegadas(sessao: Sessao): Promise<ChegadaDoDoador[]> {
+    const propostas = await this.prisma.proposta.findMany({
+      where: { ...COM_CHEGADA, oferta: { doador: { contaId: sessao.contaId } } },
+      orderBy: { criadaEm: 'desc' },
+      select: {
+        ofertaId: true,
+        situacao: true,
+        chegada: true,
+        codigoDaEntrega: true,
+        situacaoDaEntrega: true,
+        retiradaEm: true,
+        oferta: { select: { produto: true } },
+      },
+    })
+    const vistas = new Set<string>()
+    return propostas.flatMap((proposta): ChegadaDoDoador[] => {
+      if (vistas.has(proposta.ofertaId)) return []
+      vistas.add(proposta.ofertaId)
+      const linha = { oferta: proposta.ofertaId, produto: proposta.oferta.produto }
+      if (proposta.chegada === 'retirada') {
+        return [
+          {
+            ...linha,
+            forma: 'retirada' as const,
+            ...(proposta.retiradaEm && { retiradaEm: proposta.retiradaEm.toISOString() }),
+          },
+        ]
+      }
+      const devolvida = proposta.situacao === 'devolvida'
+      return [
+        {
+          ...linha,
+          forma: 'entrega' as const,
+          ...(!devolvida && proposta.codigoDaEntrega && { codigo: proposta.codigoDaEntrega }),
+          situacao: situacaoAtual(proposta.situacaoDaEntrega),
+          ...(devolvida && { naoVaiAcontecer: true as const }),
+        },
+      ]
+    })
+  }
+
+  // A entrega da oferta, tela 3.5 (SPEC-028, CA-7 a CA-15). A de outro doador, ou a oferta sem
+  // entrega, responde como a que não existe (CA-19)
+  async entrega(id: string, sessao: Sessao): Promise<EntregaDoDoador> {
+    const naoEncontrada = paraQuemUsa(new NotFoundException(MENSAGEM_DE_ENTREGA_NAO_ENCONTRADA))
+    if (!FORMATO_DE_UUID.test(id)) throw naoEncontrada
+    const proposta = await this.prisma.proposta.findFirst({
+      where: { ...COM_CHEGADA, ofertaId: id, oferta: { doador: { contaId: sessao.contaId } } },
+      orderBy: { criadaEm: 'desc' },
+      select: {
+        situacao: true,
+        chegada: true,
+        codigoDaEntrega: true,
+        situacaoDaEntrega: true,
+        coletaPrevistaEm: true,
+        proximaTentativaEm: true,
+        entregueEm: true,
+        motivoDaDevolucao: true,
+        oferta: { select: { produto: true } },
+        situacoesDaEntrega: { orderBy: { em: 'asc' }, select: { situacao: true, em: true } },
+      },
+    })
+    if (!proposta?.codigoDaEntrega) throw naoEncontrada
+
+    const devolvida = proposta.situacao === 'devolvida'
+    let fim: FimDaEntrega | undefined
+    if (devolvida) fim = proposta.motivoDaDevolucao ?? 'prazo'
+    else if (proposta.chegada === 'retirada') fim = 'retirada'
+    const situacao = situacaoAtual(proposta.situacaoDaEntrega)
+    const emAndamento = fim === undefined
+    // A previsão vale só a caminho da coleta; a próxima tentativa, só sem entregador (CA-8, CA-13)
+    const previsao =
+      emAndamento && situacao === 'entregador-designado' ? proposta.coletaPrevistaEm : null
+    const tentativa =
+      emAndamento && situacao === 'sem-entregador' ? proposta.proximaTentativaEm : null
+    return {
+      oferta: id,
+      produto: proposta.oferta.produto,
+      ...(!devolvida && { codigo: proposta.codigoDaEntrega }),
+      situacao,
+      ...(previsao && { coletaPrevistaEm: previsao.toISOString() }),
+      ...(tentativa && { proximaTentativaEm: tentativa.toISOString() }),
+      ...(proposta.entregueEm && { entregueEm: proposta.entregueEm.toISOString() }),
+      historico: proposta.situacoesDaEntrega.map(({ situacao: passo, em }) => ({
+        situacao: situacaoAtual(passo),
+        em: em.toISOString(),
+      })),
+      ...(fim && { fim }),
+    }
   }
 
   // A validade de hoje ainda vale: expira a partir do dia seguinte em Fortaleza (CA-11)

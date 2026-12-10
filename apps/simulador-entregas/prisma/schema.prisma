@@ -75,6 +75,8 @@ model Pedido {
   coletadoEm           DateTime?             @db.Timestamptz(3)
   finalizadoEm         DateTime?             @db.Timestamptz(3)
   motivoDoCancelamento MotivoDoCancelamento?
+  // Gravada na designação do entregador (SPEC-028); só sai enquanto o pedido estiver nela
+  coletaPrevistaEm     DateTime?             @db.Timestamptz(3)
   historico            MudancaDeSituacao[]
   eventos              EventoDoWebhook[]
 
@@ -101,6 +103,8 @@ model EventoDoWebhook {
   pedido               Pedido                @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
   situacao             String
   motivoDoCancelamento MotivoDoCancelamento?
+  // Só no evento de entregador-designado (SPEC-028)
+  coletaPrevistaEm     DateTime?             @db.Timestamptz(3)
   em                   DateTime              @db.Timestamptz(3)
   // pendente, entregue ou esgotado
   envio                String                @default("pendente")

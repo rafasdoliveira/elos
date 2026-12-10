@@ -97,6 +97,7 @@ export class WebhooksService {
         referencia: evento.pedido.referencia,
         situacao: evento.situacao,
         ...(evento.motivoDoCancelamento && { motivoDoCancelamento: evento.motivoDoCancelamento }),
+        ...(evento.coletaPrevistaEm && { coletaPrevistaEm: evento.coletaPrevistaEm.toISOString() }),
         em: evento.em.toISOString(),
       }),
     )

@@ -323,6 +323,8 @@ model Proposta {
   valorDaEntregaEmCentavos  Int?
   situacaoDaEntrega         String?
   entregueEm                DateTime?
+  // A previsão da coleta do pedido atual, no aviso de entregador designado (SPEC-028)
+  coletaPrevistaEm          DateTime?
   // Novas tentativas (SPEC-025): a referência do pedido atual no serviço de entregas, a do que está
   // em envio, o teto confirmado pela instituição (ADR-027) e o telefone, apagado no fim da entrega
   referenciaDaEntrega       String?            @db.Uuid

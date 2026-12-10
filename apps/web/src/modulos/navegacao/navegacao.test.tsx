@@ -72,7 +72,55 @@ describe('Barra lateral por perfil (#178)', () => {
 
     // Assert
     const nomes = menu.getAllByRole('link').map((link) => link.textContent)
-    expect(nomes).toEqual(['Painel', 'Nova oferta'])
+    expect(nomes).toEqual(['Painel', 'Nova oferta', 'Entregas e retiradas'])
+  })
+
+  it('CA-3 (SPEC-028) · o item "Entregas e retiradas" do doador leva a /doador/entregas', async () => {
+    // Act
+    const menu = await menuDe('empresa', '/doador', { 'GET /ofertas': [{ corpo: [] }] })
+
+    // Assert
+    expect(menu.getByRole('link', { name: 'Entregas e retiradas' })).toHaveAttribute(
+      'href',
+      '/doador/entregas',
+    )
+  })
+
+  it('CA-3 (SPEC-028) · na nova oferta, só o "Nova oferta" fica marcado', async () => {
+    // Act
+    const menu = await menuDe('empresa', '/doador/ofertas/nova')
+
+    // Assert
+    const marcados = menu
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+      .map((link) => link.textContent)
+    expect(marcados).toEqual(['Nova oferta'])
+  })
+
+  it('CA-3 (SPEC-028) · na entrega de uma oferta, "Entregas e retiradas" fica marcado', async () => {
+    // Act
+    const menu = await menuDe(
+      'empresa',
+      '/doador/ofertas/7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f/entrega',
+    )
+
+    // Assert
+    expect(menu.getByRole('link', { name: 'Entregas e retiradas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it.each([
+    ['instituicao', '/instituicao'],
+    ['admin', '/admin'],
+  ])('CA-3 (SPEC-028) · o perfil %s não vê "Entregas e retiradas"', async (perfil, caminho) => {
+    // Act
+    const menu = await menuDe(perfil, caminho)
+
+    // Assert
+    expect(menu.queryByRole('link', { name: 'Entregas e retiradas' })).not.toBeInTheDocument()
   })
 
   it('o admin vê as aprovações marcadas também no detalhe de um cadastro', async () => {

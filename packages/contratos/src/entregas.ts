@@ -36,6 +36,8 @@ export const eventoDaEntrega = z.strictObject({
   referencia: z.uuid(),
   codigo: z.string().regex(/^ENT-[A-Z2-9]{4}$/),
   situacao: situacaoDaEntrega,
+  // Repassada do provedor, só em entregador-designado (SPEC-028)
+  coletaPrevistaEm: z.iso.datetime().optional(),
   em: z.iso.datetime(),
 })
 

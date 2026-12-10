@@ -1,6 +1,6 @@
 # SPEC-028 · Acompanhar a coleta da entrega
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @daniazevedo7
 - **Aprovada por:** @daniazevedo7, 2026-12-10
@@ -105,3 +105,38 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `231-acompanhar-a-coleta-da-entrega`. Os testes de cada critério vieram antes do código. Os contratos do doador ficam em `packages/contratos/src/coletas.ts`, e não em `ofertas.ts`, porque `conexoes.ts` já importa de `ofertas.ts` e o import seria circular.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apps/simulador-entregas/test/avanco.e2e-spec.ts`, `operador.e2e-spec.ts` e `webhooks.e2e-spec.ts`; contratos | ✅ |
+| CA-2 | `apps/entregas/src/modulos/entregas/eventos.service.spec.ts` e `acompanhamento.service.spec.ts`; contratos | ✅ |
+| CA-3 | `apps/web/src/modulos/navegacao/navegacao.test.tsx` | ✅ |
+| CA-4 | `apps/api/src/modulos/ofertas/ofertas.service.spec.ts`, `apps/api/test/entregas.e2e-spec.ts`, `apps/web/src/modulos/ofertas/entregas.test.tsx` | ✅ |
+| CA-5 | `entregas.test.tsx` | ✅ |
+| CA-6 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-7 | `ofertas.service.spec.ts`, `propostas.service.spec.ts`, `entregas.e2e-spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-8 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-9 | `entregas.test.tsx` | ✅ |
+| CA-10 | `entregas.test.tsx` | ✅ |
+| CA-11 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-12 | `entregas.test.tsx` | ✅ |
+| CA-13 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-14 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-15 | `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-16 | `avisos-ao-doador.service.spec.ts`, `propostas.service.spec.ts`, `devolucao.service.spec.ts`, `entregas.e2e-spec.ts` | ✅ |
+| CA-17 | `propostas.service.spec.ts` | ✅ |
+| CA-18 | `avisos-ao-doador.service.spec.ts` | ✅ |
+| CA-19 | `ofertas.service.spec.ts`, `entregas.e2e-spec.ts` | ✅ |
+| CA-20 | `entregas.e2e-spec.ts` | ✅ |
+| CA-21 | `propostas.service.spec.ts`, `ofertas.service.spec.ts`, `entregas.test.tsx` | ✅ |
+| CA-22 | `ofertas.service.spec.ts`, `entregas.e2e-spec.ts`; contratos | ✅ |
+| CA-23 | `avisos-ao-doador.service.spec.ts` | ✅ |
+
+Notas:
+
+- A linha da retirada em "Entregas e retiradas" mostra "Aguardando retirada" ou "Retirada concluída": a spec não fixa esses textos.
+- O e2e da SPEC-026 CA-19 ("por desistência, não há e-mail") passou a conferir só o e-mail à instituição, que é o que aquele critério diz: com esta spec, o doador recebe o aviso do CA-16 também na desistência.

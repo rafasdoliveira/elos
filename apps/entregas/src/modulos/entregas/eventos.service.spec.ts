@@ -19,7 +19,14 @@ const ENTREGA = {
   avisada: 'entregador-designado',
 }
 
-function montar(segredo: string | undefined, { conhecida = true, repetido = false } = {}) {
+function montar(
+  segredo: string | undefined,
+  {
+    conhecida = true,
+    repetido = false,
+    aoAtualizar = (_args: unknown) => undefined as unknown,
+  }: { conhecida?: boolean; repetido?: boolean; aoAtualizar?: (args: unknown) => unknown } = {},
+) {
   const tx = {
     eventoRecebido: {
       create: repetido
@@ -32,7 +39,10 @@ function montar(segredo: string | undefined, { conhecida = true, repetido = fals
         : vi.fn().mockResolvedValue({}),
     },
     entrega: {
-      updateMany: vi.fn().mockResolvedValue({ count: conhecida ? 1 : 0 }),
+      updateMany: vi.fn((args: unknown) => {
+        aoAtualizar(args)
+        return Promise.resolve({ count: conhecida ? 1 : 0 })
+      }),
       findUnique: vi.fn().mockResolvedValue(conhecida ? ENTREGA : null),
       update: vi.fn((args: { data: object }) => Promise.resolve({ ...ENTREGA, ...args.data })),
     },
@@ -66,6 +76,47 @@ const EVENTO = {
 afterEach(() => vi.restoreAllMocks())
 
 describe('EventosService (SPEC-023)', () => {
+  it('CA-2 (SPEC-028) · o webhook com a previsão da coleta a grava com a situação', async () => {
+    // Arrange
+    const tx = { updateMany: vi.fn() }
+    const criar = montar(SEGREDO, { aoAtualizar: tx.updateMany })
+    const { corpo, cabecalhos } = assinado({
+      ...EVENTO,
+      situacao: 'entregador-designado',
+      coletaPrevistaEm: '2026-12-10T12:40:00.000Z',
+    })
+
+    // Act
+    await criar().receber(corpo, cabecalhos, AGORA)
+
+    // Assert
+    expect(tx.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          situacao: 'entregador-designado',
+          coletaPrevistaEm: new Date('2026-12-10T12:40:00.000Z'),
+        }) as object,
+      }),
+    )
+  })
+
+  it('CA-2 (SPEC-028) · o webhook sem a previsão apaga a que estava gravada', async () => {
+    // Arrange
+    const tx = { updateMany: vi.fn() }
+    const criar = montar(SEGREDO, { aoAtualizar: tx.updateMany })
+    const { corpo, cabecalhos } = assinado(EVENTO)
+
+    // Act
+    await criar().receber(corpo, cabecalhos, AGORA)
+
+    // Assert
+    expect(tx.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ coletaPrevistaEm: null }) as object,
+      }),
+    )
+  })
+
   it.each([undefined, 'a'.repeat(31)])('CA-15 · não sobe com o segredo %j', (segredo) => {
     // Act
     const subir = montar(segredo)

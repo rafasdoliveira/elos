@@ -84,6 +84,8 @@ export const respostaDoPedidoDeEntrega = z.strictObject({
   valorEmCentavos: z.number().int().positive(),
   situacao: situacaoDoPedidoDeEntrega,
   motivoDoCancelamento: motivoDoCancelamentoDaEntrega.optional(),
+  // Só em entregador-designado (SPEC-028): a hora da designação mais o tempo até a coleta
+  coletaPrevistaEm: z.iso.datetime().optional(),
   historico: z.array(z.object({ situacao: situacaoDoPedidoDeEntrega, em: z.iso.datetime() })),
 })
 
@@ -107,6 +109,8 @@ export const eventoDoPedidoDeEntrega = z.strictObject({
   referencia: z.string(),
   situacao: situacaoDoPedidoDeEntrega,
   motivoDoCancelamento: motivoDoCancelamentoDaEntrega.optional(),
+  // Só no evento de entregador-designado (SPEC-028); opcional para o evento de antes continuar válido
+  coletaPrevistaEm: z.iso.datetime().optional(),
   em: z.iso.datetime(),
 })
 

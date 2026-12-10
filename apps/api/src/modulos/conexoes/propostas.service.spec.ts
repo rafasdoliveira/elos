@@ -6,6 +6,7 @@ import {
 import type { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
+import type { AvisosAoDoadorService } from './avisos-ao-doador.service.js'
 import { DevolucaoService } from './devolucao.service.js'
 import { PropostasService, motivoSemEntrega } from './propostas.service.js'
 
@@ -90,13 +91,16 @@ function montar() {
       situacao: 'recebido',
     }),
   }
+  const avisos = { coletaQueNaoVem: vi.fn().mockResolvedValue(undefined) }
+  const doador = avisos as unknown as AvisosAoDoadorService
   const service = new PropostasService(
     prisma as unknown as PrismaService,
     registro as unknown as RegistroDeAcoes,
     entregas as unknown as ServicoDeEntregas,
-    new DevolucaoService(prisma as unknown as PrismaService),
+    new DevolucaoService(prisma as unknown as PrismaService, doador),
+    doador,
   )
-  return { service, registro, prisma, tx, entregas }
+  return { service, registro, prisma, tx, entregas, avisos }
 }
 
 describe('PropostasService', () => {
@@ -370,6 +374,124 @@ describe('PropostasService', () => {
       data: { situacaoDaEntrega: 'coletado' },
     })
     expect(tx.oferta.updateMany).not.toHaveBeenCalled()
+  })
+
+  describe('a coleta da entrega (SPEC-028)', () => {
+    const PROPOSTA_DA_ENTREGA = {
+      id: ID,
+      ofertaId: 'oferta',
+      entregueEm: null,
+      telefoneDaEntrega: '(85) 90000-0002',
+      referenciaEmEnvio: null,
+      falhouEm: null,
+    }
+
+    function evento(situacao: string, extra: object = {}) {
+      return {
+        referencia: ID,
+        codigo: 'ENT-7K2M',
+        situacao: situacao as 'recebido',
+        em: '2026-12-09T12:30:00.000Z',
+        ...extra,
+      }
+    }
+
+    it('CA-7 · o aviso de entregador designado grava a previsão da coleta', async () => {
+      // Arrange
+      const { service, prisma, tx } = montar()
+      prisma.proposta.findFirst.mockResolvedValueOnce(PROPOSTA_DA_ENTREGA)
+
+      // Act
+      await service.registrarEvento(
+        evento('entregador-designado', { coletaPrevistaEm: '2026-12-09T12:40:00.000Z' }),
+        AGORA,
+      )
+
+      // Assert
+      expect(tx.proposta.update).toHaveBeenCalledWith({
+        where: { id: ID },
+        data: {
+          situacaoDaEntrega: 'entregador-designado',
+          coletaPrevistaEm: new Date('2026-12-09T12:40:00.000Z'),
+        },
+      })
+    })
+
+    it('CA-21 · o aviso de entregador designado sem previsão apaga a do pedido anterior', async () => {
+      // Arrange
+      const { service, prisma, tx } = montar()
+      prisma.proposta.findFirst.mockResolvedValueOnce(PROPOSTA_DA_ENTREGA)
+
+      // Act
+      await service.registrarEvento(evento('entregador-designado'), AGORA)
+
+      // Assert
+      expect(tx.proposta.update).toHaveBeenCalledWith({
+        where: { id: ID },
+        data: { situacaoDaEntrega: 'entregador-designado', coletaPrevistaEm: null },
+      })
+    })
+
+    it('CA-16 · o cancelamento pelo entregador avisa o doador', async () => {
+      // Arrange
+      const { service, prisma, avisos } = montar()
+      prisma.proposta.findFirst.mockResolvedValueOnce(PROPOSTA_DA_ENTREGA)
+
+      // Act
+      await service.registrarEvento(evento('cancelado'), AGORA)
+
+      // Assert
+      expect(avisos.coletaQueNaoVem).toHaveBeenCalledWith(ID, 'cancelado')
+    })
+
+    it('CA-17 · sem entregador antes de algum ser designado, o doador não recebe e-mail', async () => {
+      // Arrange
+      const { service, prisma, avisos } = montar()
+      prisma.proposta.findFirst.mockResolvedValueOnce(PROPOSTA_DA_ENTREGA)
+
+      // Act
+      await service.registrarEvento(evento('sem-entregador'), AGORA)
+
+      // Assert
+      expect(avisos.coletaQueNaoVem).not.toHaveBeenCalled()
+    })
+
+    it('CA-17 · o segundo aviso do mesmo cancelamento não manda outro e-mail', async () => {
+      // Arrange
+      const { service, prisma, tx, avisos } = montar()
+      prisma.proposta.findFirst.mockResolvedValueOnce(PROPOSTA_DA_ENTREGA)
+      tx.situacaoDaEntrega.createMany.mockResolvedValueOnce({ count: 0 })
+
+      // Act
+      await service.registrarEvento(evento('cancelado'), AGORA)
+
+      // Assert
+      expect(avisos.coletaQueNaoVem).not.toHaveBeenCalled()
+    })
+
+    it('CA-16 · a troca pela retirada avisa o doador', async () => {
+      // Arrange
+      const { service, avisos } = montar()
+
+      // Act
+      await service.trocarPorRetirada(ID, INSTITUICAO, AGORA)
+
+      // Assert
+      expect(avisos.coletaQueNaoVem).toHaveBeenCalledWith(ID, 'retirada')
+    })
+
+    it('CA-16 · a troca recusada não avisa o doador', async () => {
+      // Arrange
+      const { service, prisma, avisos } = montar()
+      prisma.proposta.updateMany.mockResolvedValueOnce({ count: 0 })
+
+      // Act
+      const troca = service.trocarPorRetirada(ID, INSTITUICAO, AGORA)
+
+      // Assert
+      await expect(troca).rejects.toThrow()
+      expect(avisos.coletaQueNaoVem).not.toHaveBeenCalled()
+    })
   })
 
   it('CA-18 · a troca pela retirada vai ao log só com a conta, o perfil e a proposta', async () => {

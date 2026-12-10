@@ -13,18 +13,20 @@ datasource db {
 
 // Uma por proposta. Sem endereço nem telefone: eles vão ao provedor no pedido e não ficam aqui
 model Entrega {
-  referencia      String    @id @db.Uuid
+  referencia       String    @id @db.Uuid
   // Id do pedido no provedor (ENT-XXXX), que doador e instituição veem
-  codigo          String    @unique
-  veiculo         String
-  valorEmCentavos Int
-  situacao        String
-  situacaoEm      DateTime
+  codigo           String    @unique
+  veiculo          String
+  valorEmCentavos  Int
+  situacao         String
+  situacaoEm       DateTime
+  // A previsão da coleta que o provedor manda em entregador-designado, repassada à api (SPEC-028)
+  coletaPrevistaEm DateTime?
   // A última situação que a api confirmou ter recebido; diferente da atual, o aviso sai de novo
-  avisada         String?
-  criadaEm        DateTime  @default(now())
+  avisada          String?
+  criadaEm         DateTime  @default(now())
   // O último webhook do simulador; sem nenhum há 5 minutos, a rodada consulta o pedido (SPEC-023)
-  ultimoEventoEm  DateTime?
+  ultimoEventoEm   DateTime?
 
   @@index([situacao])
 }

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   MENSAGEM_DE_COTACAO_INDISPONIVEL,
+  ROTULOS_DA_SITUACAO_DA_ENTREGA,
   pedidoDeEntregaDaProposta,
   type CotacaoDaProposta,
   type MotivoSemEntrega,
@@ -45,15 +46,7 @@ const MOTIVOS: Record<MotivoSemEntrega, string> = {
   dados: 'Esta doação não tem os dados para a entrega: só a retirada.',
 }
 
-const SITUACOES: Record<SituacaoDaEntrega, string> = {
-  recebido: 'Pedido recebido',
-  'entregador-designado': 'Entregador a caminho da coleta',
-  coletado: 'Doação coletada',
-  'a-caminho-da-entrega': 'A caminho da instituição',
-  entregue: 'Entregue',
-  'sem-entregador': 'Sem entregador disponível',
-  cancelado: 'Entrega cancelada',
-}
+const SITUACOES = ROTULOS_DA_SITUACAO_DA_ENTREGA
 
 const VEICULOS = { moto: 'Entrega de moto', carro: 'Entrega de carro' } as const
 

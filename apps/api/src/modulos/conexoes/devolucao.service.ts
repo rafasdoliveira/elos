@@ -4,6 +4,7 @@ import { hojeEmFortaleza, type MotivoDaDevolucao } from '@elos/contratos'
 import { inicioDoDia } from '../../compartilhado/formatos.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Prisma } from '../../generated/prisma/client.js'
+import { AvisosAoDoadorService } from './avisos-ao-doador.service.js'
 import type { Destino } from './avisos-da-entrega.service.js'
 import { SITUACOES_DE_FALHA } from './entrega.js'
 
@@ -11,15 +12,29 @@ import { SITUACOES_DE_FALHA } from './entrega.js'
 // oferta mudam juntas. A rodada da conexão propõe a oferta disponível a outra instituição
 @Injectable()
 export class DevolucaoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly doador: AvisosAoDoadorService,
+  ) {}
 
   // A condição vai na gravação: um pedido ou uma troca ao mesmo tempo não é desfeito. Devolve null
-  // quando a proposta já não a cumpre
-  devolver(
+  // quando a proposta já não a cumpre. O doador fica sabendo que o entregador não vem (SPEC-028)
+  async devolver(
     id: string,
     motivo: MotivoDaDevolucao,
     agora: Date,
     condicao: Prisma.PropostaWhereInput = {},
+  ): Promise<Destino | null> {
+    const devolvida = await this.gravar(id, motivo, agora, condicao)
+    if (devolvida) await this.doador.coletaQueNaoVem(id, motivo)
+    return devolvida
+  }
+
+  private gravar(
+    id: string,
+    motivo: MotivoDaDevolucao,
+    agora: Date,
+    condicao: Prisma.PropostaWhereInput,
   ): Promise<Destino | null> {
     const hoje = inicioDoDia(hojeEmFortaleza(agora))
     const emFalha: Prisma.PropostaWhereInput = {

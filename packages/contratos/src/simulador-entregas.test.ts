@@ -120,6 +120,36 @@ describe('eventoDoPedidoDeEntrega (SPEC-023)', () => {
   })
 })
 
+describe('coletaPrevistaEm no evento e no pedido (SPEC-028)', () => {
+  it('CA-1 · o evento aceita a previsão da coleta', () => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse({
+      ...EVENTO,
+      situacao: 'entregador-designado',
+      coletaPrevistaEm: '2026-12-10T13:10:00.000Z',
+    })
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it('CA-1 · o evento continua válido sem a previsão', () => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse(EVENTO)
+
+    // Assert
+    expect(resultado.data).not.toHaveProperty('coletaPrevistaEm')
+  })
+
+  it('CA-1 · o evento recusa a previsão fora do formato de data', () => {
+    // Act
+    const resultado = eventoDoPedidoDeEntrega.safeParse({ ...EVENTO, coletaPrevistaEm: '10:10' })
+
+    // Assert
+    expect(resultado.success).toBe(false)
+  })
+})
+
 describe('detalheDoPedidoDoOperador (SPEC-024)', () => {
   const DETALHE = {
     id: 'ENT-K7Q2',

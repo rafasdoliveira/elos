@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common'
 import {
   corpoDaRetiradaNaApi,
+  type ChegadaDoDoador,
+  type EntregaDoDoador,
   novaOferta,
   type CorpoDaRetiradaNaApi,
   type NovaOferta,
@@ -39,6 +41,17 @@ export class OfertasController {
   @Get()
   listar(@SessaoAtual() sessao: Sessao): Promise<OfertaDoDoador[]> {
     return this.ofertas.listar(sessao)
+  }
+
+  // "Entregas e retiradas" do doador (SPEC-028)
+  @Get('chegadas')
+  chegadas(@SessaoAtual() sessao: Sessao): Promise<ChegadaDoDoador[]> {
+    return this.ofertas.chegadas(sessao)
+  }
+
+  @Get(':id/entrega')
+  entrega(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<EntregaDoDoador> {
+    return this.ofertas.entrega(id, sessao)
   }
 
   @Post(':id/retirada')

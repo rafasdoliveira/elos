@@ -54,7 +54,14 @@ export async function limparBanco(prisma: PrismaService): Promise<void> {
   await prisma.cotacao.deleteMany()
   await prisma.configuracao.update({
     where: { id: 1 },
-    data: { modoManual: false, falhaSemEntregador: 0, falhaCancelamento: 0 },
+    data: {
+      modoManual: false,
+      minutosAteDesignar: 2,
+      minutosAteColeta: 10,
+      minutosAteEntrega: 30,
+      falhaSemEntregador: 0,
+      falhaCancelamento: 0,
+    },
   })
 }
 
