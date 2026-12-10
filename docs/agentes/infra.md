@@ -128,6 +128,13 @@ docker exec elos-producao-backup restic snapshots          # backups no R2
   ```
 
   Com um admin já existente, o comando termina com erro e não cria nada; os próximos entram por convite (HU #62).
+- **Operador do painel do simulador** (SPEC-024, #227): o Terraform sorteia a senha do usuário `operador` de cada ambiente e passa ao simulador só o hash argon2id, calculado por um container de uma vez só com a imagem da api (`<ambiente>-hash-do-operador`, que fica parado). Para ler a senha, no servidor, como o usuário do runner:
+
+  ```sh
+  infra/terraform/saida.sh homologacao senha_do_operador_do_simulador
+  ```
+
+  O painel fica em `elos-simulador-homolog.amorlin.dev` e `elos-simulador.amorlin.dev`, com as rotas do túnel na conta Cloudflare apontando para `http://elos-borda-nginx:8080`, como os outros domínios; a borda só encaminha `/painel` e `/operador`. Para trocar a senha: `terraform apply -replace=module.ambiente.random_password.senha_do_operador` no estado do ambiente.
 - **Dados de demonstração** (#213), só na homologação ou no `pnpm completo` (o script recusa `AMBIENTE=producao`), no servidor:
 
   ```sh

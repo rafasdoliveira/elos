@@ -3,6 +3,12 @@ output "rede_interna" {
   value       = docker_network.interna.name
 }
 
+output "senha_do_operador_do_simulador" {
+  description = "Senha do usuário operador do painel do simulador (SPEC-024)"
+  value       = random_password.senha_do_operador.result
+  sensitive   = true
+}
+
 output "containers" {
   description = "Nomes dos containers do ambiente"
   value = {
