@@ -1,0 +1,84 @@
+---
+config:
+  layout: elk
+---
+%% Visão geral do Elos (fonte da visao-geral.png). Gerar de novo: ver docs/arquitetura/README.md
+flowchart TB
+  subgraph PESSOAS["Quem usa"]
+    doador(["Doador<br/>estabelecimento comercial"])
+    inst(["Instituição<br/>ONG das três frentes"])
+    admin(["Administrador"])
+    oper(["Operador da simulação"])
+  end
+
+  subgraph CF["Cloudflare"]
+    borda["DNS, HTTPS<br/>rate limit em /api/"]
+    tunel["Cloudflare Tunnel"]
+  end
+
+  subgraph SRV["Servidor Linux com Docker · preparado pelo Ansible · implantado pelo Terraform · nenhuma porta aberta"]
+    cfd["cloudflared"]
+    nginx["nginx de borda<br/>rotas por domínio, trace id,<br/>IP real, limit_req"]
+    subgraph AMB["homologacao e producao · mesmo módulo do Terraform"]
+      web["web<br/>React 19, Vite, PWA"]
+      api["api<br/>NestJS 12, Prisma 7"]
+      ent["entregas<br/>NestJS, microsserviço"]
+      subgraph SIMU["Simulador de entregas · sistema externo simulado"]
+        sim["servidor do simulador<br/>NestJS"]
+        painel["painel do operador<br/>React"]
+      end
+      pg[("PostgreSQL 17<br/>databases elos, entregas,<br/>simulador_entregas")]
+      bkp["backup só em producao<br/>pg_dump + restic"]
+    end
+    subgraph OBS["observabilidade"]
+      alloy["Alloy"]
+      prom[("Prometheus<br/>métricas 30 dias")]
+      loki[("Loki<br/>logs 30 dias")]
+      graf["Grafana<br/>painéis e alertas"]
+    end
+    runner["runner self-hosted<br/>terraform apply"]
+  end
+
+  subgraph EXT["Serviços externos"]
+    resend["Resend<br/>e-mail"]
+    brasil["BrasilAPI<br/>CNPJ"]
+    r2[("Cloudflare R2<br/>backup cifrado")]
+  end
+
+  subgraph GH["GitHub"]
+    repo["monorepo pnpm<br/>apps/api · apps/web · apps/entregas<br/>apps/simulador-entregas · packages/contratos<br/>infra/ansible · infra/terraform"]
+    ci["Actions: CI<br/>lint, tipos, testes 80%, e2e, build<br/>Trivy fs e config"]
+    sonar["SonarQube Cloud<br/>quality gate"]
+    ghcr[("GHCR<br/>imagens sha-* e X.Y.Z<br/>Trivy antes do push")]
+  end
+
+  doador --> borda
+  inst --> borda
+  admin --> borda
+  oper --> borda
+  borda --> tunel --> cfd --> nginx
+  nginx -->|"/"| web
+  nginx -->|"/api/"| api
+  nginx -->|"domínio do simulador"| painel
+  nginx -->|"domínio do Grafana"| graf
+  painel --> sim
+  api -->|SQL| pg
+  api -->|"pede e cota<br/>token de serviço"| ent
+  ent -->|avisa a situação| api
+  ent -->|"cota, pede, consulta"| sim
+  sim -->|"webhook HMAC"| ent
+  ent --> pg
+  sim --> pg
+  api --> resend
+  api --> brasil
+  bkp --> r2
+  api -->|"OTLP"| alloy
+  alloy --> prom
+  alloy --> loki
+  prom --> graf
+  loki --> graf
+  repo --> ci
+  ci --> sonar
+  ci -->|"develop: homologacao<br/>main: release em producao"| ghcr
+  ghcr --> runner
+  runner -->|"Docker"| AMB
