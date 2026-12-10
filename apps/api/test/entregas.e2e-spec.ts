@@ -15,8 +15,10 @@ import {
   EntregasIndisponivel,
   ServicoDeEntregas,
 } from '../src/compartilhado/entregas/servico-de-entregas.js'
+import { RegistroDeAcoes } from '../src/compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../src/compartilhado/prisma/prisma.service.js'
 import { ConexoesService } from '../src/modulos/conexoes/conexoes.service.js'
+import { EsperaDaEntregaService } from '../src/modulos/conexoes/espera-da-entrega.service.js'
 import { RodadaDaConexao } from '../src/modulos/conexoes/rodada-da-conexao.js'
 import { RodadaDaEntrega } from '../src/modulos/conexoes/rodada-da-entrega.js'
 import { TentativasDeEntregaService } from '../src/modulos/conexoes/tentativas-de-entrega.service.js'
@@ -42,6 +44,9 @@ let entregas: ServicoDeEntregas
 let cotarNoServico: MockInstance<ServicoDeEntregas['cotar']>
 let pedirAoServico: MockInstance<ServicoDeEntregas['pedir']>
 let senhaHash: string
+const email = new EmailFalso()
+let espera: EsperaDaEntregaService
+let registro: RegistroDeAcoes
 let numero = 0
 
 function servidor() {
@@ -217,7 +222,7 @@ beforeAll(async () => {
     .overrideProvider(ThrottlerStorage)
     .useValue(limiteDesligado)
     .overrideProvider(EnvioDeEmail)
-    .useValue(new EmailFalso())
+    .useValue(email)
     // Sem o agendador: a rodada de verdade, no meio de um teste, mudaria o que ele confere
     .overrideProvider(RodadaDaConexao)
     .useValue({})
@@ -229,12 +234,15 @@ beforeAll(async () => {
   prisma = app.get(PrismaService)
   conexoes = app.get(ConexoesService)
   tentativas = app.get(TentativasDeEntregaService)
+  espera = app.get(EsperaDaEntregaService)
+  registro = app.get(RegistroDeAcoes)
   entregas = app.get(ServicoDeEntregas)
 })
 
 beforeEach(async () => {
   await prisma.conta.deleteMany({ where: { email: { endsWith: DOMINIO } } })
   vi.restoreAllMocks()
+  email.limpar()
   cotarNoServico = vi.spyOn(entregas, 'cotar').mockResolvedValue({
     id: COTACAO,
     veiculo: 'moto',
@@ -1007,5 +1015,720 @@ describe('Acompanhar a entrega (e2e, SPEC-025)', () => {
 
     // Assert
     expect((await gravada(c)).telefoneDaEntrega).toBeNull()
+  })
+
+  describe('Decidir e encerrar a entrega que falha (SPEC-026)', () => {
+    const UMA_HORA = 60 * UM_MINUTO
+
+    function cotarPor(valorEmCentavos: number) {
+      cotarNoServico.mockResolvedValueOnce({
+        id: COTACAO,
+        veiculo: 'moto',
+        distanciaEmKm: 3.2,
+        valorEmCentavos,
+        prazoEmMinutos: 40,
+        validaAte: new Date().toISOString(),
+      })
+    }
+
+    // Cancelada, com a nova cotação acima dos R$ 13,08 confirmados
+    async function maisCara(): Promise<Cenario> {
+      const c = await queFalhou()
+      await espera.rodada(new Date())
+      cotarPor(1400)
+      await tentativas.rodada(new Date())
+      return c
+    }
+
+    async function comPedidoEmEnvio(): Promise<Cenario> {
+      const c = await maisCara()
+      await prisma.proposta.update({
+        where: { id: c.propostaId },
+        data: { referenciaEmEnvio: COTACAO },
+      })
+      return c
+    }
+
+    function validade(c: Cenario, deslocamento: number) {
+      return prisma.oferta.update({
+        where: { id: c.ofertaId },
+        data: { validade: new Date(`${dia(deslocamento)}T00:00:00Z`) },
+      })
+    }
+
+    async function venceOPrazo(c: Cenario): Promise<Cenario> {
+      await espera.rodada(new Date())
+      await espera.rodada(daquiA(121))
+      return c
+    }
+
+    async function porPrazo(): Promise<Cenario> {
+      return venceOPrazo(await queFalhou())
+    }
+
+    async function porValidade(): Promise<Cenario> {
+      const c = await queFalhou()
+      await validade(c, -1)
+      await espera.rodada(new Date())
+      return c
+    }
+
+    function confirmar(c: Cenario, valorEmCentavos = 1400, cookie = c.cookie) {
+      return servidor()
+        .post(`/propostas/${c.propostaId}/entrega/valor`)
+        .set('Cookie', cookie)
+        .send({ valorEmCentavos })
+    }
+
+    function desistir(c: Cenario, cookie = c.cookie) {
+      return servidor().post(`/propostas/${c.propostaId}/desistencia`).set('Cookie', cookie)
+    }
+
+    function listar(c: Cenario) {
+      return servidor().get('/propostas').set('Cookie', c.cookie)
+    }
+
+    function oferta(c: Cenario) {
+      return prisma.oferta.findUniqueOrThrow({ where: { id: c.ofertaId } })
+    }
+
+    async function necessidadeDe(c: Cenario) {
+      const { necessidade } = await prisma.proposta.findUniqueOrThrow({
+        where: { id: c.propostaId },
+        select: { necessidade: true },
+      })
+      return necessidade
+    }
+
+    it('CA-2 · o novo valor confirmado vira pedido na rodada seguinte', async () => {
+      // Arrange
+      const c = await maisCara()
+      const resposta = await confirmar(c)
+      cotarPor(1400)
+
+      // Act
+      await tentativas.rodada(daquiA(1))
+
+      // Assert
+      expect(resposta.status).toBe(204)
+      expect(pedirAoServico).toHaveBeenCalledTimes(2)
+      expect((await gravada(c)).valorConfirmadoEmCentavos).toBe(1400)
+    })
+
+    it('CA-3 · confirmar um valor que já mudou responde 409 e não muda nada', async () => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      const resposta = await confirmar(c, 1350)
+
+      // Assert
+      expect(resposta.status).toBe(409)
+      expect(resposta.body).toMatchObject({
+        mensagem: 'O valor da entrega mudou. Confira o novo valor.',
+      })
+      expect(await gravada(c)).toMatchObject({
+        valorConfirmadoEmCentavos: 1308,
+        novaCotacaoEmCentavos: 1400,
+      })
+    })
+
+    it('CA-4 · cada valor confirmado fica gravado com a conta', async () => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      await confirmar(c)
+
+      // Assert
+      const { contaId } = await prisma.instituicao.findUniqueOrThrow({
+        where: { id: (await necessidadeDe(c)).instituicaoId },
+      })
+      const valores = await prisma.valorConfirmado.findMany({
+        where: { propostaId: c.propostaId },
+        orderBy: { confirmadoEm: 'asc' },
+        select: { valorEmCentavos: true, contaId: true },
+      })
+      expect(valores).toEqual([
+        { valorEmCentavos: 1308, contaId },
+        { valorEmCentavos: 1400, contaId },
+      ])
+    })
+
+    it('CA-5 · a cotação que volta a caber no confirmado vira pedido sozinha', async () => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      await tentativas.rodada(daquiA(11))
+
+      // Assert
+      expect(pedirAoServico).toHaveBeenCalledTimes(2)
+      expect((await listar(c)).body[0]).not.toHaveProperty('aguardaValor')
+    })
+
+    it('CA-6 · o e-mail traz os valores, o prazo e o link, sem nada do doador', async () => {
+      // Act
+      const c = await maisCara()
+
+      // Assert
+      const [mensagem] = email.enviados.filter((m) => m.assunto.includes('mais cara'))
+      expect(mensagem?.assunto).toBe('A entrega da sua doação ficou mais cara')
+      for (const trecho of ['Arroz', 'R$ 13,08', 'R$ 14,00', 'Decida até', c.propostaId]) {
+        expect(mensagem?.texto).toContain(trecho)
+      }
+      expect(mensagem?.texto).not.toMatch(/PADARIA|RUA|90000|60110/)
+    })
+
+    it('CA-6 · a cotação seguinte não manda outro e-mail', async () => {
+      // Arrange
+      await maisCara()
+      cotarPor(1450)
+
+      // Act
+      await tentativas.rodada(daquiA(11))
+
+      // Assert
+      expect(email.enviados.filter((m) => m.assunto.includes('mais cara'))).toHaveLength(1)
+    })
+
+    it('CA-7 · na lista, a proposta diz que aguarda o novo valor', async () => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      const resposta = await listar(c)
+
+      // Assert
+      expect(resposta.body[0]).toMatchObject({ id: c.propostaId, aguardaValor: true })
+    })
+
+    it('CA-7 · com o serviço de entregas fora depois disso, continua aguardando', async () => {
+      // Arrange
+      const c = await maisCara()
+      cotarNoServico.mockRejectedValueOnce(new EntregasIndisponivel())
+
+      // Act
+      await tentativas.rodada(daquiA(11))
+
+      // Assert
+      expect((await listar(c)).body[0]).toMatchObject({ aguardaValor: true })
+    })
+
+    it('CA-8 · desistir devolve a oferta', async () => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      const resposta = await desistir(c)
+
+      // Assert
+      expect(resposta.status).toBe(204)
+      expect(await gravada(c)).toMatchObject({
+        situacao: 'devolvida',
+        motivoDaDevolucao: 'desistencia',
+        telefoneDaEntrega: null,
+      })
+      expect((await oferta(c)).situacao).toBe('disponivel')
+    })
+
+    // A cotação da rodada só responde depois do que a instituição faz na tela
+    function duranteACotacao(valorEmCentavos: number, fazer: () => PromiseLike<unknown>) {
+      cotarNoServico.mockImplementationOnce(async () => {
+        await fazer()
+        return {
+          id: COTACAO,
+          veiculo: 'moto',
+          distanciaEmKm: 3.2,
+          valorEmCentavos,
+          prazoEmMinutos: 40,
+          validaAte: new Date().toISOString(),
+        }
+      })
+    }
+
+    it('CA-8 · desistir durante a cotação não deixa sair um novo pedido', async () => {
+      // Arrange
+      const c = await maisCara()
+      duranteACotacao(1308, () => desistir(c))
+
+      // Act
+      await tentativas.rodada(daquiA(11))
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({ situacao: 'devolvida', referenciaEmEnvio: null })
+      expect(pedirAoServico).toHaveBeenCalledTimes(1)
+    })
+
+    it('CA-2 · o valor confirmado durante a cotação não é pedido de novo', async () => {
+      // Arrange
+      const c = await maisCara()
+      duranteACotacao(1400, () => confirmar(c))
+
+      // Act
+      await tentativas.rodada(daquiA(11))
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({
+        valorConfirmadoEmCentavos: 1400,
+        novaCotacaoEmCentavos: null,
+      })
+    })
+
+    it('CA-9 · sem um novo valor a decidir, desistir responde 409', async () => {
+      // Arrange
+      const c = await queFalhou()
+
+      // Act
+      const resposta = await desistir(c)
+
+      // Assert
+      expect(resposta.status).toBe(409)
+      expect(resposta.body).toMatchObject({
+        mensagem: 'Esta entrega não está aguardando a sua decisão. Atualize a página.',
+      })
+      expect((await gravada(c)).situacao).toBe('aceita')
+    })
+
+    it('CA-9 · sem um novo valor a decidir, confirmar responde 409', async () => {
+      // Arrange
+      const c = await queFalhou()
+
+      // Act
+      const resposta = await confirmar(c)
+
+      // Assert
+      expect(resposta.status).toBe(409)
+    })
+
+    it('CA-9 · com um novo pedido em envio, desistir responde 409', async () => {
+      // Arrange
+      const c = await comPedidoEmEnvio()
+
+      // Act
+      const resposta = await desistir(c)
+
+      // Assert
+      expect(resposta.status).toBe(409)
+    })
+
+    it('CA-9 · com um novo pedido em envio, confirmar responde 409', async () => {
+      // Arrange
+      const c = await comPedidoEmEnvio()
+
+      // Act
+      const resposta = await confirmar(c)
+
+      // Assert
+      expect(resposta.status).toBe(409)
+    })
+
+    it('CA-10 · a proposta traz até quando a entrega pode sair', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await espera.rodada(new Date())
+
+      // Act
+      const resposta = await buscar(c)
+
+      // Assert
+      const { falhouEm } = await gravada(c)
+      expect(resposta.body.entrega.falha.esperaAte).toBe(
+        new Date((falhouEm?.getTime() ?? 0) + 2 * UMA_HORA).toISOString(),
+      )
+    })
+
+    it('CA-11 · a perecível não passa adiante antes de 2 horas', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await espera.rodada(new Date())
+
+      // Act
+      await espera.rodada(daquiA(119))
+
+      // Assert
+      expect((await gravada(c)).situacao).toBe('aceita')
+    })
+
+    it('CA-11 · a perecível passa adiante depois de 2 horas', async () => {
+      // Act
+      const c = await porPrazo()
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({ situacao: 'devolvida', motivoDaDevolucao: 'prazo' })
+    })
+
+    it('CA-11 · a não perecível espera 24 horas', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await validade(c, 10)
+      await espera.rodada(new Date())
+      await espera.rodada(daquiA(23 * 60))
+      const antes = await gravada(c)
+
+      // Act
+      await espera.rodada(daquiA(24 * 60 + 1))
+
+      // Assert
+      expect(antes.situacao).toBe('aceita')
+      expect((await gravada(c)).situacao).toBe('devolvida')
+    })
+
+    it('CA-12 · a segunda falha não reinicia o prazo', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await espera.rodada(new Date())
+      const { esperaAte, falhouEm } = await gravada(c)
+      await tentativas.rodada(daquiA(1))
+      const { referenciaDaEntrega } = await gravada(c)
+      await avisar({ ...evento(c, 'cancelado'), referencia: referenciaDaEntrega })
+
+      // Act
+      await espera.rodada(daquiA(60))
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({
+        situacaoDaEntrega: 'cancelado',
+        esperaAte,
+        falhouEm,
+      })
+    })
+
+    it('CA-12 · com um pedido em andamento, o prazo vencido não passa adiante', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await espera.rodada(new Date())
+      await tentativas.rodada(daquiA(1))
+
+      // Act
+      await espera.rodada(daquiA(180))
+
+      // Assert
+      expect((await gravada(c)).situacao).toBe('aceita')
+    })
+
+    it('CA-13 · com a validade vencida, a proposta é devolvida e a oferta expira', async () => {
+      // Act
+      const c = await porValidade()
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({
+        situacao: 'devolvida',
+        motivoDaDevolucao: 'validade',
+      })
+      expect((await oferta(c)).situacao).toBe('expirada')
+    })
+
+    it('CA-14 · o aceito sai do atendido, e a necessidade volta a aberta', async () => {
+      // Act
+      const c = await porPrazo()
+
+      // Assert
+      expect(await necessidadeDe(c)).toMatchObject({ situacao: 'aberta', atendido: 0 })
+    })
+
+    it('CA-14 · a necessidade encerrada continua encerrada', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await prisma.necessidade.update({
+        where: { id: (await necessidadeDe(c)).id },
+        data: { situacao: 'encerrada' },
+      })
+
+      // Act
+      await venceOPrazo(c)
+
+      // Assert
+      expect(await necessidadeDe(c)).toMatchObject({ situacao: 'encerrada', atendido: 0 })
+    })
+
+    it('CA-14 · sem a quantidade gravada (aceite antigo), a necessidade não muda', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await prisma.proposta.update({
+        where: { id: c.propostaId },
+        data: { quantidadeAceita: null },
+      })
+
+      // Act
+      await venceOPrazo(c)
+
+      // Assert
+      expect(await necessidadeDe(c)).toMatchObject({ situacao: 'atendida', atendido: 60 })
+    })
+
+    // A oferta e a necessidade de outra instituição, livres para uma nova rodada
+    async function outraLivre(): Promise<Cenario> {
+      const outra = await proposta()
+      await prisma.proposta.update({
+        where: { id: outra.propostaId },
+        data: { situacao: 'recusada' },
+      })
+      await prisma.oferta.update({
+        where: { id: outra.ofertaId },
+        data: { situacao: 'disponivel' },
+      })
+      await prisma.necessidade.update({
+        where: { id: (await necessidadeDe(outra)).id },
+        data: { situacao: 'aberta' },
+      })
+      return outra
+    }
+
+    it('CA-15 · a oferta devolvida vai para outra instituição', async () => {
+      // Arrange
+      const c = await queFalhou()
+      const outra = await outraLivre()
+      await venceOPrazo(c)
+
+      // Act
+      const nova = (await conexoes.propor(c.ofertaId, new Date())) ?? ''
+
+      // Assert
+      const { necessidadeId } = await prisma.proposta.findUniqueOrThrow({ where: { id: nova } })
+      expect(necessidadeId).toBe((await necessidadeDe(outra)).id)
+    })
+
+    it('CA-15 · quem devolveu concorre como se não tivesse aceitado', async () => {
+      // Arrange
+      const c = await queFalhou()
+      const outra = await outraLivre()
+      await venceOPrazo(c)
+
+      // Act
+      const nova = (await conexoes.propor(outra.ofertaId, new Date())) ?? ''
+
+      // Assert
+      expect(await prisma.proposta.findUniqueOrThrow({ where: { id: nova } })).toMatchObject({
+        necessidadeId: (await necessidadeDe(c)).id,
+        aceitasEm30Dias: 0,
+        diasSemDoacao: null,
+      })
+    })
+
+    it('CA-16 · com um pedido sem resposta, o prazo vencido espera', async () => {
+      // Arrange
+      const c = await comPedidoEmEnvio()
+
+      // Act
+      await espera.rodada(daquiA(180))
+
+      // Assert
+      expect((await gravada(c)).situacao).toBe('aceita')
+    })
+
+    it('CA-16 · com um pedido sem resposta, a validade vencida passa adiante', async () => {
+      // Arrange
+      const c = await comPedidoEmEnvio()
+      await validade(c, -1)
+
+      // Act
+      await espera.rodada(new Date())
+
+      // Assert
+      expect((await gravada(c)).situacao).toBe('devolvida')
+    })
+
+    it('CA-17 · o aviso que chega depois da devolução não muda nada', async () => {
+      // Arrange
+      const c = await porPrazo()
+
+      // Act
+      const resposta = await avisar(evento(c, 'entregue'))
+
+      // Assert
+      expect(resposta.status).toBe(204)
+      expect(await gravada(c)).toMatchObject({ situacao: 'devolvida', entregueEm: null })
+      expect((await oferta(c)).situacao).toBe('disponivel')
+    })
+
+    it('CA-18 · a entrega que já estava em falha conta o prazo da primeira rodada', async () => {
+      // Arrange
+      const c = await queFalhou()
+      await prisma.proposta.update({ where: { id: c.propostaId }, data: { falhouEm: null } })
+      const agora = daquiA(300)
+
+      // Act
+      await espera.rodada(agora)
+
+      // Assert
+      expect(await gravada(c)).toMatchObject({
+        situacao: 'aceita',
+        esperaAte: new Date(agora.getTime() + 2 * UMA_HORA),
+      })
+    })
+
+    it('CA-19 · por prazo, o e-mail diz que passou para outra instituição', async () => {
+      // Act
+      await porPrazo()
+
+      // Assert
+      const texto = email.enviados.at(-1)?.texto
+      expect(texto).toContain(
+        'A entrega não saiu a tempo, e a doação passou para outra instituição. Isso não reduz a sua pontuação.',
+      )
+      expect(texto).not.toMatch(/PADARIA|RUA|90000|60110/)
+    })
+
+    it('CA-19 · por validade, o e-mail diz que ela terminou', async () => {
+      // Act
+      await porValidade()
+
+      // Assert
+      expect(email.enviados.at(-1)?.texto).toContain(
+        'A validade da doação terminou antes da entrega. Isso não reduz a sua pontuação.',
+      )
+    })
+
+    it('CA-19 · por desistência, não há e-mail', async () => {
+      // Arrange
+      const c = await maisCara()
+      email.limpar()
+
+      // Act
+      await desistir(c)
+
+      // Assert
+      expect(email.enviados).toEqual([])
+    })
+
+    it('CA-20 · a devolvida traz o motivo, sem código, entrega nem endereço', async () => {
+      // Arrange
+      const c = await porPrazo()
+
+      // Act
+      const { body } = await buscar(c)
+
+      // Assert
+      expect(body).toMatchObject({ situacao: 'devolvida', motivoDaDevolucao: 'prazo' })
+      for (const campo of ['entrega', 'chegada', 'codigoDeRetirada', 'enderecoDeRetirada']) {
+        expect(body).not.toHaveProperty(campo)
+      }
+    })
+
+    it('CA-21 · entregue, a proposta traz a quantidade, e a necessidade a conta uma vez', async () => {
+      // Arrange
+      const c = await comEntrega()
+
+      // Act
+      await avisar(evento(c, 'entregue'))
+
+      // Assert
+      expect((await buscar(c)).body.quantidadeAceita).toBe(60)
+      expect((await necessidadeDe(c)).atendido).toBe(60)
+    })
+
+    it.each([
+      ['confirmar o valor', confirmar_],
+      ['desistir', desistir],
+    ])('CA-22 · %s da proposta de outra instituição responde 404', async (_nome, chamar) => {
+      // Arrange
+      const c = await maisCara()
+      const outra = await aceita()
+
+      // Act
+      const resposta = await chamar(c, outra.cookie)
+
+      // Assert
+      expect(resposta.status).toBe(404)
+    })
+
+    it.each([
+      ['confirmar o valor', confirmar_],
+      ['desistir', desistir],
+    ])('CA-22 · o doador que tenta %s recebe 403', async (_nome, chamar) => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      const resposta = await chamar(c, c.cookieDoDoador)
+
+      // Assert
+      expect(resposta.status).toBe(403)
+    })
+
+    it.each([
+      ['confirmar o valor', confirmar_],
+      ['desistir', desistir],
+    ])('CA-22 · %s sem sessão responde 401', async (_nome, chamar) => {
+      // Arrange
+      const c = await maisCara()
+
+      // Act
+      const resposta = await chamar(c, '')
+
+      // Assert
+      expect(resposta.status).toBe(401)
+    })
+
+    function confirmar_(c: Cenario, cookie: string) {
+      return confirmar(c, 1400, cookie)
+    }
+
+    it('CA-23 · com o e-mail fora, a doação passa adiante do mesmo jeito', async () => {
+      // Arrange
+      const c = await queFalhou()
+      vi.spyOn(email, 'enviar').mockRejectedValue(new Error('fora do ar'))
+
+      // Act
+      await venceOPrazo(c)
+
+      // Assert
+      expect((await gravada(c)).situacao).toBe('devolvida')
+    })
+
+    it('CA-24 · a confirmação do valor vai ao log com a ação e a proposta', async () => {
+      // Arrange
+      const c = await maisCara()
+      const registrar = vi.spyOn(registro, 'registrar')
+
+      // Act
+      await confirmar(c)
+
+      // Assert
+      expect(registrar.mock.calls).toEqual([
+        [
+          {
+            acao: 'proposta.valor_confirmado',
+            contaId: expect.any(String),
+            perfil: 'instituicao',
+            propostaId: c.propostaId,
+          },
+        ],
+      ])
+    })
+
+    it('CA-24 · a desistência vai ao log com a ação e a proposta', async () => {
+      // Arrange
+      const c = await maisCara()
+      const registrar = vi.spyOn(registro, 'registrar')
+
+      // Act
+      await desistir(c)
+
+      // Assert
+      expect(registrar.mock.calls).toEqual([
+        [
+          {
+            acao: 'proposta.desistencia',
+            contaId: expect.any(String),
+            perfil: 'instituicao',
+            propostaId: c.propostaId,
+          },
+        ],
+      ])
+    })
+
+    it('CA-24 · a devolução da rodada vai ao log sem nenhum id', async () => {
+      // Arrange
+      const c = await queFalhou()
+      const registrar = vi.spyOn(registro, 'registrarSemConta')
+
+      // Act
+      await venceOPrazo(c)
+
+      // Assert
+      expect(registrar.mock.calls).toEqual([['proposta.devolvida']])
+    })
   })
 })

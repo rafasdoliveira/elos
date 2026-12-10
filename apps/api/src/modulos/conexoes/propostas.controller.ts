@@ -8,8 +8,10 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common'
 import {
+  confirmacaoDoValor,
   corpoDoAceite,
   pedidoDeEntregaDaProposta,
+  type ConfirmacaoDoValor,
   type CorpoDoAceite,
   type CotacaoDaProposta,
   type PedidoDeEntregaDaProposta,
@@ -74,6 +76,22 @@ export class PropostasController {
   @HttpCode(204)
   trocarPorRetirada(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
     return this.propostas.trocarPorRetirada(id, sessao)
+  }
+
+  @Post(':id/entrega/valor')
+  @HttpCode(204)
+  confirmarValor(
+    @Param('id') id: string,
+    @Body({ schema: confirmacaoDoValor, pipes: [validar] }) corpo: ConfirmacaoDoValor,
+    @SessaoAtual() sessao: Sessao,
+  ): Promise<void> {
+    return this.propostas.confirmarValor(id, corpo.valorEmCentavos, sessao)
+  }
+
+  @Post(':id/desistencia')
+  @HttpCode(204)
+  desistir(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.desistir(id, sessao)
   }
 
   @Post(':id/recusa')

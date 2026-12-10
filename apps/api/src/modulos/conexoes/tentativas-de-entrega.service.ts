@@ -10,6 +10,7 @@ import {
 import { inicioDoDia } from '../../compartilhado/formatos.js'
 import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import { AvisosDaEntregaService } from './avisos-da-entrega.service.js'
 import {
   INTERVALO_DA_TENTATIVA_MS,
   SELECAO_DA_CHEGADA,
@@ -27,6 +28,7 @@ export class TentativasDeEntregaService {
     private readonly prisma: PrismaService,
     private readonly registro: RegistroDeAcoes,
     private readonly entregas: ServicoDeEntregas,
+    private readonly avisos: AvisosDaEntregaService,
   ) {}
 
   async rodada(agora: Date): Promise<void> {
@@ -59,6 +61,20 @@ export class TentativasDeEntregaService {
         valorConfirmadoEmCentavos: true,
         valorDaEntregaEmCentavos: true,
         referenciaEmEnvio: true,
+        esperaAte: true,
+        oferta: { select: { ...SELECAO_DA_CHEGADA.oferta.select, produto: true } },
+        necessidade: {
+          select: {
+            instituicao: {
+              select: {
+                endereco: true,
+                cep: true,
+                contaId: true,
+                conta: { select: { email: true } },
+              },
+            },
+          },
+        },
       },
     })
   }
@@ -76,13 +92,21 @@ export class TentativasDeEntregaService {
     })
     if (cotacao.valorEmCentavos > teto) {
       await this.prisma.proposta.updateMany({
-        where: { id, chegada: 'entrega', situacaoDaEntrega: { in: SITUACOES_DE_FALHA } },
+        // A instituição pode ter desistido ou confirmado outro valor durante a cotação (SPEC-026)
+        where: {
+          id,
+          situacao: 'aceita',
+          chegada: 'entrega',
+          situacaoDaEntrega: { in: SITUACOES_DE_FALHA },
+          valorConfirmadoEmCentavos: proposta.valorConfirmadoEmCentavos,
+        },
         data: {
           novaCotacaoEmCentavos: cotacao.valorEmCentavos,
           proximaTentativaEm: new Date(agora.getTime() + INTERVALO_DA_TENTATIVA_MS),
         },
       })
       this.registro.registrarSemConta('entrega.acima_do_valor')
+      await this.avisarDoValor(proposta, teto, cotacao.valorEmCentavos, agora)
       return
     }
 
@@ -93,6 +117,7 @@ export class TentativasDeEntregaService {
     const reservada = await this.prisma.proposta.updateMany({
       where: {
         id,
+        situacao: 'aceita',
         chegada: 'entrega',
         situacaoDaEntrega: { in: SITUACOES_DE_FALHA },
         referenciaEmEnvio: proposta.referenciaEmEnvio,
@@ -114,6 +139,7 @@ export class TentativasDeEntregaService {
           codigoDaEntrega: entrega.codigo,
           valorDaEntregaEmCentavos: entrega.valorEmCentavos,
           situacaoDaEntrega: 'recebido',
+          avisoDoValorEm: null,
           novaCotacaoEmCentavos: null,
           proximaTentativaEm: null,
         },
@@ -132,13 +158,33 @@ export class TentativasDeEntregaService {
     })
   }
 
+  // Um e-mail só até um valor ser confirmado ou um pedido sair (SPEC-026, CA-6)
+  private async avisarDoValor(
+    proposta: Awaited<ReturnType<TentativasDeEntregaService['paraTentar']>>[number],
+    confirmado: number,
+    novo: number,
+    agora: Date,
+  ): Promise<void> {
+    const { id, esperaAte, oferta, necessidade } = proposta
+    if (!esperaAte) return
+    const { count } = await this.prisma.proposta.updateMany({
+      where: { id, avisoDoValorEm: null, novaCotacaoEmCentavos: novo },
+      data: { avisoDoValorEm: agora },
+    })
+    if (count === 0) return
+    const { contaId, conta } = necessidade.instituicao
+    await this.avisos.novoValor(
+      { propostaId: id, contaId, email: conta.email, produto: oferta.produto },
+      { novo, confirmado, esperaAte },
+    )
+  }
+
   // A cotação vencida garante que nenhum pedido foi feito; nas outras falhas, ele pode ter sido, e
   // a referência em envio fica
   private async adiar(id: string, agora: Date, semPedido: boolean): Promise<void> {
     await this.prisma.proposta.updateMany({
       where: { id, chegada: 'entrega', situacaoDaEntrega: { in: SITUACOES_DE_FALHA } },
       data: {
-        novaCotacaoEmCentavos: null,
         proximaTentativaEm: new Date(agora.getTime() + INTERVALO_DA_TENTATIVA_MS),
         ...(semPedido && { referenciaEmEnvio: null }),
       },

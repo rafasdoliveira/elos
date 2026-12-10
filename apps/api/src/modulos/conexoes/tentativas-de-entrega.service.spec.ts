@@ -5,6 +5,7 @@ import {
 } from '../../compartilhado/entregas/servico-de-entregas.js'
 import type { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
+import type { AvisosDaEntregaService } from './avisos-da-entrega.service.js'
 import { TentativasDeEntregaService } from './tentativas-de-entrega.service.js'
 
 const AGORA = new Date('2026-12-09T12:00:00Z')
@@ -24,7 +25,15 @@ function queFalhou(dados: Record<string, unknown> = {}) {
       itens: [],
       doador: { endereco: 'Rua do Doador, 10', cep: '60000000' },
     },
-    necessidade: { instituicao: { endereco: 'Rua da Instituição, 20', cep: '60020000' } },
+    esperaAte: new Date('2026-12-09T14:00:00Z'),
+    necessidade: {
+      instituicao: {
+        endereco: 'Rua da Instituição, 20',
+        cep: '60020000',
+        contaId: 'conta',
+        conta: { email: 'instituicao@elos.test' },
+      },
+    },
     ...dados,
   }
 }
@@ -46,10 +55,12 @@ function montar(propostas = [queFalhou()], valorEmCentavos = 1308) {
     cotar: vi.fn().mockResolvedValue({ id: 'cotacao', veiculo: 'moto', valorEmCentavos }),
     pedir: vi.fn().mockResolvedValue({ codigo: 'ENT-NVVA', valorEmCentavos }),
   }
+  const avisos = { novoValor: vi.fn().mockResolvedValue(undefined) }
   const service = new TentativasDeEntregaService(
     prisma as unknown as PrismaService,
     registro as unknown as RegistroDeAcoes,
     entregas as unknown as ServicoDeEntregas,
+    avisos as unknown as AvisosDaEntregaService,
   )
   return { service, prisma, tx, registro, entregas }
 }
@@ -91,7 +102,6 @@ describe('TentativasDeEntregaService', () => {
 
     // Assert
     expect(prisma.proposta.updateMany.mock.lastCall?.[0].data).toEqual({
-      novaCotacaoEmCentavos: null,
       proximaTentativaEm: DEZ_MINUTOS_DEPOIS,
     })
   })

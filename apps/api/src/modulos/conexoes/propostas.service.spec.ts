@@ -6,6 +6,7 @@ import {
 import type { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
+import { DevolucaoService } from './devolucao.service.js'
 import { PropostasService, motivoSemEntrega } from './propostas.service.js'
 
 const INSTITUICAO: Sessao = {
@@ -57,6 +58,7 @@ function montar() {
     situacaoDaEntrega: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
   }
   const prisma = {
+    valorConfirmado: { create: vi.fn().mockResolvedValue({}) },
     situacaoDaEntrega: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
     proposta: {
       findFirst: vi.fn().mockResolvedValue({
@@ -92,6 +94,7 @@ function montar() {
     prisma as unknown as PrismaService,
     registro as unknown as RegistroDeAcoes,
     entregas as unknown as ServicoDeEntregas,
+    new DevolucaoService(prisma as unknown as PrismaService),
   )
   return { service, registro, prisma, tx, entregas }
 }

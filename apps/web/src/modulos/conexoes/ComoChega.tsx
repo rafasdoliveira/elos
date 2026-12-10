@@ -9,6 +9,7 @@ import {
 } from '@elos/contratos'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router'
 import type { z } from 'zod'
 
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
@@ -27,7 +28,16 @@ import {
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
 
-import { useCotacao, useEscolherRetirada, usePedirEntrega, useTrocarPorRetirada } from './consultas'
+import {
+  useConfirmarValor,
+  useCotacao,
+  useDesistirDaDoacao,
+  useEscolherRetirada,
+  usePedirEntrega,
+  useTrocarPorRetirada,
+} from './consultas'
+import { AVISO_DA_DESISTENCIA } from './formato'
+import type { EstadoDaLista } from './PaginaPropostas'
 
 const MOTIVOS: Record<MotivoSemEntrega, string> = {
   refrigerado: 'Item refrigerado: a entrega não é oferecida.',
@@ -90,7 +100,17 @@ function Entrega({ proposta }: { proposta: PropostaDaInstituicao }) {
         </ol>
       )}
       {proposta.entregueEm ? (
-        <p className="text-sm">Entrega concluída em {dataEHoraEmFortaleza(proposta.entregueEm)}</p>
+        <>
+          <p className="text-sm">
+            Entrega concluída em {dataEHoraEmFortaleza(proposta.entregueEm)}
+          </p>
+          {proposta.quantidadeAceita && (
+            <p className="text-sm">
+              Necessidade atualizada: {proposta.quantidadeAceita} {proposta.necessidade.unidade} de{' '}
+              {proposta.necessidade.descricao}.
+            </p>
+          )}
+        </>
       ) : (
         !entrega.historico && <p className="text-sm">{SITUACOES[entrega.situacao]}</p>
       )}
@@ -132,18 +152,87 @@ function Falha({
 }) {
   const trocar = useTrocarPorRetirada()
   const conectado = useConectado()
+  const confirmar = useConfirmarValor()
+  const desistir = useDesistirDaDoacao()
+  const navegar = useNavigate()
   const [trocando, setTrocando] = useState(false)
+  const [desistindo, setDesistindo] = useState(false)
+  const novoValor = falha.novaCotacao?.valorEmCentavos
   const mensagem = mensagemDaFalha(entrega.situacao, falha)
+
+  function confirmarDesistencia() {
+    desistir.mutate(id, {
+      onSuccess: () => {
+        const estado: EstadoDaLista = { aviso: AVISO_DA_DESISTENCIA }
+        void navegar('/instituicao/propostas', { state: estado })
+      },
+      onSettled: () => setDesistindo(false),
+    })
+  }
 
   return (
     <>
       {mensagem && <Aviso>{mensagem}</Aviso>}
+      {falha.esperaAte && (
+        <p className="text-sm">
+          Se a entrega não sair até {dataEHoraEmFortaleza(falha.esperaAte)}, a doação passa para
+          outra instituição.
+        </p>
+      )}
+      {confirmar.isError && <Recusa>{mensagemDoErro(confirmar.error)}</Recusa>}
+      {desistir.isError && <Recusa>{mensagemDoErro(desistir.error)}</Recusa>}
       {trocar.isError && <Recusa>{mensagemDoErro(trocar.error)}</Recusa>}
       {falha.podeTrocar && (
-        <Button variant="outline" disabled={!conectado} onClick={() => setTrocando(true)}>
-          Trocar para retirada
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {novoValor && (
+            <Button
+              disabled={!conectado || confirmar.isPending}
+              onClick={() => confirmar.mutate({ id, valorEmCentavos: novoValor })}
+            >
+              Confirmar {emReais(novoValor)}
+            </Button>
+          )}
+          <Button variant="outline" disabled={!conectado} onClick={() => setTrocando(true)}>
+            Trocar para retirada
+          </Button>
+          {novoValor && (
+            <Button variant="outline" disabled={!conectado} onClick={() => setDesistindo(true)}>
+              Desistir da doação
+            </Button>
+          )}
+        </div>
       )}
+      <Dialog
+        open={desistindo}
+        onOpenChange={(aberto) => {
+          if (!aberto && !desistir.isPending) setDesistindo(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Desistir da doação?</DialogTitle>
+            <DialogDescription>
+              Ela vai para outra instituição, e isso não reduz a sua pontuação.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={desistir.isPending}
+              onClick={() => setDesistindo(false)}
+            >
+              Voltar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={desistir.isPending || !conectado}
+              onClick={confirmarDesistencia}
+            >
+              Confirmar desistência
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={trocando}
         onOpenChange={(aberto) => {

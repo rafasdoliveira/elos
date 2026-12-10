@@ -16,6 +16,8 @@ import {
   MENSAGEM_DE_PROPOSTA_RESPONDIDA,
   MENSAGEM_DE_SO_RETIRADA,
   MENSAGEM_DE_TROCA_INDISPONIVEL,
+  MENSAGEM_DE_VALOR_MUDADO,
+  MENSAGEM_SEM_DECISAO_A_TOMAR,
   hojeEmFortaleza,
   mensagemDoAceite,
   telefoneValido,
@@ -42,6 +44,7 @@ import { RegistroDeAcoes } from '../../compartilhado/logs/registro-de-acoes.js'
 import { PrismaService } from '../../compartilhado/prisma/prisma.service.js'
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import type { Prisma } from '../../generated/prisma/client.js'
+import { DevolucaoService } from './devolucao.service.js'
 import {
   INTERVALO_DA_TENTATIVA_MS,
   SELECAO_DA_CHEGADA,
@@ -92,6 +95,7 @@ export class PropostasService {
     private readonly prisma: PrismaService,
     private readonly registro: RegistroDeAcoes,
     private readonly entregas: ServicoDeEntregas,
+    private readonly devolucao: DevolucaoService,
   ) {}
 
   async listar(sessao: Sessao): Promise<PropostaNaLista[]> {
@@ -104,17 +108,31 @@ export class PropostasService {
         prazo: true,
         retiradaEm: true,
         entregueEm: true,
+        novaCotacaoEmCentavos: true,
+        motivoDaDevolucao: true,
         oferta: { select: { produto: true, categoria: true } },
       },
     })
-    return propostas.map(({ oferta, prazo, retiradaEm, entregueEm, ...proposta }) => ({
-      ...proposta,
-      produto: oferta.produto,
-      categoria: oferta.categoria,
-      prazo: prazo.toISOString(),
-      ...(retiradaEm && { retiradaEm: retiradaEm.toISOString() }),
-      ...(entregueEm && { entregueEm: entregueEm.toISOString() }),
-    }))
+    return propostas.map(
+      ({
+        oferta,
+        prazo,
+        retiradaEm,
+        entregueEm,
+        novaCotacaoEmCentavos,
+        motivoDaDevolucao,
+        ...proposta
+      }) => ({
+        ...proposta,
+        produto: oferta.produto,
+        categoria: oferta.categoria,
+        prazo: prazo.toISOString(),
+        ...(retiradaEm && { retiradaEm: retiradaEm.toISOString() }),
+        ...(entregueEm && { entregueEm: entregueEm.toISOString() }),
+        ...(proposta.situacao === 'aceita' && novaCotacaoEmCentavos && { aguardaValor: true }),
+        ...(motivoDaDevolucao && { motivoDaDevolucao }),
+      }),
+    )
   }
 
   async buscar(id: string, sessao: Sessao, agora = new Date()): Promise<PropostaDaInstituicao> {
@@ -142,6 +160,9 @@ export class PropostasService {
         valorConfirmadoEmCentavos: true,
         novaCotacaoEmCentavos: true,
         proximaTentativaEm: true,
+        esperaAte: true,
+        quantidadeAceita: true,
+        motivoDaDevolucao: true,
         situacoesDaEntrega: { orderBy: { em: 'asc' }, select: { situacao: true, em: true } },
         oferta: {
           select: {
@@ -178,6 +199,8 @@ export class PropostasService {
       categoria: oferta.categoria,
       situacao: proposta.situacao,
       prazo: proposta.prazo.toISOString(),
+      ...(proposta.motivoDaDevolucao && { motivoDaDevolucao: proposta.motivoDaDevolucao }),
+      ...(proposta.quantidadeAceita && { quantidadeAceita: proposta.quantidadeAceita }),
       itens: oferta.itens.length,
       validade,
       distancia: fraseDaProximidade(proposta.proximidade),
@@ -233,6 +256,7 @@ export class PropostasService {
       valorConfirmadoEmCentavos: number | null
       novaCotacaoEmCentavos: number | null
       proximaTentativaEm: Date | null
+      esperaAte: Date | null
       situacoesDaEntrega: { situacao: string; em: Date }[]
     },
     dados: DadosDaChegada,
@@ -260,6 +284,8 @@ export class PropostasService {
               falha: {
                 validadeVencida,
                 podeTrocar: !validadeVencida && !proposta.referenciaEmEnvio,
+                ...(!validadeVencida &&
+                  proposta.esperaAte && { esperaAte: proposta.esperaAte.toISOString() }),
                 ...(!validadeVencida &&
                   proposta.proximaTentativaEm && {
                     proximaTentativaEm: proposta.proximaTentativaEm.toISOString(),
@@ -330,18 +356,21 @@ export class PropostasService {
         data: {
           situacao: 'aceita',
           respondidaEm: agora,
+          quantidadeAceita: atendido,
           ...(soRetirada && { chegada: 'retirada', codigoDeRetirada: sortearCodigo() }),
         },
       })
       if (count === 0) throw new JaRespondida()
-      await tx.necessidade.updateMany({
-        where: { id: necessidade.id, situacao: 'em_andamento' },
+      // Com o atendido lido: uma devolução ao mesmo tempo (SPEC-026) o muda, e o total seria outro
+      const somada = await tx.necessidade.updateMany({
+        where: { id: necessidade.id, situacao: 'em_andamento', atendido: necessidade.atendido },
         // Atendida por inteiro sai da disputa; com parte, volta a concorrer pelo que falta (CA-8)
         data: {
           atendido: total,
           situacao: total >= necessidade.quantidade ? 'atendida' : 'aberta',
         },
       })
+      if (somada.count === 0) throw new JaRespondida()
       await tx.oferta.updateMany({
         where: { id: proposta.ofertaId, situacao: 'em_proposta' },
         data: { situacao: 'conectada' },
@@ -410,6 +439,14 @@ export class PropostasService {
       },
     })
     if (count === 0) throw this.chegadaEscolhida()
+    await this.prisma.valorConfirmado.create({
+      data: {
+        propostaId: id,
+        valorEmCentavos: entrega.valorEmCentavos,
+        contaId: sessao.contaId,
+        confirmadoEm: new Date(),
+      },
+    })
     if (entrega.situacao === 'recebido') {
       await this.prisma.situacaoDaEntrega.createMany({
         data: [{ propostaId: id, referencia: id, situacao: 'recebido', em: new Date() }],
@@ -447,6 +484,7 @@ export class PropostasService {
     const { referencia, codigo, situacao } = evento
     const proposta = await this.prisma.proposta.findFirst({
       where: {
+        situacao: 'aceita',
         chegada: 'entrega',
         // Só o pedido atual: o aviso atrasado de um pedido anterior não muda nada (SPEC-025, CA-11).
         // A referência em envio é de um pedido que o serviço fez e cuja resposta a api perdeu
@@ -462,6 +500,7 @@ export class PropostasService {
         entregueEm: true,
         telefoneDaEntrega: true,
         referenciaEmEnvio: true,
+        falhouEm: true,
       },
     })
     if (!proposta) {
@@ -489,10 +528,15 @@ export class PropostasService {
             referenciaDaEntrega: referencia,
             referenciaEmEnvio: null,
             codigoDaEntrega: codigo,
+            avisoDoValorEm: null,
             novaCotacaoEmCentavos: null,
             proximaTentativaEm: null,
           }),
-          ...(falhou(situacao) && { proximaTentativaEm }),
+          ...(falhou(situacao) && {
+            proximaTentativaEm,
+            // Só a primeira falha: um novo pedido não reinicia o prazo de espera (SPEC-026, CA-12)
+            ...(!proposta.falhouEm && { falhouEm: agora }),
+          }),
           ...(situacao === 'entregue' && {
             telefoneDaEntrega: null,
             ...(!proposta.entregueEm && { entregueEm: new Date(evento.em) }),
@@ -542,6 +586,76 @@ export class PropostasService {
       perfil: sessao.perfil,
       propostaId: id,
     })
+  }
+
+  // O novo valor vira o teto das próximas cotações, e a rodada pede em seguida (SPEC-026, CA-2)
+  async confirmarValor(
+    id: string,
+    valorEmCentavos: number,
+    sessao: Sessao,
+    agora = new Date(),
+  ): Promise<void> {
+    await this.exigirAguardandoValor(id, sessao, agora)
+    const confirmou = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.proposta.updateMany({
+        where: {
+          AND: [{ id, novaCotacaoEmCentavos: valorEmCentavos }, this.aguardandoValor(agora)],
+        },
+        data: {
+          valorConfirmadoEmCentavos: valorEmCentavos,
+          novaCotacaoEmCentavos: null,
+          avisoDoValorEm: null,
+          proximaTentativaEm: agora,
+        },
+      })
+      if (count === 0) return false
+      await tx.valorConfirmado.create({
+        data: { propostaId: id, valorEmCentavos, contaId: sessao.contaId, confirmadoEm: agora },
+      })
+      return true
+    })
+    if (!confirmou) throw paraQuemUsa(new ConflictException(MENSAGEM_DE_VALOR_MUDADO))
+    this.registro.registrar({
+      acao: 'proposta.valor_confirmado',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+      propostaId: id,
+    })
+  }
+
+  // A doação vai para outra instituição, sem reduzir a pontuação desta (SPEC-026, ADR-027)
+  async desistir(id: string, sessao: Sessao, agora = new Date()): Promise<void> {
+    await this.exigirAguardandoValor(id, sessao, agora)
+    const condicao = this.aguardandoValor(agora)
+    const devolvida = await this.devolucao.devolver(id, 'desistencia', agora, condicao)
+    if (!devolvida) throw paraQuemUsa(new ConflictException(MENSAGEM_SEM_DECISAO_A_TOMAR))
+    this.registro.registrar({
+      acao: 'proposta.desistencia',
+      contaId: sessao.contaId,
+      perfil: sessao.perfil,
+      propostaId: id,
+    })
+  }
+
+  private aguardandoValor(agora: Date) {
+    return {
+      situacao: 'aceita',
+      chegada: 'entrega',
+      situacaoDaEntrega: { in: SITUACOES_DE_FALHA },
+      novaCotacaoEmCentavos: { not: null },
+      referenciaEmEnvio: null,
+      oferta: { validade: { gte: inicioDoDia(hojeEmFortaleza(agora)) } },
+    } satisfies Prisma.PropostaWhereInput
+  }
+
+  private async exigirAguardandoValor(id: string, sessao: Sessao, agora: Date): Promise<void> {
+    const daSessao = this.daSessao(id, sessao)
+    const buscar = (where: Prisma.PropostaWhereInput) =>
+      this.prisma.proposta.findFirst({ where, select: { id: true } })
+    if (!(await buscar(daSessao))) throw this.naoEncontrada()
+    if (!(await buscar({ AND: [daSessao, this.aguardandoValor(agora)] }))) {
+      throw paraQuemUsa(new ConflictException(MENSAGEM_SEM_DECISAO_A_TOMAR))
+    }
   }
 
   // A proposta da instituição, aceita e sem forma escolhida (SPEC-019, CA-10 e CA-17)

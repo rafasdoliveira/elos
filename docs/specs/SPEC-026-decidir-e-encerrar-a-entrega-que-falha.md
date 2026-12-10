@@ -1,12 +1,12 @@
 # SPEC-026 · Decidir sobre a entrega mais cara e passar a doação adiante
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
 - **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #55
-- **Issue:** —
+- **Issue:** #222
 - **Tipo:** feat
 - **Área:** api (`conexoes`), web (proposta, lista de propostas e contador da instituição), `packages/contratos` (`conexoes.ts`)
 - **Origem:** HU #55, segunda e última spec; protótipo, telas 2.9 a 2.11
@@ -113,3 +113,41 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `222-decidir-e-encerrar-a-entrega`. Testes: e2e em `apps/api/test/entregas.e2e-spec.ts`; unitário em `apps/api/src/modulos/conexoes/avisos-da-entrega.service.spec.ts`; web em `apps/web/src/modulos/conexoes/conexoes.test.tsx`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | web | ✅ |
+| CA-2 | e2e; web | ✅ |
+| CA-3 | e2e; web | ✅ |
+| CA-4 | e2e | ✅ |
+| CA-5 | e2e; web | ✅ |
+| CA-6 | e2e | ✅ |
+| CA-7 | e2e; web | ✅ |
+| CA-8 | e2e; web | ✅ |
+| CA-9 | e2e | ✅ |
+| CA-10 | e2e; web | ✅ |
+| CA-11 | e2e | ✅ |
+| CA-12 | e2e | ✅ |
+| CA-13 | e2e | ✅ |
+| CA-14 | e2e | ✅ |
+| CA-15 | e2e | ✅ |
+| CA-16 | e2e | ✅ |
+| CA-17 | e2e | ✅ |
+| CA-18 | e2e | ✅ |
+| CA-19 | e2e | ✅ |
+| CA-20 | e2e; web | ✅ |
+| CA-21 | e2e; web | ✅ |
+| CA-22 | e2e | ✅ |
+| CA-23 | e2e; unitário | ✅ |
+| CA-24 | e2e | ✅ |
+
+Desvios e decisões:
+
+- Quando o serviço de entregas fica fora do ar, a cotação mais cara continua guardada, e a instituição ainda pode decidir. Na SPEC-025, a tentativa seguinte a apagava; o teste unitário dela acompanhou a mudança.
+- A tentativa de entrega confere, ao gravar, se a proposta continua aceita e com o mesmo valor confirmado: a instituição pode desistir ou confirmar enquanto a cotação não responde.
+- O aceite confere se o atendido da necessidade mudou entre a leitura e a gravação: uma devolução ao mesmo tempo faria o total ficar errado. Nesse caso, a instituição recebe a mensagem de proposta já respondida.
+- Nos aceites anteriores a esta spec, a migration só preenche a quantidade quando a necessidade teve um aceite só. Nos demais, a doação passa adiante sem mudar a necessidade.
