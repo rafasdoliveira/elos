@@ -52,6 +52,18 @@ Nas execuções seguintes o token não é mais pedido. Para trocar a versão do 
 
 O runner no grupo `docker` equivale a root no servidor (ADR-010): por isso a máquina é só do projeto e o repositório é privado.
 
+## Limites de requisições
+
+Três camadas, de fora para dentro (#243):
+
+| Camada | Onde | Limite por IP |
+| --- | --- | --- |
+| Cloudflare | regra de rate limit na conta do dono do domínio, fora do repositório | `/api/` dos dois ambientes: acima de 150 requisições em 10 segundos, bloqueio por 10 segundos |
+| nginx de borda | `infra/terraform/base/borda.conf.tftpl` | `/api/`: 10 por segundo, rajada de 40; o resto (site, painel do simulador, Grafana): 20 por segundo, rajada de 100. Passou, 429 |
+| api | `ThrottlerModule` e `@Throttle` | 120 por minuto em toda rota; 10 a cada 15 minutos no login; 5 cadastros por hora |
+
+O IP é o de quem usa: o nginx só aceita o `CF-Connecting-IP` vindo do cloudflared. O Bot Fight Mode da Cloudflare fica desligado: ele desafiaria o `curl` do deploy, que espera a versão nova em `/api/saude` pelo domínio público.
+
 ## Terraform
 
 Quatro estados em `infra/terraform/`, aplicados pelo runner no servidor pelo `infra/terraform/aplicar.sh <estado>`, chamado pelo workflow `implantar.yml`. O estado de cada um fica em `/srv/elos/terraform/<estado>.tfstate`, nunca no repositório.
