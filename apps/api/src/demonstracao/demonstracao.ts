@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core'
 import { Logger } from 'nestjs-pino'
 
 import { AppModule } from '../app.module.js'
+import { listaDasContas } from './lista.js'
 import { conferirAmbiente, DOMINIO_DA_DEMONSTRACAO } from './protecao.js'
 import { semear } from './semear.js'
 
@@ -17,7 +18,7 @@ async function executar() {
     process.stdout.write(
       `\nDados de demonstração prontos: ${resumo.contas} contas (${DOMINIO_DA_DEMONSTRACAO}), ` +
         `${resumo.ofertas} ofertas, ${resumo.concluidas} doações concluídas e ` +
-        `${resumo.propostasPendentes} propostas aguardando resposta.\n`,
+        `${resumo.propostasPendentes} propostas aguardando resposta.\n\n${listaDasContas()}\n`,
     )
   } finally {
     await app.close()
