@@ -1,12 +1,12 @@
 # SPEC-025 · Acompanhar a entrega e tentar de novo quando ela falha
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #55
-- **Issue:** —
+- **Issue:** #219
 - **Tipo:** feat
 - **Área:** api (`conexoes`), web (proposta da instituição), `packages/contratos` (`conexoes.ts`)
 - **Origem:** HU #55, primeira de duas specs; protótipo, telas 2.5, 2.9 e 2.10

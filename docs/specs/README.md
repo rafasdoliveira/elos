@@ -30,4 +30,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-022](SPEC-022-analisar-denuncias-de-mensagens.md) | Denunciar mensagens e analisar as denúncias | #59 | implementada | #204 |
 | [SPEC-023](SPEC-023-webhooks-do-simulador.md) | Avisar o serviço de entregas por webhook assinado | #60 | implementada | #211 |
 | [SPEC-024](SPEC-024-painel-do-operador.md) | Operar os pedidos no painel do simulador | #60 | aprovada | — |
-| [SPEC-025](SPEC-025-acompanhar-a-entrega.md) | Acompanhar a entrega e tentar de novo quando ela falha | #55 | rascunho | — |
+| [SPEC-025](SPEC-025-acompanhar-a-entrega.md) | Acompanhar a entrega e tentar de novo quando ela falha | #55 | aprovada | #219 |
