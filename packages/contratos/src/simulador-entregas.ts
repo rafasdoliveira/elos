@@ -112,14 +112,29 @@ export const eventoDoPedidoDeEntrega = z.strictObject({
 
 // Configuração da simulação, trocada inteira pelo operador (SPEC-027)
 export const MENSAGEM_DE_CONFIGURACAO_INVALIDA = 'Configuração inválida. Confira os valores.'
+export const MENSAGEM_DA_CONFIGURACAO_SALVA = 'Configuração salva.'
+export const MENSAGEM_DA_CONFIGURACAO_NAO_SALVA = 'Não foi possível salvar. Tente de novo.'
 
-const minutos = z.number().int().min(0).max(1440)
-const porcentagem = z.number().int().min(0).max(100)
-const tarifaDoVeiculo = z.strictObject({
+// Os mesmos limites no servidor e no formulário da tela 6.4 (CA-6, CA-11)
+export const LIMITES_DA_CONFIGURACAO = {
+  minutos: { min: 0, max: 1440 },
+  porcentagem: { min: 0, max: 100 },
   // Nunca zero: o valor da cotação é sempre positivo
-  baseEmCentavos: z.number().int().min(1).max(100_000),
-  porKmEmCentavos: z.number().int().min(0).max(10_000),
-  prazoEmMinutos: z.number().int().min(1).max(1440),
+  baseEmCentavos: { min: 1, max: 100_000 },
+  porKmEmCentavos: { min: 0, max: 10_000 },
+  prazoEmMinutos: { min: 1, max: 1440 },
+} as const
+
+function inteiro({ min, max }: { min: number; max: number }) {
+  return z.number().int().min(min).max(max)
+}
+
+const minutos = inteiro(LIMITES_DA_CONFIGURACAO.minutos)
+const porcentagem = inteiro(LIMITES_DA_CONFIGURACAO.porcentagem)
+const tarifaDoVeiculo = z.strictObject({
+  baseEmCentavos: inteiro(LIMITES_DA_CONFIGURACAO.baseEmCentavos),
+  porKmEmCentavos: inteiro(LIMITES_DA_CONFIGURACAO.porKmEmCentavos),
+  prazoEmMinutos: inteiro(LIMITES_DA_CONFIGURACAO.prazoEmMinutos),
 })
 
 export const configuracaoDaSimulacao = z.strictObject({
