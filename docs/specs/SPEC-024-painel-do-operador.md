@@ -6,7 +6,7 @@
 - **Aprovada por:** @daniazevedo7, 2026-12-09
 - **Data:** 2026-12-09
 - **HU:** #60
-- **Issue:** —
+- **Issue:** #217
 - **Tipo:** feat
 - **Área:** `apps/simulador-entregas` (painel do operador em React e rotas `/operador/*` no servidor), `packages/contratos` (`simulador-entregas.ts`)
 - **Origem:** HU #60, terceira parte da divisão de 2026-12-09 (comentário na HU), dividida em 2026-12-09 em duas specs: esta (entrar, pedidos, controles e avisos) e a da configuração (tela 6.4). Decisões do dono de 2026-12-09: reenvio do aviso esgotado no painel; URL e segredo do webhook só como leitura, na spec da configuração.
