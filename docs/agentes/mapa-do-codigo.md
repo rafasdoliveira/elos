@@ -75,6 +75,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/auth/`                  | Rotas de `/auth`: entrar, renovar, sair, sessão, confirmar e-mail, reenviar o link, recuperar e definir a senha; `primeiro-admin.ts` (SPEC-002) |
 | `src/modulos/admins/`                | Só do admin: `GET /admins`, `POST /admins/convites` e `POST /admins/:id/desativacao`; e o público `POST /auth/aceitar-convite`, com limite por IP (SPEC-009) |
 | `src/criar-admin.ts`                 | Comando `admin:criar`: cria o primeiro admin com `ADMIN_EMAIL` e `ADMIN_SENHA` do ambiente |
+| `src/demonstracao/`                  | Dados de demonstração (#213): `demonstracao.ts` (comando, recusa produção), `dados.ts` (contas e doações fictícias), `semear.ts` (grava pelos serviços da api) e `protecao.ts`; como rodar em `infra.md` |
 | `src/modulos/doadores/`              | `GET /cnpj/:cnpj` (com `?para=instituicao`, confere a natureza jurídica; SPEC-004), `POST /doadores` e a nova tentativa das consultas pendentes (SPEC-001) |
 | `src/modulos/instituicoes/`          | `POST /instituicoes`, com a frente e o responsável técnico da saúde, e a nova tentativa das consultas pendentes (SPEC-004) |
 | `src/modulos/cadastros/`             | Fila e decisão do admin (`/cadastros/pendentes`, `/cadastros/:id`, `aprovacao` e `recusa`), com quem decidiu e quando na `Conta` (SPEC-003); doadores e instituições, com a frente e o responsável técnico (SPEC-005) |

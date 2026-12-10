@@ -128,6 +128,14 @@ docker exec elos-producao-backup restic snapshots          # backups no R2
   ```
 
   Com um admin já existente, o comando termina com erro e não cria nada; os próximos entram por convite (HU #62).
+- **Dados de demonstração** (#213), só na homologação ou no `pnpm completo` (o script recusa `AMBIENTE=producao`), no servidor:
+
+  ```sh
+  read -rs SENHA_DA_DEMONSTRACAO && export SENHA_DA_DEMONSTRACAO
+  docker exec -e SENHA_DA_DEMONSTRACAO elos-homologacao-api /nodejs/bin/node dist/demonstracao/demonstracao.js
+  ```
+
+  No `pnpm completo`: `docker compose exec -e SENHA_DA_DEMONSTRACAO=<senha> api node dist/demonstracao/demonstracao.js`. Apaga e recria as contas `@demonstracao.elos.test`, todas com essa senha: o admin (`admin@`), os doadores (`padaria@`, `supermercado@`, `restaurante@`, `drogaria@`; `mercadinho@` aguarda aprovação) e as instituições (`maos-que-alimentam@`, `casa-vida-nova@`, `sorriso-solidario@`, `projeto-semear@`; `lar-acolher@` aguarda aprovação). Grava, pelos serviços da api e com a pontuação de verdade: 11 doações concluídas nos últimos 80 dias, por retirada e por entrega (impacto); 2 propostas pendentes (`maos-que-alimentam` e `casa-vida-nova`); uma aceita aguardando a escolha da entrega (`projeto-semear`); uma retirada com código e conversa (`maos-que-alimentam` e `restaurante`); e 2 ofertas disponíveis, que a rodada propõe no minuto seguinte. Rodar de novo recomeça do zero; as propostas pendentes vencem no prazo normal.
 - **Rollback:** Actions → Implantar → Run workflow, com o ambiente e a tag anterior (`sha-*` ou `X.Y.Z`, nunca `latest`). As tags publicadas ficam na página do pacote, no GHCR.
 - **À mão no servidor**, como o usuário do runner, a partir de um checkout do repositório:
 
