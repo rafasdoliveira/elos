@@ -29,9 +29,19 @@ export function AreaDoOperador() {
     <div className="min-h-svh bg-muted">
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
-          <Link to="/" className="font-semibold">
-            Entregas Simuladas
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link to="/" className="font-semibold">
+              Entregas Simuladas
+            </Link>
+            <nav className="flex gap-4 text-sm">
+              <Link to="/" className="hover:underline">
+                Pedidos
+              </Link>
+              <Link to="/configuracao" className="hover:underline">
+                Configuração
+              </Link>
+            </nav>
+          </div>
           <div className="flex items-center gap-3 text-sm">
             <span className="text-muted-foreground">{sessao.data.usuario}</span>
             <Button

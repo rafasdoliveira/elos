@@ -1,6 +1,6 @@
 # SPEC-027 · Configurar a simulação de entregas
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
 - **Aprovada por:** @rafasdoliveira, 2026-12-10
@@ -87,7 +87,7 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 
 ## Implementação
 
-O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`. Falta a tela (CA-9 a CA-13), depois do painel da #217; até lá, a spec continua `aprovada`.
+O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`; a tela (CA-9 a CA-13), na `225-tela-de-configuracao-do-simulador`, sobre o painel da #217. Os testes da tela vieram antes do código.
 
 | Critério | Teste | Situação |
 | -------- | ----- | -------- |
@@ -99,6 +99,12 @@ O servidor (CA-1 a CA-8) saiu na branch `225-configurar-a-simulacao`. Falta a te
 | CA-6 | `configuracao.e2e-spec.ts`; contratos | ✅ |
 | CA-7 | `configuracao.e2e-spec.ts` | ✅ |
 | CA-8 | `configuracao.e2e-spec.ts` | ✅ |
-| CA-9 a CA-13 | — | pendente |
+| CA-9 | `painel/src/modulos/configuracao/configuracao.test.tsx`; `formulario.test.ts` | ✅ |
+| CA-10 | `configuracao.test.tsx`; `formulario.test.ts` | ✅ |
+| CA-11 | `configuracao.test.tsx`; `formulario.test.ts` | ✅ |
+| CA-12 | `configuracao.test.tsx` | ✅ |
+| CA-13 | `configuracao.test.tsx` | ✅ |
+
+Conferido também no `pnpm completo`, pela borda local em `http://localhost:8081`: com a sessão do operador, a leitura e o `PUT` (204) funcionam e a leitura seguinte traz o valor novo; o `PUT` com `Origin` de outro endereço responde 403, e sem sessão, 401. Os limites do formulário vêm de `LIMITES_DA_CONFIGURACAO`, nos contratos, os mesmos do schema do servidor.
 
 Na #217, o `ConfiguracaoController` passou para o módulo `operador` do simulador, com os guards da sessão e do `Origin` da SPEC-024 e fora da chave de API (`@SemChaveDeApi()`); o `GuardaDoOperador`, que recusava todos, saiu. O e2e entra como operador.

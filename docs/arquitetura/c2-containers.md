@@ -46,7 +46,7 @@ C4Container
 
   Person(operador, "Operador da simulação", "Demonstra e testa as entregas")
   System_Boundary(simuladorEntregas, "Simulador de entregas (sistema externo)") {
-    Container(painel, "Painel do operador", "React, Vite, shadcn/ui", "Pedidos, controles da simulação e avisos; configuração (planejada)")
+    Container(painel, "Painel do operador", "React, Vite, shadcn/ui", "Pedidos, controles da simulação, avisos e configuração")
     Container(simulador, "Servidor do simulador", "NestJS, Prisma", "API do provedor; webhooks assinados")
     ContainerDb(bancoSimulador, "Banco do simulador", "PostgreSQL 17, database simulador_entregas", "Pedidos, tarifas e eventos enviados")
   }
@@ -68,7 +68,7 @@ C4Container
 | Resend          | Sistema externo | API HTTP                    | E-mails de confirmação, senha e avisos (ADR-015)                  | resend.com           |
 | Entregas        | Container | NestJS 12, Prisma 7               | Microsserviço de entregas, com provedor simulado (ADR-018, SPEC-019) | `apps/entregas` |
 | Banco de entregas | Container | PostgreSQL 17                   | Database `entregas`, separado do da api                           | mesmo PostgreSQL do ambiente |
-| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks assinados e painel do operador, com a configuração planejada (ADR-022) | `apps/simulador-entregas` |
+| Simulador de entregas | Sistema externo (simulado) | NestJS 12, React 19, Prisma 7 | Plataforma de entrega simulada: API do provedor, webhooks assinados e painel do operador (ADR-022) | `apps/simulador-entregas` |
 | Banco do simulador | Container do simulador | PostgreSQL 17           | Database `simulador_entregas`, separado dos outros                | mesmo PostgreSQL do ambiente |
 
 ## Relações que merecem nota

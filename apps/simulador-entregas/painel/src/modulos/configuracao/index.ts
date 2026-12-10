@@ -1,0 +1,1 @@
+export { PaginaConfiguracao } from './PaginaConfiguracao'

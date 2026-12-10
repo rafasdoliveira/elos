@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router'
 
+import { PaginaConfiguracao } from '@/modulos/configuracao'
 import { PaginaPedido, PaginaPedidos } from '@/modulos/pedidos'
 import { AreaDoOperador, PaginaEntrar } from '@/modulos/sessao'
 
@@ -11,6 +12,7 @@ export const rotas: RouteObject[] = [
     children: [
       { index: true, element: <PaginaPedidos /> },
       { path: 'pedidos/:id', element: <PaginaPedido /> },
+      { path: 'configuracao', element: <PaginaConfiguracao /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
