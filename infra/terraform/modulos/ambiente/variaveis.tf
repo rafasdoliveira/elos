@@ -70,3 +70,16 @@ variable "rede_de_telemetria" {
   type        = string
   default     = "elos-telemetria"
 }
+
+variable "rede_de_monitoracao" {
+  description = "Rede do estado observabilidade só entre o banco deste ambiente e o Alloy, que coleta as métricas do PostgreSQL (ADR-024). Vazia, o banco fica só na rede interna"
+  type        = string
+  default     = ""
+}
+
+variable "senha_de_monitoracao" {
+  description = "Senha do usuário monitoracao do PostgreSQL, gerada pelo estado observabilidade (ADR-024). Vazia, o usuário não é criado"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

@@ -195,9 +195,15 @@ services:
   alloy:
     profiles: [observabilidade]
     image: grafana/alloy:v1.22.0
-    command: ['run', '--storage.path=/var/lib/alloy/data', '/etc/alloy/elos.alloy']
+    # A pasta inteira: o Alloy junta os arquivos .alloy dela numa configuração só
+    command: ['run', '--storage.path=/var/lib/alloy/data', '/etc/alloy']
+    environment:
+      # Métricas do PostgreSQL local (ADR-024), com o usuário de desenvolvimento; uma senha com @, / ou
+      # : no .env precisa ir codificada para URL
+      ELOS_POSTGRES_LOCAL: postgresql://${POSTGRES_USER:-elos}:${POSTGRES_PASSWORD:-elos}@banco:5432/postgres?sslmode=disable
     volumes:
       - ./infra/observabilidade/config.alloy:/etc/alloy/elos.alloy:ro
+      - ./infra/observabilidade/postgres.local.alloy:/etc/alloy/postgres.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - dados-do-alloy:/var/lib/alloy/data
       # Métricas da máquina e dos containers (ADR-024), só leitura

@@ -120,6 +120,8 @@ resource "docker_container" "banco" {
   image   = docker_image.postgres.image_id
   restart = "unless-stopped"
   wait    = true
+  # Sem ele, o provider remove o container à força e o PostgreSQL não desliga de forma limpa
+  destroy_grace_seconds = 60
 
   # O Alloy só coleta os containers com elos.servico (#19)
   labels {
@@ -156,6 +158,14 @@ resource "docker_container" "banco" {
     aliases = ["banco"]
   }
 
+  # Só o banco e o Alloy nesta rede, sem saída: o Alloy não alcança a api nem os outros serviços
+  dynamic "networks_advanced" {
+    for_each = var.rede_de_monitoracao != "" ? [var.rede_de_monitoracao] : []
+    content {
+      name = networks_advanced.value
+    }
+  }
+
   healthcheck {
     test         = ["CMD-SHELL", "pg_isready -U postgres"]
     interval     = "5s"
@@ -163,6 +173,41 @@ resource "docker_container" "banco" {
     retries      = 10
     start_period = "10s"
   }
+}
+
+# O usuário de monitoração (ADR-024): um container de uma vez só, com o psql da imagem do banco, pela
+# rede interna. Refeito quando a senha dele, a do superusuário ou o SQL mudam
+resource "docker_container" "usuario_de_monitoracao" {
+  count    = var.senha_de_monitoracao != "" ? 1 : 0
+  name     = "${local.prefixo}-usuario-de-monitoracao"
+  image    = docker_image.postgres.image_id
+  command  = ["psql", "-h", "banco", "-U", "postgres", "-d", "postgres", "-X", "-q", "-f", "/monitoracao.sql"]
+  env      = ["PGPASSWORD=${var.senha_do_postgres}", "SENHA_DE_MONITORACAO=${var.senha_de_monitoracao}"]
+  attach   = true
+  logs     = true
+  must_run = false
+  tty      = true
+
+  upload {
+    file    = "/monitoracao.sql"
+    content = file("${path.module}/monitoracao.sql")
+  }
+
+  networks_advanced {
+    name = docker_network.interna.name
+  }
+
+  lifecycle {
+    # A imagem nova do PostgreSQL não refaz o usuário
+    ignore_changes = [image]
+
+    postcondition {
+      condition     = strcontains(self.container_logs, "monitoracao pronta")
+      error_message = "O usuário de monitoração do PostgreSQL não foi criado; veja os logs do container."
+    }
+  }
+
+  depends_on = [docker_container.banco]
 }
 
 resource "docker_container" "api" {

@@ -87,6 +87,8 @@ C4Deployment
   Rel(apiP, alloy, "Envia métricas", "OTLP/HTTP")
   Rel(alloy, loki, "Envia logs", "HTTP")
   Rel(alloy, prometheus, "Envia métricas", "remote write")
+  Rel(alloy, bancoH, "Coleta estatísticas", "SQL, usuário monitoracao")
+  Rel(alloy, bancoP, "Coleta estatísticas", "SQL, usuário monitoracao")
   Rel(grafana, prometheus, "Consulta", "PromQL")
   Rel(grafana, loki, "Consulta", "LogQL")
   Rel(backup, objetos, "Envia cópia cifrada", "HTTPS")
@@ -146,7 +148,7 @@ flowchart LR
 ## Relações que merecem nota
 
 - Nenhuma porta fica aberta para a internet: o `cloudflared` abre a conexão de saída com a Cloudflare (ADR-034); o SSH aceita só chave, para quem administra o servidor, e só pela rede interna da nuvem privada. O GitHub não acessa o servidor: o runner self-hosted é quem busca os jobs (ADR-010).
-- Cada ambiente tem a sua rede Docker; o banco não é exposto fora dela, e cada serviço só tem usuário no seu database.
+- Cada ambiente tem a sua rede Docker; o banco não é exposto fora dela, e cada serviço só tem usuário no seu database. O Alloy alcança o banco de cada ambiente por uma rede só dos dois (`elos-monitoracao-<ambiente>`), com o usuário `monitoracao` (papel `pg_monitor`), que lê estatísticas e não entra nos databases dos serviços (ADR-024).
 - O serviço de entregas não passa pelo nginx: só a api o chama. Ele fala com o simulador pela rede do ambiente, nas duas direções; do simulador, só o painel passa pelo nginx, com login (ADR-022).
 - Imagem reprovada pelo Trivy (CRITICAL ou HIGH com correção) não é publicada, então não há o que implantar (ADR-023).
 - O nginx gera o trace id e o envia à api no `X-Trace-Id`; os logs saem em JSON e o Alloy os lê pelo socket do Docker (ADR-014).
