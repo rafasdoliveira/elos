@@ -501,3 +501,231 @@ describe('Entrega ou retirada (SPEC-019)', () => {
     expect(screen.getByText('Entrega concluída em 09/12/2026 17:00')).toBeInTheDocument()
   })
 })
+
+describe('Acompanhar a entrega (SPEC-025)', () => {
+  const TROCA = `POST /propostas/${ID}/entrega/retirada`
+  // 17:10 em Fortaleza
+  const PROXIMA = '2026-12-09T20:10:00.000Z'
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function comEntrega(entrega: Record<string, unknown> = {}, dados: Record<string, unknown> = {}) {
+    return detalhe({
+      situacao: 'aceita',
+      chegada: 'entrega',
+      entrega: {
+        codigo: 'ENT-7K2M',
+        situacao: 'recebido',
+        valorEmCentavos: 1308,
+        historico: [{ situacao: 'recebido', em: PRAZO }],
+        ...entrega,
+      },
+      ...dados,
+    })
+  }
+
+  function queFalhou(situacao: string, falha: Record<string, unknown> = {}) {
+    return comEntrega({
+      situacao,
+      historico: [
+        { situacao: 'recebido', em: PRAZO },
+        { situacao, em: PRAZO },
+      ],
+      falha: { validadeVencida: false, podeTrocar: true, ...falha },
+    })
+  }
+
+  function historico(): (string | null)[] {
+    return within(screen.getByRole('list', { name: 'Histórico da entrega' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  }
+
+  it('CA-1 · mostra cada situação com a data e a hora de Fortaleza', async () => {
+    // Act
+    await abrirODetalhe(
+      comEntrega({
+        situacao: 'coletado',
+        historico: [
+          { situacao: 'recebido', em: PRAZO },
+          { situacao: 'entregador-designado', em: '2026-12-09T20:02:00.000Z' },
+          { situacao: 'coletado', em: '2026-12-09T20:12:00.000Z' },
+        ],
+      }),
+    )
+
+    // Assert
+    expect(historico()).toEqual([
+      'Pedido recebido 09/12/2026 17:00',
+      'Entregador a caminho da coleta 09/12/2026 17:02',
+      'Doação coletada 09/12/2026 17:12',
+    ])
+  })
+
+  it('CA-2 · busca a situação de novo a cada 30 segundos', async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const adaptador = await abrirODetalhe(comEntrega())
+
+    // Act
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    // Assert
+    expect(chamadasA(adaptador, DETALHE)).toBe(2)
+  })
+
+  it('CA-2 · entregue, para de buscar', async () => {
+    // Arrange
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const adaptador = await abrirODetalhe(
+      comEntrega({ situacao: 'entregue' }, { entregueEm: PRAZO }),
+    )
+
+    // Act
+    await vi.advanceTimersByTimeAsync(90_000)
+
+    // Assert
+    expect(chamadasA(adaptador, DETALHE)).toBe(1)
+  })
+
+  it('CA-4 · sem histórico, mostra a situação atual sem horário', async () => {
+    // Act
+    await abrirODetalhe(comEntrega({ historico: undefined }))
+
+    // Assert
+    expect(screen.getByText('Pedido recebido')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Histórico da entrega' })).not.toBeInTheDocument()
+  })
+
+  it('CA-5 · sem entregador, diz quando tenta de novo', async () => {
+    // Act
+    await abrirODetalhe(queFalhou('sem-entregador', { proximaTentativaEm: PROXIMA }))
+
+    // Assert
+    expect(
+      screen.getByText('Sem entregador disponível. Vamos tentar de novo em 09/12/2026 17:10.'),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-6 · cancelada, diz que está fazendo um novo pedido', async () => {
+    // Act
+    await abrirODetalhe(queFalhou('cancelado', { proximaTentativaEm: PROXIMA }))
+
+    // Assert
+    expect(
+      screen.getByText('O entregador cancelou a entrega. Estamos fazendo um novo pedido.'),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-8 · mostra o código novo e o histórico dos dois pedidos', async () => {
+    // Act
+    await abrirODetalhe(
+      comEntrega({
+        codigo: 'ENT-NVVA',
+        historico: [
+          { situacao: 'recebido', em: PRAZO },
+          { situacao: 'cancelado', em: '2026-12-09T20:05:00.000Z' },
+          { situacao: 'recebido', em: '2026-12-09T20:06:00.000Z' },
+        ],
+      }),
+    )
+
+    // Assert
+    expect(screen.getByRole('heading', { name: 'Entrega ENT-NVVA' })).toBeInTheDocument()
+    expect(historico()).toHaveLength(3)
+  })
+
+  it('CA-9 · a cotação mais cara mostra os dois valores e a próxima tentativa', async () => {
+    // Act
+    await abrirODetalhe(
+      queFalhou('cancelado', {
+        proximaTentativaEm: PROXIMA,
+        novaCotacao: { valorEmCentavos: 1400, confirmadoEmCentavos: 1308 },
+      }),
+    )
+
+    // Assert
+    expect(
+      screen.getByText(
+        'A nova cotação saiu por R$ 14,00, acima dos R$ 13,08 que você confirmou. Vamos tentar de novo em 09/12/2026 17:10.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-12 · com a validade vencida, diz que não tenta mais', async () => {
+    // Act
+    await abrirODetalhe(queFalhou('cancelado', { validadeVencida: true, podeTrocar: false }))
+
+    // Assert
+    expect(
+      screen.getByText('A validade da doação terminou. Não vamos tentar a entrega de novo.'),
+    ).toBeInTheDocument()
+  })
+
+  it('CA-13 · sem próxima tentativa, mostra só a situação e a troca', async () => {
+    // Act
+    await abrirODetalhe(queFalhou('cancelado'))
+
+    // Assert
+    expect(screen.getByText('Entrega cancelada')).toBeInTheDocument()
+    expect(screen.queryByText(/novo pedido|tentar de novo/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Trocar para retirada' })).toBeInTheDocument()
+  })
+
+  it('CA-14 · confirmar a troca chama a api', async () => {
+    // Arrange
+    const adaptador = await abrirODetalhe(queFalhou('cancelado'), { [TROCA]: [{ status: 204 }] })
+    clicar('Trocar para retirada')
+    const dialogo = await screen.findByRole('dialog', { name: 'Trocar a entrega pela retirada?' })
+    expect(
+      within(dialogo).getByText('Você busca a doação no endereço do doador.'),
+    ).toBeInTheDocument()
+
+    // Act
+    clicar('Confirmar troca')
+
+    // Assert
+    await vi.waitFor(() => expect(chamadasA(adaptador, TROCA)).toBe(1))
+  })
+
+  it('CA-14 · "Voltar" fecha o diálogo sem trocar', async () => {
+    // Arrange
+    const adaptador = await abrirODetalhe(queFalhou('cancelado'))
+    clicar('Trocar para retirada')
+    await screen.findByRole('dialog')
+
+    // Act
+    clicar('Voltar')
+
+    // Assert
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(chamadasA(adaptador, TROCA)).toBe(0)
+  })
+
+  it('CA-15 · quando a troca não vale, o botão não aparece', async () => {
+    // Act
+    await abrirODetalhe(queFalhou('cancelado', { podeTrocar: false }))
+
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Trocar para retirada' })).not.toBeInTheDocument()
+  })
+
+  it('CA-15 · a recusa da api mostra a mensagem', async () => {
+    // Arrange
+    await abrirODetalhe(queFalhou('cancelado'), {
+      [TROCA]: [erro(409, 'A entrega não pode mais ser trocada. Atualize a página.')],
+    })
+    clicar('Trocar para retirada')
+    await screen.findByRole('dialog')
+
+    // Act
+    clicar('Confirmar troca')
+
+    // Assert
+    expect(
+      await screen.findByText('A entrega não pode mais ser trocada. Atualize a página.'),
+    ).toBeInTheDocument()
+  })
+})

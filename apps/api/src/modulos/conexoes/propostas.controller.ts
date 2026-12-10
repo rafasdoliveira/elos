@@ -70,6 +70,12 @@ export class PropostasController {
     return this.propostas.escolherRetirada(id, sessao)
   }
 
+  @Post(':id/entrega/retirada')
+  @HttpCode(204)
+  trocarPorRetirada(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {
+    return this.propostas.trocarPorRetirada(id, sessao)
+  }
+
   @Post(':id/recusa')
   @HttpCode(204)
   recusar(@Param('id') id: string, @SessaoAtual() sessao: Sessao): Promise<void> {

@@ -8,7 +8,10 @@ import {
   escolherRetirada,
   pedirEntrega,
   recusarProposta,
+  trocarPorRetirada,
 } from './api'
+
+const INTERVALO_DA_ENTREGA_MS = 30_000
 
 export const chavesDasPropostas = {
   todas: ['propostas'] as const,
@@ -40,6 +43,9 @@ export function useProposta(id: string) {
   return useQuery({
     queryKey: chavesDasPropostas.uma(id),
     queryFn: ({ signal }) => buscarProposta(id, signal),
+    // A entrega em andamento muda sozinha; entregue, não muda mais (SPEC-025, CA-2)
+    refetchInterval: ({ state: { data } }) =>
+      data?.entrega && !data.entregueEm ? INTERVALO_DA_ENTREGA_MS : false,
   })
 }
 
@@ -66,6 +72,11 @@ export function usePedirEntrega() {
 export function useEscolherRetirada() {
   const invalidar = useInvalidarPropostas()
   return useMutation({ mutationFn: escolherRetirada, onSettled: invalidar })
+}
+
+export function useTrocarPorRetirada() {
+  const invalidar = useInvalidarPropostas()
+  return useMutation({ mutationFn: trocarPorRetirada, onSettled: invalidar })
 }
 
 export function useRecusarProposta() {

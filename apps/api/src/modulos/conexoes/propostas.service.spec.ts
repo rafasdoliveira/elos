@@ -54,8 +54,10 @@ function montar() {
     },
     necessidade: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     oferta: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    situacaoDaEntrega: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
   }
   const prisma = {
+    situacaoDaEntrega: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
     proposta: {
       findFirst: vi.fn().mockResolvedValue({
         situacao: 'pendente',
@@ -254,6 +256,9 @@ describe('PropostasService', () => {
         codigoDaEntrega: 'ENT-7K2M',
         valorDaEntregaEmCentavos: 1308,
         situacaoDaEntrega: 'recebido',
+        referenciaDaEntrega: ID,
+        valorConfirmadoEmCentavos: 1308,
+        telefoneDaEntrega: '(85) 90000-0002',
       },
     })
   })
@@ -327,7 +332,11 @@ describe('PropostasService', () => {
     // Assert
     expect(tx.proposta.update).toHaveBeenCalledWith({
       where: { id: ID },
-      data: { situacaoDaEntrega: 'entregue', entregueEm: new Date('2026-12-09T13:00:00.000Z') },
+      data: {
+        situacaoDaEntrega: 'entregue',
+        telefoneDaEntrega: null,
+        entregueEm: new Date('2026-12-09T13:00:00.000Z'),
+      },
     })
     expect(tx.oferta.updateMany).toHaveBeenCalledWith({
       where: { id: 'oferta', situacao: 'conectada' },
@@ -358,6 +367,22 @@ describe('PropostasService', () => {
       data: { situacaoDaEntrega: 'coletado' },
     })
     expect(tx.oferta.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('CA-18 · a troca pela retirada vai ao log só com a conta, o perfil e a proposta', async () => {
+    // Arrange
+    const { service, registro } = montar()
+
+    // Act
+    await service.trocarPorRetirada(ID, INSTITUICAO, AGORA)
+
+    // Assert
+    expect(registro.registrar).toHaveBeenCalledWith({
+      acao: 'proposta.trocada_por_retirada',
+      contaId: INSTITUICAO.contaId,
+      perfil: 'instituicao',
+      propostaId: ID,
+    })
   })
 })
 
