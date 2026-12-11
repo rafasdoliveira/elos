@@ -19,11 +19,13 @@
     "format:check": "prettier --check .",
     "simulador": "pnpm --filter @elos/contratos build && pnpm --filter @elos/simulador-entregas dev:simulador",
     "entregas": "pnpm --filter @elos/contratos build && pnpm --filter @elos/entregas dev:entregas",
+    "telas": "node scripts/telas.mjs",
     "banco": "docker compose up -d banco",
     "completo": "docker compose --profile completo up -d --build --wait",
     "observabilidade": "docker compose --profile observabilidade up -d --wait"
   },
   "devDependencies": {
+    "playwright": "1.65.2",
     "prettier": "^3.4.2"
   }
 }

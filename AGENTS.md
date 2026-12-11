@@ -103,6 +103,7 @@ Todos rodam na raiz. Os testes rodam uma vez, sem modo watch.
 | Gerar o cliente do Prisma  | `pnpm --filter @elos/api prisma:gerar` (os scripts da api já geram) |
 | Nova migration             | `pnpm --filter @elos/api prisma:migrar --name <nome>`            |
 | Componente do shadcn/ui    | `pnpm --filter @elos/web exec shadcn add <componente>`           |
+| Capturar as telas do web   | `pnpm telas` (Playwright, api simulada; ADR-035)                 |
 | Testes dos scripts do repo | `node --test "scripts/*.test.mjs"`                                      |
 | Configurar o clone         | `node scripts/configurar.mjs`                                           |
 
