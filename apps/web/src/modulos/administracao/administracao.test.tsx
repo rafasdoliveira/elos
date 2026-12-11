@@ -105,23 +105,37 @@ describe('Auditoria do admin (SPEC-032)', () => {
     expect(await screen.findByText('PADARIA EXEMPLO LTDA')).toBeInTheDocument()
   })
 
-  it('CA-2 · troca entre ofertas, necessidades e conexões', async () => {
+  it('CA-2 · troca para as necessidades', async () => {
     // Arrange
     rotear({
       'GET /auth/sessao': [ADMIN],
       'GET /admin/ofertas': [{ corpo: [OFERTA] }],
       'GET /admin/necessidades': [{ corpo: [NECESSIDADE] }],
+    })
+    renderizarRotas(rotas, '/admin/auditoria')
+
+    // Act
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Necessidades' }), { button: 0 })
+
+    // Assert
+    expect(await screen.findByText('Projeto Semear')).toBeInTheDocument()
+    expect(screen.getByText('Prioridade Alta')).toBeInTheDocument()
+  })
+
+  it('CA-2 · troca para as conexões', async () => {
+    // Arrange
+    rotear({
+      'GET /auth/sessao': [ADMIN],
+      'GET /admin/ofertas': [{ corpo: [OFERTA] }],
       'GET /admin/conexoes': [{ corpo: [CONEXAO] }],
     })
     renderizarRotas(rotas, '/admin/auditoria')
 
     // Act
-    fireEvent.click(await screen.findByRole('tab', { name: 'Necessidades' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Conexões' }))
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Conexões' }), { button: 0 })
 
     // Assert
-    expect(await screen.findByText('Pão francês')).toBeInTheDocument()
-    expect(screen.getByText('Projeto Semear')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /PADARIA EXEMPLO LTDA/ })).toBeInTheDocument()
   })
 })
 
@@ -134,14 +148,12 @@ describe('Auditoria de uma conexão (SPEC-033)', () => {
       [`GET /admin/conexoes/${ID}`]: [{ corpo: DETALHE }],
     })
     renderizarRotas(rotas, '/admin/auditoria?aba=conexoes')
+    // Act
     fireEvent.click(await screen.findByRole('link', { name: /PADARIA EXEMPLO LTDA/ }))
 
-    // Act
-    expect(await screen.findByRole('heading', { name: 'Auditoria da conexão' })).toBeInTheDocument()
-
     // Assert
-    expect(screen.getByText('90')).toBeInTheDocument()
-    expect(screen.getByText('Proposta aceita')).toBeInTheDocument()
+    expect(await screen.findByText('90')).toBeInTheDocument()
+    expect(await screen.findByText('Proposta aceita')).toBeInTheDocument()
     expect(screen.getByText('Pode ser às 15h?')).toBeInTheDocument()
     expect(screen.getByText('Removida pela moderação')).toBeInTheDocument()
   })

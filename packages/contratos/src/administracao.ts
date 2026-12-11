@@ -19,19 +19,19 @@ const busca = z.string().trim().max(120).optional()
 
 export const MENSAGEM_DE_CONEXAO_NAO_ENCONTRADA = 'Conexão não encontrada.'
 
-export const filtroDeOfertas = z.object({
+export const filtroDeOfertasDaAuditoria = z.object({
   situacao: situacaoDaOferta.optional(),
   categoria: categoriaDaOferta.optional(),
   busca,
 })
 
-export const filtroDeNecessidades = z.object({
+export const filtroDeNecessidadesDaAuditoria = z.object({
   situacao: situacaoDaNecessidade.optional(),
   categoria: categoriaDaNecessidade.optional(),
   busca,
 })
 
-export const filtroDeConexoes = z.object({
+export const filtroDeConexoesDaAuditoria = z.object({
   situacao: situacaoDaProposta.optional(),
   busca,
 })
@@ -128,9 +128,9 @@ export const detalheDaAuditoria = z.object({
   ),
 })
 
-export type FiltroDeOfertas = z.infer<typeof filtroDeOfertas>
-export type FiltroDeNecessidades = z.infer<typeof filtroDeNecessidades>
-export type FiltroDeConexoes = z.infer<typeof filtroDeConexoes>
+export type FiltroDeOfertasDaAuditoria = z.infer<typeof filtroDeOfertasDaAuditoria>
+export type FiltroDeNecessidadesDaAuditoria = z.infer<typeof filtroDeNecessidadesDaAuditoria>
+export type FiltroDeConexoesDaAuditoria = z.infer<typeof filtroDeConexoesDaAuditoria>
 export type OfertaNaAuditoria = z.infer<typeof ofertaNaAuditoria>
 export type NecessidadeNaAuditoria = z.infer<typeof necessidadeNaAuditoria>
 export type ConexaoNaAuditoria = z.infer<typeof conexaoNaAuditoria>

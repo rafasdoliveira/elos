@@ -1,9 +1,13 @@
-import type { FiltroDeConexoes, FiltroDeNecessidades, FiltroDeOfertas } from '@elos/contratos'
+import type {
+  FiltroDeConexoesDaAuditoria,
+  FiltroDeNecessidadesDaAuditoria,
+  FiltroDeOfertasDaAuditoria,
+} from '@elos/contratos'
 import { useQuery } from '@tanstack/react-query'
 
 import { buscarConexao, buscarConexoes, buscarNecessidades, buscarOfertas } from './api'
 
-export function useOfertasDaAuditoria(filtros: FiltroDeOfertas, habilitado: boolean) {
+export function useOfertasDaAuditoria(filtros: FiltroDeOfertasDaAuditoria, habilitado: boolean) {
   return useQuery({
     queryKey: ['administracao', 'ofertas', filtros],
     queryFn: ({ signal }) => buscarOfertas(filtros, signal),
@@ -11,7 +15,10 @@ export function useOfertasDaAuditoria(filtros: FiltroDeOfertas, habilitado: bool
   })
 }
 
-export function useNecessidadesDaAuditoria(filtros: FiltroDeNecessidades, habilitado: boolean) {
+export function useNecessidadesDaAuditoria(
+  filtros: FiltroDeNecessidadesDaAuditoria,
+  habilitado: boolean,
+) {
   return useQuery({
     queryKey: ['administracao', 'necessidades', filtros],
     queryFn: ({ signal }) => buscarNecessidades(filtros, signal),
@@ -19,7 +26,7 @@ export function useNecessidadesDaAuditoria(filtros: FiltroDeNecessidades, habili
   })
 }
 
-export function useConexoesDaAuditoria(filtros: FiltroDeConexoes, habilitado: boolean) {
+export function useConexoesDaAuditoria(filtros: FiltroDeConexoesDaAuditoria, habilitado: boolean) {
   return useQuery({
     queryKey: ['administracao', 'conexoes', filtros],
     queryFn: ({ signal }) => buscarConexoes(filtros, signal),

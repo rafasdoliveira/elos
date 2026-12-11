@@ -111,6 +111,22 @@ function montar(dados = detalhe()) {
   return { service, prisma }
 }
 
+function detalheDaEntrega() {
+  return {
+    ...detalhe(),
+    chegada: 'entrega' as const,
+    retiradaEm: null,
+    devolvidaEm: new Date('2026-12-13T10:00:00Z'),
+    motivoDaDevolucao: 'validade',
+    pesos: null,
+    situacoesDaEntrega: [
+      { situacao: 'recebido', em: new Date('2026-12-11T13:30:00Z') },
+      { situacao: 'entregue', em: new Date('2026-12-11T19:00:00Z') },
+    ],
+    valoresConfirmados: [{ valorEmCentavos: 2550, confirmadoEm: new Date('2026-12-11T14:30:00Z') }],
+  }
+}
+
 describe('AdministracaoService', () => {
   it('CA-1 · lista as ofertas e filtra pelo doador sem diferenciar acentos', async () => {
     // Arrange
@@ -207,5 +223,124 @@ describe('AdministracaoService', () => {
 
     // Assert
     await expect(promessa).rejects.toBeInstanceOf(NotFoundException)
+  })
+
+  it('CA-10 · identificador fora do formato responde 404 sem consultar o banco', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    const promessa = service.detalhe('nao-e-uuid')
+
+    // Assert
+    await expect(promessa).rejects.toBeInstanceOf(NotFoundException)
+    expect(prisma.proposta.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('CA-4 · busca pelo CNPJ com máscara encontra o doador', async () => {
+    // Arrange
+    const { service } = montar()
+
+    // Act
+    const ofertas = await service.listarOfertas({ busca: '11.222.333/0001-81' })
+
+    // Assert
+    expect(ofertas).toHaveLength(1)
+  })
+
+  it('CA-6 · busca sem correspondência devolve a lista vazia', async () => {
+    // Arrange
+    const { service } = montar()
+
+    // Act
+    const ofertas = await service.listarOfertas({ busca: 'mercado central' })
+
+    // Assert
+    expect(ofertas).toEqual([])
+  })
+
+  it('CA-5 · medicamentos ficam fora das ofertas do admin', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    const ofertas = await service.listarOfertas({ categoria: 'medicamentos' })
+
+    // Assert
+    expect(ofertas).toEqual([])
+    expect(prisma.oferta.findMany).not.toHaveBeenCalled()
+  })
+
+  it('CA-7 · medicamentos ficam fora das necessidades do admin', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    const necessidades = await service.listarNecessidades({ categoria: 'medicamentos' })
+
+    // Assert
+    expect(necessidades).toEqual([])
+    expect(prisma.necessidade.findMany).not.toHaveBeenCalled()
+  })
+
+  it('CA-7 · filtra as necessidades em andamento traduzindo a situação', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.listarNecessidades({ situacao: 'em-andamento' })
+
+    // Assert
+    expect(prisma.necessidade.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { situacao: 'em_andamento' } }),
+    )
+  })
+
+  it('CA-9 · filtra as conexões pela situação', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.listarConexoes({ situacao: 'recusada' })
+
+    // Assert
+    expect(prisma.proposta.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { situacao: 'recusada' } }),
+    )
+  })
+
+  it('CA-3 · detalha a entrega com devolução, valor confirmado e instituição que deixou vencer', async () => {
+    // Arrange
+    const { service, prisma } = montar(detalheDaEntrega())
+    prisma.proposta.findMany.mockResolvedValueOnce([
+      {
+        situacao: 'expirada',
+        respondidaEm: null,
+        expiradaEm: new Date('2026-12-10T12:00:00Z'),
+        criadaEm: new Date('2026-12-09T12:00:00Z'),
+        necessidade: { instituicao: { razaoSocial: 'Instituto Anterior' } },
+      },
+    ])
+
+    // Act
+    const auditoria = await service.detalhe(ID)
+
+    // Assert
+    expect(auditoria.pontuacao.pesos).toBeNull()
+    expect(auditoria.anteriores).toEqual([
+      {
+        instituicao: 'Instituto Anterior',
+        situacao: 'expirada',
+        em: '2026-12-10T12:00:00.000Z',
+      },
+    ])
+    expect(auditoria.linhaDoTempo.map((evento) => evento.texto)).toEqual(
+      expect.arrayContaining([
+        'Entrega escolhida',
+        'Entrega: Entregue',
+        'Valor da entrega confirmado: R$ 25,50',
+        'Doação devolvida: a validade venceu',
+      ]),
+    )
   })
 })

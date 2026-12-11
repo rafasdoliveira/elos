@@ -1,13 +1,13 @@
 import { Controller, Get, Param, Query, StandardSchemaValidationPipe } from '@nestjs/common'
 import {
-  filtroDeConexoes,
-  filtroDeNecessidades,
-  filtroDeOfertas,
+  filtroDeConexoesDaAuditoria,
+  filtroDeNecessidadesDaAuditoria,
+  filtroDeOfertasDaAuditoria,
   type ConexaoNaAuditoria,
   type DetalheDaAuditoria,
-  type FiltroDeConexoes,
-  type FiltroDeNecessidades,
-  type FiltroDeOfertas,
+  type FiltroDeConexoesDaAuditoria,
+  type FiltroDeNecessidadesDaAuditoria,
+  type FiltroDeOfertasDaAuditoria,
   type NecessidadeNaAuditoria,
   type OfertaNaAuditoria,
 } from '@elos/contratos'
@@ -25,21 +25,24 @@ export class AdministracaoController {
 
   @Get('ofertas')
   listarOfertas(
-    @Query({ schema: filtroDeOfertas, pipes: [validar] }) filtros: FiltroDeOfertas,
+    @Query({ schema: filtroDeOfertasDaAuditoria, pipes: [validar] })
+    filtros: FiltroDeOfertasDaAuditoria,
   ): Promise<OfertaNaAuditoria[]> {
     return this.administracao.listarOfertas(filtros)
   }
 
   @Get('necessidades')
   listarNecessidades(
-    @Query({ schema: filtroDeNecessidades, pipes: [validar] }) filtros: FiltroDeNecessidades,
+    @Query({ schema: filtroDeNecessidadesDaAuditoria, pipes: [validar] })
+    filtros: FiltroDeNecessidadesDaAuditoria,
   ): Promise<NecessidadeNaAuditoria[]> {
     return this.administracao.listarNecessidades(filtros)
   }
 
   @Get('conexoes')
   listarConexoes(
-    @Query({ schema: filtroDeConexoes, pipes: [validar] }) filtros: FiltroDeConexoes,
+    @Query({ schema: filtroDeConexoesDaAuditoria, pipes: [validar] })
+    filtros: FiltroDeConexoesDaAuditoria,
   ): Promise<ConexaoNaAuditoria[]> {
     return this.administracao.listarConexoes(filtros)
   }

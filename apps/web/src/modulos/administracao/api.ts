@@ -5,9 +5,9 @@ import {
   ofertasNaAuditoria,
   type ConexaoNaAuditoria,
   type DetalheDaAuditoria,
-  type FiltroDeConexoes,
-  type FiltroDeNecessidades,
-  type FiltroDeOfertas,
+  type FiltroDeConexoesDaAuditoria,
+  type FiltroDeNecessidadesDaAuditoria,
+  type FiltroDeOfertasDaAuditoria,
   type NecessidadeNaAuditoria,
   type OfertaNaAuditoria,
 } from '@elos/contratos'
@@ -24,21 +24,21 @@ function consulta(parametros: Record<string, string | undefined>): string {
 }
 
 export function buscarOfertas(
-  filtros: FiltroDeOfertas,
+  filtros: FiltroDeOfertasDaAuditoria,
   signal?: AbortSignal,
 ): Promise<OfertaNaAuditoria[]> {
   return buscar(`/admin/ofertas${consulta(filtros)}`, ofertasNaAuditoria, { signal })
 }
 
 export function buscarNecessidades(
-  filtros: FiltroDeNecessidades,
+  filtros: FiltroDeNecessidadesDaAuditoria,
   signal?: AbortSignal,
 ): Promise<NecessidadeNaAuditoria[]> {
   return buscar(`/admin/necessidades${consulta(filtros)}`, necessidadesNaAuditoria, { signal })
 }
 
 export function buscarConexoes(
-  filtros: FiltroDeConexoes,
+  filtros: FiltroDeConexoesDaAuditoria,
   signal?: AbortSignal,
 ): Promise<ConexaoNaAuditoria[]> {
   return buscar(`/admin/conexoes${consulta(filtros)}`, conexoesNaAuditoria, { signal })

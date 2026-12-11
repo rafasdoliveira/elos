@@ -1,4 +1,6 @@
-import { filtroDeOfertas, ofertaNaAuditoria } from './administracao.js'
+import { describe, expect, it } from 'vitest'
+
+import { filtroDeOfertasDaAuditoria, ofertaNaAuditoria } from './administracao.js'
 
 const OFERTA = {
   id: '0f1e2d3c-4b5a-4968-8776-655443322110',
@@ -29,7 +31,7 @@ describe('contratos da auditoria do admin (SPEC-032)', () => {
 
   it('aceita o filtro vazio, que devolve tudo', () => {
     // Act
-    const resultado = filtroDeOfertas.safeParse({})
+    const resultado = filtroDeOfertasDaAuditoria.safeParse({})
 
     // Assert
     expect(resultado.success).toBe(true)

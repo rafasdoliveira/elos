@@ -1,13 +1,11 @@
 import type {
   ConexaoNaAuditoria,
-  FiltroDeConexoes,
-  FiltroDeNecessidades,
-  FiltroDeOfertas,
+  FiltroDeConexoesDaAuditoria,
+  FiltroDeNecessidadesDaAuditoria,
+  FiltroDeOfertasDaAuditoria,
   NecessidadeNaAuditoria,
   OfertaNaAuditoria,
   SituacaoDaNecessidade,
-  SituacaoDaOferta,
-  SituacaoDaProposta,
 } from '@elos/contratos'
 import { ClipboardList, Link2, PackageSearch, Search } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
@@ -85,13 +83,13 @@ export function PaginaAuditoria() {
     busca: busca || undefined,
   }
 
-  const ofertas = useOfertasDaAuditoria(filtros as FiltroDeOfertas, aba === 'ofertas')
+  const ofertas = useOfertasDaAuditoria(filtros as FiltroDeOfertasDaAuditoria, aba === 'ofertas')
   const necessidades = useNecessidadesDaAuditoria(
-    filtros as FiltroDeNecessidades,
+    filtros as FiltroDeNecessidadesDaAuditoria,
     aba === 'necessidades',
   )
   const conexoes = useConexoesDaAuditoria(
-    { situacao: filtros.situacao, busca: filtros.busca } as FiltroDeConexoes,
+    { situacao: filtros.situacao, busca: filtros.busca } as FiltroDeConexoesDaAuditoria,
     aba === 'conexoes',
   )
 

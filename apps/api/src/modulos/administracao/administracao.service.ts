@@ -4,9 +4,9 @@ import {
   ROTULOS_DAS_SITUACOES_DO_PEDIDO,
   type ConexaoNaAuditoria,
   type DetalheDaAuditoria,
-  type FiltroDeConexoes,
-  type FiltroDeNecessidades,
-  type FiltroDeOfertas,
+  type FiltroDeConexoesDaAuditoria,
+  type FiltroDeNecessidadesDaAuditoria,
+  type FiltroDeOfertasDaAuditoria,
   type NecessidadeNaAuditoria,
   type OfertaNaAuditoria,
   type SituacaoDaNecessidade,
@@ -164,7 +164,7 @@ function emReais(centavos: number): string {
 export class AdministracaoService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listarOfertas(filtros: FiltroDeOfertas): Promise<OfertaNaAuditoria[]> {
+  async listarOfertas(filtros: FiltroDeOfertasDaAuditoria): Promise<OfertaNaAuditoria[]> {
     if (filtros.categoria === 'medicamentos') return []
     const where: Prisma.OfertaWhereInput = {
       ...(filtros.situacao && {
@@ -192,7 +192,9 @@ export class AdministracaoService {
       }))
   }
 
-  async listarNecessidades(filtros: FiltroDeNecessidades): Promise<NecessidadeNaAuditoria[]> {
+  async listarNecessidades(
+    filtros: FiltroDeNecessidadesDaAuditoria,
+  ): Promise<NecessidadeNaAuditoria[]> {
     if (filtros.categoria === 'medicamentos') return []
     const where: Prisma.NecessidadeWhereInput = {
       ...(filtros.situacao && {
@@ -225,7 +227,7 @@ export class AdministracaoService {
       }))
   }
 
-  async listarConexoes(filtros: FiltroDeConexoes): Promise<ConexaoNaAuditoria[]> {
+  async listarConexoes(filtros: FiltroDeConexoesDaAuditoria): Promise<ConexaoNaAuditoria[]> {
     const propostas = await this.prisma.proposta.findMany({
       where: { ...(filtros.situacao && { situacao: filtros.situacao }) },
       orderBy: { criadaEm: 'desc' },
