@@ -11,7 +11,9 @@ export const MENSAGEM_DE_RETIRADA_CONCLUIDA = 'A retirada já foi concluída.'
 
 // Telefone e CNPJ: 8 ou mais dígitos num trecho só de dígitos, espaços, pontos, hífens e parênteses
 const TRECHO_NUMERICO = /[\d\s.()-]+/g
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/
+// Um caractere antes do @, um nome sem ponto, o ponto e mais um caractere: o mesmo que
+// usuario@dominio.tld, sem quantificadores que se sobreponham, para o custo ser linear (#272)
+const EMAIL = /[^\s@]@[^\s@.]+\.[^\s@.]/
 const ENDERECO_WEB = /https?:\/\/|www\./i
 // Só os domínios mais comuns: com qualquer terminação, "ok.combinado" seria bloqueado
 const DOMINIO =
