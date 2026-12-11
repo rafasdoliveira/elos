@@ -9,8 +9,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { chromium } from 'playwright'
-
 const PORTA = 5199
 const URL_BASE = `http://localhost:${PORTA}`
 const LARGURAS = [
@@ -80,6 +78,9 @@ async function principal() {
   const falhas = []
   try {
     await esperarServidor(servidor)
+    // O Playwright só é carregado na captura: assim o módulo pode ser importado pelos testes
+    // dos scripts, que rodam no CI sem as dependências instaladas
+    const { chromium } = await import('playwright')
     const navegador = await chromium.launch()
     try {
       for (const { largura, altura } of LARGURAS) {
