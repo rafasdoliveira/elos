@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { cadastroDeDoador, respostaDoCadastroDeDoador } from './doadores.js'
+import {
+  ateCaracteres,
+  cadastroDeDoador,
+  LIMITES_DO_CADASTRO,
+  respostaDoCadastroDeDoador,
+} from './doadores.js'
 
 // Cadastro da instituição (SPEC-004)
 
@@ -27,15 +32,17 @@ export const frenteDeAtuacao = z.enum(['alimentacao', 'saude', 'assistencia-soci
   error: OBRIGATORIO,
 })
 
-const opcional = z.string().optional()
+function opcional(maximo: number) {
+  return z.string().max(maximo, ateCaracteres(maximo)).optional()
+}
 
 // Na frente de saúde, o responsável técnico é obrigatório para receber medicamentos (ADR-020). Nas
 // outras frentes, os campos são aceitos e descartados pela api (CA-13)
 export const cadastroDeInstituicao = cadastroDeDoador
   .extend({
     frente: frenteDeAtuacao,
-    responsavelTecnico: opcional,
-    registroNoConselho: opcional,
+    responsavelTecnico: opcional(LIMITES_DO_CADASTRO.responsavelTecnico),
+    registroNoConselho: opcional(LIMITES_DO_CADASTRO.registroNoConselho),
   })
   .superRefine((cadastro, contexto) => {
     if (cadastro.frente !== 'saude') return

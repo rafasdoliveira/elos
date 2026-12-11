@@ -385,4 +385,28 @@ describe('PaginaCadastro', () => {
     await waitFor(() => expect(screen.queryByText('CNPJ ativo')).not.toBeInTheDocument())
     expect(botaoDeEnviar()).toBeDisabled()
   })
+
+  it('limita o tamanho do CNPJ, do responsável, do e-mail e da senha (#275)', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    expect(screen.getByLabelText('CNPJ')).toHaveAttribute('maxLength', '18')
+    expect(screen.getByLabelText('Responsável')).toHaveAttribute('maxLength', '120')
+    expect(screen.getByLabelText('E-mail de acesso')).toHaveAttribute('maxLength', '254')
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('maxLength', '256')
+  })
+
+  it('com a consulta fora do ar, limita a razão social e o endereço (#275)', async () => {
+    // Arrange
+    rotear({ [CONSULTA]: [INDISPONIVEL] })
+    await abrir()
+
+    // Act
+    await consultar()
+
+    // Assert
+    expect(await screen.findByLabelText('Razão social')).toHaveAttribute('maxLength', '200')
+    expect(screen.getByLabelText('Endereço')).toHaveAttribute('maxLength', '300')
+  })
 })

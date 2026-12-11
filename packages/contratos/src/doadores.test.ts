@@ -136,3 +136,50 @@ describe('respostaDaConsultaDoCnpj', () => {
     expect(resultado.success).toBe(false)
   })
 })
+
+describe('limites do cadastro (#275)', () => {
+  it.each([
+    ['responsavel', 120],
+    ['email', 254],
+    ['senha', 256],
+    ['razaoSocial', 200],
+    ['endereco', 300],
+  ] as const)('recusa %s acima de %i caracteres com "Use até N caracteres."', (campo, maximo) => {
+    // Arrange
+    const valor =
+      campo === 'email' ? `${'a'.repeat(maximo - 11)}@exemplo.com` : 'a'.repeat(maximo + 1)
+
+    // Act
+    const resultado = cadastroDeDoador.safeParse({ ...cadastroValido, [campo]: valor })
+
+    // Assert
+    expect(resultado.error?.issues.map((problema) => problema.message)).toContain(
+      `Use até ${maximo} caracteres.`,
+    )
+  })
+
+  it.each([
+    ['responsavel', 120],
+    ['email', 254],
+    ['senha', 256],
+    ['razaoSocial', 200],
+    ['endereco', 300],
+  ] as const)('aceita %s com exatamente %i caracteres', (campo, maximo) => {
+    // Arrange
+    const valor = campo === 'email' ? `${'a'.repeat(maximo - 12)}@exemplo.com` : 'a'.repeat(maximo)
+
+    // Act
+    const resultado = cadastroDeDoador.safeParse({ ...cadastroValido, [campo]: valor })
+
+    // Assert
+    expect(resultado.success).toBe(true)
+  })
+
+  it('recusa o CNPJ acima de 18 caracteres', () => {
+    // Act
+    const resultado = cnpj.safeParse(`11.222.333/0001-81${' '.repeat(1000)}`)
+
+    // Assert
+    expect(resultado.error?.issues[0]?.message).toBe('CNPJ inválido. Confira os números.')
+  })
+})
