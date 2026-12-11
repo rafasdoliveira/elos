@@ -1,9 +1,9 @@
 # SPEC-030 · Refazer a página inicial
 
-- **Situação:** em revisão
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-11
 - **Data:** 2026-12-11
 - **HU:** #280
 - **Issue:** —
