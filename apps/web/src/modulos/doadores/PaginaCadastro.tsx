@@ -11,7 +11,7 @@ import {
 } from '@elos/contratos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Search } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useForm, useWatch, type Control } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
@@ -113,6 +113,7 @@ export function PaginaCadastro() {
   const cadastrarInstituicao = useCadastrarInstituicao()
   const navegar = useNavigate()
   const [parametros] = useSearchParams()
+  const [avisoDeEnvio, setAvisoDeEnvio] = useState<string>()
   const formulario = useForm<Entrada, unknown, Saida>({
     resolver: zodResolver(formularioDoCadastro),
     defaultValues: {
@@ -157,7 +158,7 @@ export function PaginaCadastro() {
       { cnpj: valor, tipo: formulario.getValues('tipo') },
       {
         onSuccess: (resposta) => {
-          formulario.clearErrors('root')
+          setAvisoDeEnvio(undefined)
           formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel')
         },
       },
@@ -223,12 +224,10 @@ export function PaginaCadastro() {
           onSubmit={(evento) => {
             evento.preventDefault()
             if (!podeEnviar) {
-              formulario.setError('root', {
-                message: 'Consulte o CNPJ antes de enviar o cadastro.',
-              })
+              setAvisoDeEnvio('Consulte o CNPJ antes de enviar o cadastro.')
               return
             }
-            formulario.clearErrors('root')
+            setAvisoDeEnvio(undefined)
             void formulario.handleSubmit(enviar)(evento)
           }}
         >
@@ -362,9 +361,7 @@ export function PaginaCadastro() {
             Ler os termos de uso e a política de privacidade
           </Link>
 
-          {formulario.formState.errors.root && (
-            <Recusa>{formulario.formState.errors.root.message}</Recusa>
-          )}
+          {avisoDeEnvio && <Recusa>{avisoDeEnvio}</Recusa>}
           {cadastrar.isError && <Recusa>{mensagemDoErro(cadastrar.error)}</Recusa>}
 
           <div className="flex flex-wrap items-center justify-end gap-4">
