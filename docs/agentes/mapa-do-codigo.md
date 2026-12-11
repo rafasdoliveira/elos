@@ -132,7 +132,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/administracao/`    | Telas "Auditoria" (`/admin/auditoria`, abas, filtros e busca na URL) e a auditoria da conexão (`/admin/auditoria/conexoes/:id`) (SPEC-032 e SPEC-033) |
 | `src/modulos/doadores/`         | Cadastro (`/cadastro`, telas 1.2 a 1.4), de doador e, com "Sou instituição (ONG)", de instituição (SPEC-004): consulta do CNPJ antes do envio, "Cadastro em análise" com a hora da nova tentativa em Fortaleza (SPEC-001) |
 | `src/modulos/instituicoes/`     | `api.ts` e `consultas.ts` do `POST /instituicoes`, usados pela tela de cadastro do módulo doadores (SPEC-004); `formato.ts` com os rótulos das frentes |
-| `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar; `VersaoDoSistema`, exposta no `index.ts`, mostra a versão no `/entrar` (#307) |
+| `src/modulos/saude/`            | `PaginaInicial` (em `/situacao`) e `SituacaoDaApi` (pelo `useSaude` de `consultas.ts`): mostra se a api e o banco estão no ar; `VersaoDoSistema`, exposta no `index.ts`, mostra a versão no `/entrar` (#307), com o número do último lançamento junto do commit na homologação (`formato.ts`, #311) |
 | `src/components/ui/`            | Componentes do shadcn/ui (`alert`, `button`, `card`, `checkbox`, `dialog`, `form`, `input`, `label`, `native-select`, `radio-group`, `tabs`, `textarea`), gerados pelo CLI |
 | `src/lib/utils.ts`              | `cn` do shadcn/ui, para juntar classes do Tailwind             |
 | `src/index.css`                 | Tailwind e o tema do shadcn/ui                                 |

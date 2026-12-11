@@ -234,6 +234,17 @@ describe('PaginaEntrar', () => {
     expect(await screen.findByText('Versão 0.4.1')).toBeInTheDocument()
   })
 
+  it('#311 · na homologação, mostra o número do último lançamento e o commit', async () => {
+    // Arrange
+    semSessao({ 'GET /saude': [{ corpo: { situacao: 'ok', banco: 'ok', versao: 'sha-5efc487' } }] })
+
+    // Act
+    renderizarRotas(rotas, '/entrar')
+
+    // Assert
+    expect(await screen.findByText(/^Versão \d+\.\d+\.\d+ · 5efc487$/)).toBeInTheDocument()
+  })
+
   it('#307 · sem resposta da api, a tela abre sem a versão e sem erro', async () => {
     // Arrange
     semSessao({ 'GET /saude': [erro(503, 'Serviço indisponível.')] })
