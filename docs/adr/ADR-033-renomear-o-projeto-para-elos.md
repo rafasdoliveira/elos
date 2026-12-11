@@ -1,10 +1,10 @@
 # ADR-033 · Renomear o projeto de Prato Cheio para Elos
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-07
 - **Decisores:** dono do projeto
 - **Proposta por:** @rafasdoliveira
-- **Aceita por:** —
+- **Aceita por:** @AMorlin, 2026-12-11
 - **Relacionadas:** #90, ADR-008, ADR-009, ADR-010, ADR-013, ADR-022, ADR-024, ADR-025, ADR-032
 
 ## Contexto
