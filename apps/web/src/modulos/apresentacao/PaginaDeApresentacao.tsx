@@ -1,172 +1,278 @@
-import { Utensils } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
+import { BotaoDoCadastro } from './BotaoDoCadastro'
+import { Folha } from './Folha'
+import { DoacaoDosDoisLados, OfertaNova, PontuacaoDaProposta } from './Ilustracoes'
+import { FOCO, SECOES } from './links'
 import { NossoImpacto } from './NossoImpacto'
-import { RetratoDaConexao } from './RetratoDaConexao'
-import { Secao } from './Secao'
+import { Rodape } from './Rodape'
+import { LARGURA, Secao, Titulo } from './Secao'
 
-const REPOSITORIO = 'https://github.com/rafasdoliveira/elos'
+type Passo = { titulo: string; texto: string }
 
-const PASSOS = [
+const PARA_DOAR: Passo[] = [
+  { titulo: 'Publique o que tem', texto: 'Produto, quantidade, validade e condições.' },
   {
-    titulo: 'A instituição diz do que precisa',
-    texto: 'Ela cadastra as necessidades, com a quantidade e a prioridade.',
+    titulo: 'O Elos procura a instituição',
+    texto: 'Você não precisa escolher, ligar nem negociar.',
   },
   {
-    titulo: 'O doador informa o que tem',
-    texto: 'Ele publica a oferta, com a quantidade, a validade e o estado do produto.',
-  },
-  {
-    titulo: 'O Elos conecta',
-    texto: 'A plataforma propõe a doação à instituição, que aceita ou recusa dentro do prazo.',
-  },
-  {
-    titulo: 'A doação chega',
-    texto: 'Por entrega ou por retirada combinada. Nesta versão, a entrega é simulada.',
+    titulo: 'Entregue com um código',
+    texto: 'A instituição busca no seu endereço ou recebe por entrega.',
   },
 ]
 
-const DIFERENCIAIS = [
+const PARA_RECEBER: Passo[] = [
+  { titulo: 'Diga do que precisa', texto: 'Com a quantidade e a prioridade de cada item.' },
   {
-    titulo: 'Anonimato',
-    texto: 'Doador e instituição não conhecem a identidade um do outro.',
+    titulo: 'Receba propostas',
+    texto: 'Aceite ou recuse dentro do prazo. Recusar não reduz sua pontuação.',
+  },
+  { titulo: 'Combine como chega', texto: 'Busque no local ou peça a entrega.' },
+]
+
+const DUVIDAS = [
+  {
+    pergunta: 'Quem pode participar?',
+    resposta:
+      'Estabelecimentos e instituições sociais sem fins lucrativos, com CNPJ ativo. A equipe do Elos aprova cada cadastro antes do primeiro uso.',
   },
   {
-    titulo: 'Distribuição justa',
-    texto: 'A plataforma conecta por prioridade, urgência, proximidade e equidade.',
+    pergunta: 'Posso escolher para quem doar?',
+    resposta:
+      'Não. A plataforma conecta por prioridade, urgência, proximidade e equidade, para a doação não depender de quem é mais conhecido.',
+  },
+  {
+    pergunta: 'Quem paga a entrega?',
+    resposta:
+      'A instituição, que também pode buscar a doação no local. Nesta versão, a entrega é simulada.',
+  },
+  {
+    pergunta: 'E se a instituição recusar?',
+    resposta:
+      'A doação volta a procurar uma instituição, e quem doou não fica sabendo quem recusou.',
   },
 ]
 
-const ENGENHARIA = [
-  {
-    titulo: 'Serviços independentes',
-    texto: 'Cada serviço tem o próprio banco e conversa com os outros só por HTTP.',
-  },
-  {
-    titulo: 'Entrega contínua',
-    texto: 'Toda mudança passa por testes antes de ser publicada.',
-  },
-  {
-    titulo: 'Infraestrutura como código',
-    texto: 'O servidor e os ambientes são descritos em Ansible e Terraform.',
-  },
-  {
-    titulo: 'Segurança no caminho',
-    texto: 'O Trivy procura vulnerabilidades no código e nas imagens.',
-  },
-  {
-    titulo: 'Observabilidade',
-    texto: 'Logs e métricas mostram o que acontece em cada requisição.',
-  },
-]
-
-// Página inicial de quem ainda não entrou (SPEC-029). Exportação padrão por causa do lazy
+// Página inicial de quem ainda não entrou (SPEC-029 e SPEC-030). Exportação padrão por causa do lazy
 export default function PaginaDeApresentacao() {
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
-        <Link to="/" className="text-primary flex items-center gap-2 text-xl font-semibold">
-          <Utensils className="size-6" aria-hidden />
-          Elos
-        </Link>
-        <Button asChild variant="ghost" className="-mr-4">
-          <Link to="/entrar">Entrar</Link>
-        </Button>
-      </header>
-
+    <Folha>
+      <div className="bg-floresta -mb-px pb-px text-white">
+        <Topo />
+      </div>
       <main className="flex-1">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-6 pb-16 lg:grid-cols-[1.15fr_1fr] lg:pt-16 lg:pb-28">
-          <div className="space-y-6">
-            <h1 className="max-w-[12ch] text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-              Conectamos quem tem a quem precisa.
-            </h1>
-            <p className="text-muted-foreground max-w-[46ch] text-lg leading-relaxed">
-              Doações de estabelecimentos para instituições sociais, com distribuição justa e
-              anonimato entre as partes.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link to="/cadastro?tipo=doador">Quero doar</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link to="/cadastro?tipo=instituicao">Sou uma instituição</Link>
-              </Button>
-            </div>
-          </div>
-          <RetratoDaConexao />
-        </div>
+        <Abertura />
+        <OQueCircula />
 
-        <Secao titulo="O problema" faixa="bg-sidebar-accent">
-          <p className="max-w-[60ch] text-lg leading-relaxed">
-            <strong className="text-sidebar-accent-foreground block pb-2 text-xl font-semibold">
-              Sobra de um lado, falta do outro.
-            </strong>{' '}
-            Comércios descartam produtos bons enquanto instituições precisam deles, e as doações
-            costumam ir para as organizações mais conhecidas.
-          </p>
+        <Secao id="doar">
+          {(titulo) => (
+            <DoisLados desenho={<OfertaNova />}>
+              <Titulo id={titulo}>Doe sem precisar procurar quem recebe</Titulo>
+              <p className="mt-4 max-w-[34ch] text-xl">
+                Padaria, farmácia, restaurante, mercado ou loja: se tem CNPJ e tem o que doar, o
+                Elos procura quem precisa.
+              </p>
+              <Passos passos={PARA_DOAR} />
+              <BotaoDoCadastro tipo="doador" visual="cheio" />
+            </DoisLados>
+          )}
         </Secao>
 
-        <Secao titulo="Como funciona">
-          <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {PASSOS.map(({ titulo, texto }, indice) => (
-              <li key={titulo} className="border-primary space-y-2 border-t-2 pt-4">
-                <span className="text-primary block text-2xl font-semibold tabular-nums">
-                  {indice + 1}
-                </span>
-                <h3 className="text-lg leading-snug font-semibold">{titulo}</h3>
-                <p className="text-muted-foreground leading-relaxed">{texto}</p>
-              </li>
-            ))}
-          </ol>
+        <Secao id="receber" faixa="bg-folha">
+          {(titulo) => (
+            <DoisLados desenho={<PontuacaoDaProposta />} desenhoAntes>
+              <Titulo id={titulo}>Receba pelo que precisa, não por ser conhecida</Titulo>
+              <p className="mt-4 max-w-[34ch] text-xl">
+                Quem aparece mais costuma receber mais. Aqui, a conta considera a necessidade, e
+                cada proposta mostra como foi calculada.
+              </p>
+              <Passos passos={PARA_RECEBER} />
+              <BotaoDoCadastro tipo="instituicao" visual="cheio" />
+            </DoisLados>
+          )}
         </Secao>
 
-        <Secao titulo="O que nos diferencia" faixa="border-t">
-          <div className="grid gap-10 sm:grid-cols-2">
-            {DIFERENCIAIS.map(({ titulo, texto }) => (
-              <div key={titulo} className="space-y-3">
-                <h3 className="text-xl font-semibold">{titulo}</h3>
-                <p className="text-muted-foreground max-w-[42ch] text-lg leading-relaxed">
-                  {texto}
+        <Secao faixa="bg-pessego">
+          {(titulo) => (
+            <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16">
+              <Titulo
+                id={titulo}
+                className="text-4xl leading-none font-extrabold text-balance sm:text-5xl lg:text-6xl"
+              >
+                Ninguém fica devendo favor a ninguém.
+              </Titulo>
+              <div className="space-y-4 text-xl">
+                <p>
+                  Doador e instituição não conhecem a identidade um do outro. As mensagens entre
+                  eles passam pelo Elos, que bloqueia telefone, e-mail, CNPJ e links.
+                </p>
+                <p>
+                  Na retirada, a instituição vê só o endereço de busca, até a retirada terminar.
                 </p>
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </Secao>
 
         <NossoImpacto />
 
-        <Secao titulo="Por trás do Elos" faixa="bg-green-950 text-white">
-          <ul className="divide-y divide-white/15 border-y border-white/15">
-            {ENGENHARIA.map(({ titulo, texto }) => (
-              <li key={titulo} className="grid gap-1 py-5 sm:grid-cols-[1fr_1.5fr] sm:gap-8">
-                <h3 className="text-lg font-semibold">{titulo}</h3>
-                <p className="leading-relaxed text-green-100">{texto}</p>
-              </li>
-            ))}
-          </ul>
+        <Secao id="duvidas" faixa="bg-folha">
+          {(titulo) => (
+            <div className="grid gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
+              <Titulo id={titulo}>Antes de se cadastrar</Titulo>
+              <div>
+                {DUVIDAS.map(({ pergunta, resposta }, indice) => (
+                  <details
+                    key={pergunta}
+                    open={indice === 0}
+                    className="group border-foreground/20 border-b"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 text-xl font-semibold outline-offset-2 outline-current focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+                      {pergunta}
+                      <Plus aria-hidden className="size-6 shrink-0 group-open:hidden" />
+                      <Minus aria-hidden className="hidden size-6 shrink-0 group-open:block" />
+                    </summary>
+                    <p className="max-w-[60ch] pb-5">{resposta}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+        </Secao>
+
+        <Secao faixa="bg-floresta pb-16 text-white lg:pb-8">
+          {(titulo) => (
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <Titulo id={titulo} className="max-w-[14em]">
+                Tem algo para doar, ou precisa de algo?
+              </Titulo>
+              <Cadastros />
+            </div>
+          )}
         </Secao>
       </main>
+      <Rodape />
+    </Folha>
+  )
+}
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-muted-foreground max-w-[60ch]">
-          Projeto acadêmico da pós-graduação em Engenharia de Software com foco em DevOps da Unifor.
-        </p>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link to="/termos" className="underline underline-offset-4">
-            Termos de uso e privacidade
-          </Link>
-          <a
-            href={REPOSITORIO}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Código no GitHub
+function Topo() {
+  return (
+    <header className={cn(LARGURA, 'flex items-center gap-8 py-5 text-base')}>
+      <Link to="/" className={cn(FOCO, 'mr-auto text-3xl font-extrabold tracking-tighter')}>
+        Elos
+      </Link>
+      <nav aria-label="Seções" className="hidden gap-8 md:flex">
+        {SECOES.map(({ id, rotulo }) => (
+          <a key={id} href={`#${id}`} className={FOCO}>
+            {rotulo}
           </a>
+        ))}
+      </nav>
+      <Link to="/entrar" className={FOCO}>
+        Entrar
+      </Link>
+      <Button
+        asChild
+        className="bg-sol text-mata hidden h-11 rounded-lg px-5 text-base font-bold outline-offset-4 hover:bg-white focus-visible:outline-2 focus-visible:outline-current md:inline-flex"
+      >
+        <Link to="/cadastro">Cadastrar</Link>
+      </Button>
+    </header>
+  )
+}
+
+function Abertura() {
+  const titulo = useId()
+  return (
+    <section aria-labelledby={titulo} className="bg-floresta text-white">
+      <div
+        className={cn(
+          LARGURA,
+          'grid items-center gap-10 pt-2 pb-14 lg:grid-cols-2 lg:gap-12 lg:pt-8 lg:pb-20',
+        )}
+      >
+        <div>
+          <h1
+            id={titulo}
+            className="text-[2.6rem] leading-[1.02] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl"
+          >
+            O que sobra aí faz falta em outro lugar.
+          </h1>
+          <p className="mt-4 max-w-[48ch] lg:mt-5 lg:text-xl lg:leading-relaxed">
+            O Elos conecta estabelecimentos que têm o que doar a instituições sociais que precisam,
+            com distribuição justa e sem que um saiba quem é o outro.
+          </p>
+          <div className="mt-5 lg:mt-8">
+            <Cadastros />
+          </div>
         </div>
-      </footer>
+        <DoacaoDosDoisLados />
+      </div>
+    </section>
+  )
+}
+
+function Cadastros() {
+  return (
+    <div className="flex flex-wrap gap-3 max-sm:w-full">
+      <BotaoDoCadastro tipo="doador" visual="destaque" />
+      <BotaoDoCadastro tipo="instituicao" visual="contorno" />
     </div>
+  )
+}
+
+function OQueCircula() {
+  const titulo = useId()
+  return (
+    <div className="border-b">
+      <div className={cn(LARGURA, 'flex flex-wrap gap-x-10 gap-y-2 py-8 text-xl')}>
+        <p id={titulo} className="font-bold">
+          O que circula no Elos
+        </p>
+        <ul aria-labelledby={titulo} className="flex flex-wrap gap-x-8 gap-y-1">
+          <li>Alimentos</li>
+          <li>Produtos de higiene</li>
+          <li>Materiais de limpeza</li>
+          <li>Outros</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+function DoisLados({
+  desenho,
+  desenhoAntes,
+  children,
+}: {
+  desenho: ReactNode
+  desenhoAntes?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+      <div>{children}</div>
+      <div className={cn(desenhoAntes && 'lg:order-first')}>{desenho}</div>
+    </div>
+  )
+}
+
+function Passos({ passos }: { passos: Passo[] }) {
+  return (
+    <ol className="mt-6 mb-8">
+      {passos.map(({ titulo, texto }) => (
+        <li key={titulo} className="border-foreground/15 border-b py-3.5">
+          <h3 className="font-bold">{titulo}</h3>
+          <p>{texto}</p>
+        </li>
+      ))}
+    </ol>
   )
 }

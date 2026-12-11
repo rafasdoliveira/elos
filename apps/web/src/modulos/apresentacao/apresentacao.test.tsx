@@ -9,9 +9,15 @@ const SEM_SESSAO = {
   status: 401,
   corpo: { status: 401, mensagem: 'Entre para continuar.', traceId: TRACE_ID },
 }
-const TITULO = 'Conectamos quem tem a quem precisa.'
+const TITULO = 'O que sobra aí faz falta em outro lugar.'
 const TEXTO =
-  'Doações de estabelecimentos para instituições sociais, com distribuição justa e anonimato entre as partes.'
+  'O Elos conecta estabelecimentos que têm o que doar a instituições sociais que precisam, com distribuição justa e sem que um saiba quem é o outro.'
+
+const PARA_QUEM_DOA = 'Doe sem precisar procurar quem recebe'
+const PARA_INSTITUICOES = 'Receba pelo que precisa, não por ser conhecida'
+const ANONIMATO = 'Ninguém fica devendo favor a ninguém.'
+const DUVIDAS = 'Antes de se cadastrar'
+const CONVITE = 'Tem algo para doar, ou precisa de algo?'
 
 const EM_FORMACAO = { emFormacao: true }
 const LIBERADO = {
@@ -45,7 +51,11 @@ function abrirComSessao(perfil: string) {
 }
 
 function clicar(nome: string) {
-  fireEvent.click(screen.getByRole('link', { name: nome }))
+  fireEvent.click(within(abertura()).getByRole('link', { name: nome }))
+}
+
+function abertura() {
+  return screen.getByRole('region', { name: TITULO })
 }
 
 function secao(nome: string) {
@@ -56,20 +66,15 @@ function titulosDasSecoes() {
   return screen.getAllByRole('heading', { level: 2 }).map((titulo) => titulo.textContent)
 }
 
-describe('Apresentação do Elos (SPEC-029)', () => {
+// As páginas chegam por import dinâmico: carregadas antes, o primeiro teste não gasta com isso o tempo
+// da espera pelo título
+beforeAll(async () => {
+  await Promise.all([import('./PaginaDeApresentacao'), import('./PaginaPorTrasDoElos')])
+})
+
+describe('Apresentação do Elos: quem a vê e os caminhos (SPEC-029)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('CA-1 · sem sessão, o início mostra o título, o texto e os dois botões', async () => {
-    // Act
-    const { roteador } = await abrir()
-
-    // Assert
-    expect(roteador.state.location.pathname).toBe('/')
-    expect(screen.getByText(TEXTO)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Quero doar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sou uma instituição' })).toBeInTheDocument()
   })
 
   it.each([
@@ -182,77 +187,318 @@ describe('Apresentação do Elos (SPEC-029)', () => {
     expect(roteador.state.location.pathname).toBe('/entrar')
   })
 
-  it('CA-10 · o rodapé traz os termos, o código e a origem do projeto', async () => {
+  it('CA-15 · o texto não fala em medicamento', async () => {
+    // Act
+    const { container } = await abrir()
+
+    // Assert
+    expect(container).not.toHaveTextContent(/medicamento/i)
+  })
+
+  it.each([
+    ['o total em formação', impacto(EM_FORMACAO)],
+    ['uma falha da api', { status: 500 }],
+  ])('CA-17 · com %s, o impacto não aparece e o resto continua', async (_caso, resposta) => {
+    // Act
+    const { clienteDeConsultas } = await abrir(resposta)
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(clienteDeConsultas.getQueryState(['impacto', 'plataforma'])?.fetchStatus).toBe('idle'),
+    )
+    expect(screen.queryByText('O que já passou pelo Elos')).not.toBeInTheDocument()
+    expect(secao(DUVIDAS)).toBeInTheDocument()
+  })
+
+  it('CA-20 · há um só título de nível 1, e cada seção é nomeada pelo seu título', async () => {
     // Act
     await abrir()
 
     // Assert
-    const rodape = within(screen.getByRole('contentinfo'))
-    const codigo = rodape.getByRole('link', { name: 'Código no GitHub' })
-    expect(rodape.getByRole('link', { name: 'Termos de uso e privacidade' })).toHaveAttribute(
-      'href',
-      '/termos',
-    )
-    expect(codigo).toHaveAttribute('href', 'https://github.com/rafasdoliveira/elos')
-    expect(codigo).toHaveAttribute('target', '_blank')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    for (const titulo of titulosDasSecoes()) {
+      expect(secao(titulo ?? '')).toBeInTheDocument()
+    }
+  })
+})
+
+describe('Página inicial refeita (SPEC-030)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('CA-1 · sem sessão, o início mostra o título, o texto e os dois botões', async () => {
+    // Act
+    const { roteador } = await abrir()
+
+    // Assert
+    expect(roteador.state.location.pathname).toBe('/')
+    expect(screen.getByText(TEXTO)).toBeInTheDocument()
+    expect(within(abertura()).getByRole('link', { name: 'Quero doar' })).toBeInTheDocument()
     expect(
-      rodape.getByText(
-        'Projeto acadêmico da pós-graduação em Engenharia de Software com foco em DevOps da Unifor.',
-      ),
+      within(abertura()).getByRole('link', { name: 'Sou uma instituição' }),
     ).toBeInTheDocument()
   })
 
-  it('CA-11 · as seções aparecem na ordem, e o problema é explicado', async () => {
+  it('CA-2 · a ilustração mostra a doação nas duas telas, sem identificar ninguém', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    const imagem = screen.getByRole('img', {
+      name: 'A mesma doação na tela do doador e na tela da instituição, sem o nome de nenhum dos dois',
+    })
+    expect(imagem).toHaveTextContent('Quem doa vê')
+    expect(imagem).toHaveTextContent('Quem recebe vê')
+    expect(within(imagem).getAllByText('Fralda geriátrica')).toHaveLength(2)
+    expect(imagem).not.toHaveTextContent(/cnpj|endereço|\bkm\b/i)
+    expect(imagem.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it.each([
+    ['Para quem doa', PARA_QUEM_DOA],
+    ['Para instituições', PARA_INSTITUICOES],
+    ['Dúvidas', DUVIDAS],
+  ])('CA-3 · no topo, "%s" leva à seção "%s"', async (link, titulo) => {
+    // Act
+    await abrir()
+
+    // Assert
+    const topo = within(screen.getByRole('banner'))
+    expect(topo.getByRole('link', { name: link })).toHaveAttribute('href', `#${secao(titulo).id}`)
+    expect(secao(titulo).id).not.toBe('')
+  })
+
+  it('CA-3 · no topo, "Cadastrar" leva a /cadastro', async () => {
+    // Arrange
+    const { roteador } = await abrir()
+
+    // Act
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Cadastrar' }))
+
+    // Assert
+    expect(roteador.state.location.pathname).toBe('/cadastro')
+  })
+
+  it('CA-4 · a faixa diz o que circula no Elos', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    const itens = within(screen.getByRole('list', { name: 'O que circula no Elos' }))
+    expect(itens.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Alimentos',
+      'Produtos de higiene',
+      'Materiais de limpeza',
+      'Outros',
+    ])
+  })
+
+  it('CA-5 · as seções aparecem na ordem', async () => {
     // Act
     await abrir()
 
     // Assert
     expect(titulosDasSecoes()).toEqual([
-      'O problema',
-      'Como funciona',
-      'O que nos diferencia',
-      'Por trás do Elos',
+      PARA_QUEM_DOA,
+      PARA_INSTITUICOES,
+      ANONIMATO,
+      DUVIDAS,
+      CONVITE,
     ])
-    expect(secao('O problema')).toHaveTextContent(
-      'Sobra de um lado, falta do outro. Comércios descartam produtos bons enquanto instituições precisam deles, e as doações costumam ir para as organizações mais conhecidas.',
-    )
   })
 
-  it('CA-12 · "Como funciona" traz os quatro passos numerados', async () => {
+  it('CA-6 · a seção de quem doa traz os três passos e o cadastro de doador', async () => {
     // Act
     await abrir()
 
     // Assert
-    const passos = within(secao('Como funciona')).getAllByRole('listitem')
-    const titulos = passos.map((passo) => within(passo).getByRole('heading').textContent)
-    expect(titulos).toEqual([
-      'A instituição diz do que precisa',
-      'O doador informa o que tem',
-      'O Elos conecta',
-      'A doação chega',
+    const doar = within(secao(PARA_QUEM_DOA))
+    expect(doar.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Publique o que tem',
+      'O Elos procura a instituição',
+      'Entregue com um código',
     ])
-    passos.forEach((passo, indice) => {
-      expect(within(passo).getByText(String(indice + 1))).toBeInTheDocument()
-    })
-    expect(passos[3]).toHaveTextContent(
-      'Por entrega ou por retirada combinada. Nesta versão, a entrega é simulada.',
+    expect(doar.getByRole('link', { name: 'Quero doar' })).toHaveAttribute(
+      'href',
+      '/cadastro?tipo=doador',
+    )
+  })
+
+  it('CA-7 · a seção das instituições traz os três passos e o cadastro de instituição', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    const receber = within(secao(PARA_INSTITUICOES))
+    expect(receber.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Diga do que precisa',
+      'Receba propostas',
+      'Combine como chega',
+    ])
+    expect(receber.getByRole('link', { name: 'Sou uma instituição' })).toHaveAttribute(
+      'href',
+      '/cadastro?tipo=instituicao',
     )
   })
 
   it.each([
-    ['Anonimato', 'Doador e instituição não conhecem a identidade um do outro.'],
-    [
-      'Distribuição justa',
-      'A plataforma conecta por prioridade, urgência, proximidade e equidade.',
-    ],
-  ])('CA-13 · "O que nos diferencia" traz "%s"', async (titulo, texto) => {
+    'Doador e instituição não conhecem a identidade um do outro. As mensagens entre eles passam pelo Elos, que bloqueia telefone, e-mail, CNPJ e links.',
+    'Na retirada, a instituição vê só o endereço de busca, até a retirada terminar.',
+  ])('CA-8 · a seção do anonimato diz "%s"', async (texto) => {
     // Act
     await abrir()
 
     // Assert
-    const diferenciais = within(secao('O que nos diferencia'))
-    expect(diferenciais.getByRole('heading', { name: titulo })).toBeInTheDocument()
-    expect(diferenciais.getByText(texto)).toBeInTheDocument()
+    expect(within(secao(ANONIMATO)).getByText(texto)).toBeInTheDocument()
+  })
+
+  it('CA-9 · as quatro dúvidas aparecem, só com a primeira resposta aberta', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    const grupos = within(secao(DUVIDAS)).getAllByRole('group')
+    expect(grupos.map((grupo) => grupo.querySelector('summary')?.textContent)).toEqual([
+      'Quem pode participar?',
+      'Posso escolher para quem doar?',
+      'Quem paga a entrega?',
+      'E se a instituição recusar?',
+    ])
+    expect(grupos.map((grupo) => grupo.hasAttribute('open'))).toEqual([true, false, false, false])
+  })
+
+  it.each([
+    [
+      'Quem pode participar?',
+      'Estabelecimentos e instituições sociais sem fins lucrativos, com CNPJ ativo. A equipe do Elos aprova cada cadastro antes do primeiro uso.',
+    ],
+    [
+      'Posso escolher para quem doar?',
+      'Não. A plataforma conecta por prioridade, urgência, proximidade e equidade, para a doação não depender de quem é mais conhecido.',
+    ],
+    [
+      'Quem paga a entrega?',
+      'A instituição, que também pode buscar a doação no local. Nesta versão, a entrega é simulada.',
+    ],
+    [
+      'E se a instituição recusar?',
+      'A doação volta a procurar uma instituição, e quem doou não fica sabendo quem recusou.',
+    ],
+  ])('CA-9 · "%s" tem a sua resposta', async (pergunta, resposta) => {
+    // Act
+    await abrir()
+
+    // Assert
+    expect(screen.getByText(pergunta).closest('details')).toHaveTextContent(resposta)
+  })
+
+  it('CA-9 · clicar numa pergunta abre a resposta', async () => {
+    // Arrange
+    await abrir()
+    const pergunta = screen.getByText('Quem paga a entrega?')
+
+    // Act
+    fireEvent.click(pergunta)
+
+    // Assert
+    expect(pergunta.closest('details')).toHaveAttribute('open')
+  })
+
+  it('CA-10 · com o total liberado, mostra o impacto entre o anonimato e as dúvidas', async () => {
+    // Act
+    await abrir(impacto(LIBERADO))
+
+    // Assert
+    const numeros = await screen.findByRole('region', { name: 'O que já passou pelo Elos' })
+    expect(numeros).toHaveTextContent('27 doações concluídas')
+    expect(numeros).toHaveTextContent('6 instituições atendidas')
+    expect(numeros).toHaveTextContent('8 doadores ativos')
+    expect(titulosDasSecoes().slice(2, 5)).toEqual([
+      ANONIMATO,
+      'O que já passou pelo Elos',
+      DUVIDAS,
+    ])
+  })
+
+  it.each([
+    [
+      'Participe',
+      [
+        ['Quero doar', '/cadastro?tipo=doador'],
+        ['Sou uma instituição', '/cadastro?tipo=instituicao'],
+        ['Entrar', '/entrar'],
+      ],
+    ],
+    [
+      'Conheça',
+      [
+        ['Para quem doa', '#doar'],
+        ['Para instituições', '#receber'],
+        ['Dúvidas', '#duvidas'],
+      ],
+    ],
+    [
+      'O projeto',
+      [
+        ['Por trás do Elos', '/por-tras-do-elos'],
+        ['Código no GitHub', 'https://github.com/rafasdoliveira/elos'],
+        ['Termos e privacidade', '/termos'],
+      ],
+    ],
+  ])('CA-11 · o rodapé traz o grupo "%s"', async (grupo, links) => {
+    // Act
+    await abrir()
+
+    // Assert
+    const rodape = within(screen.getByRole('contentinfo'))
+    const itens = within(rodape.getByRole('navigation', { name: grupo })).getAllByRole('link')
+    expect(itens.map((link) => [link.textContent, link.getAttribute('href')])).toEqual(links)
+  })
+
+  it('CA-11 · o rodapé traz a marca, a frase e o código em outra aba', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    const rodape = within(screen.getByRole('contentinfo'))
+    expect(rodape.getByText('Elos')).toBeInTheDocument()
+    expect(rodape.getByText('Conectamos quem tem a quem precisa.')).toBeInTheDocument()
+    expect(rodape.getByRole('link', { name: 'Código no GitHub' })).toHaveAttribute(
+      'target',
+      '_blank',
+    )
+  })
+
+  it('CA-12 · o rodapé termina com a origem do projeto', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    expect(screen.getByRole('contentinfo').textContent).toMatch(
+      /Projeto acadêmico da pós-graduação em Engenharia de Software com foco em DevOps da Unifor\.$/,
+    )
+  })
+
+  it.each([
+    ['sem sessão', SEM_SESSAO],
+    ['com sessão', { corpo: { perfil: 'empresa' } }],
+  ])('CA-13 · %s, "Por trás do Elos" abre com a volta e o código', async (_caso, sessao) => {
+    // Arrange
+    rotear({ 'GET /auth/sessao': [sessao], 'POST /auth/renovar': [SEM_SESSAO] })
+
+    // Act
+    renderizarRotas(rotas, '/por-tras-do-elos')
+
+    // Assert
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Por trás do Elos' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Código no GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/rafasdoliveira/elos',
+    )
   })
 
   it.each([
@@ -267,63 +513,12 @@ describe('Apresentação do Elos (SPEC-029)', () => {
     ],
     ['Segurança no caminho', 'O Trivy procura vulnerabilidades no código e nas imagens.'],
     ['Observabilidade', 'Logs e métricas mostram o que acontece em cada requisição.'],
-  ])('CA-14 · "Por trás do Elos" traz "%s"', async (titulo, texto) => {
+  ])('CA-13 · "Por trás do Elos" traz "%s"', async (titulo, texto) => {
     // Act
-    await abrir()
+    renderizarRotas(rotas, '/por-tras-do-elos')
 
     // Assert
-    const engenharia = within(secao('Por trás do Elos'))
-    expect(engenharia.getByRole('heading', { name: titulo })).toBeInTheDocument()
-    expect(engenharia.getByText(texto)).toBeInTheDocument()
-  })
-
-  it('CA-15 · o texto não fala em medicamento', async () => {
-    // Act
-    const { container } = await abrir()
-
-    // Assert
-    expect(container).not.toHaveTextContent(/medicamento/i)
-  })
-
-  it('CA-16 · com o total liberado, mostra o impacto antes de "Por trás do Elos"', async () => {
-    // Act
-    await abrir(impacto(LIBERADO))
-
-    // Assert
-    const nosso = await screen.findByRole('region', { name: 'Nosso impacto' })
-    expect(nosso).toHaveTextContent('27 doações concluídas')
-    expect(nosso).toHaveTextContent('6 instituições atendidas')
-    expect(nosso).toHaveTextContent('8 doadores ativos')
-    expect(titulosDasSecoes().slice(2)).toEqual([
-      'O que nos diferencia',
-      'Nosso impacto',
-      'Por trás do Elos',
-    ])
-  })
-
-  it.each([
-    ['o total em formação', impacto(EM_FORMACAO)],
-    ['uma falha da api', { status: 500 }],
-  ])('CA-17 · com %s, o impacto não aparece e o resto continua', async (_caso, resposta) => {
-    // Act
-    const { clienteDeConsultas } = await abrir(resposta)
-
-    // Assert
-    await vi.waitFor(() =>
-      expect(clienteDeConsultas.getQueryState(['impacto', 'plataforma'])?.fetchStatus).toBe('idle'),
-    )
-    expect(screen.queryByText('Nosso impacto')).not.toBeInTheDocument()
-    expect(secao('Por trás do Elos')).toBeInTheDocument()
-  })
-
-  it('CA-20 · há um só título de nível 1, e cada seção é nomeada pelo seu título', async () => {
-    // Act
-    await abrir()
-
-    // Assert
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    for (const titulo of titulosDasSecoes()) {
-      expect(secao(titulo ?? '')).toBeInTheDocument()
-    }
+    expect(await screen.findByRole('heading', { level: 2, name: titulo })).toBeInTheDocument()
+    expect(screen.getByText(texto)).toBeInTheDocument()
   })
 })

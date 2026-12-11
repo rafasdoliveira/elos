@@ -4,6 +4,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Identidade das páginas de apresentação (SPEC-030), só claras; as telas do app usam os tokens abaixo */
+@theme {
+  --font-apresentacao: 'Schibsted Grotesk Variable', var(--font-sans);
+  --color-floresta: #0e4429;
+  --color-mata: #08301c;
+  --color-folha: #edf4ea;
+  --color-broto: #d6e6d1;
+  --color-sol: #ffc94d;
+  --color-pessego: #f3c7b5;
+}
+
 @theme inline {
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) * 0.6);

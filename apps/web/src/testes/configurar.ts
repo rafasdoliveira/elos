@@ -11,6 +11,9 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 }
 
+// O jsdom não rola a página: o scrollTo dele só avisa que não existe
+window.scrollTo = () => {}
+
 // O jsdom também não tem matchMedia, que a barra lateral usa para saber se a tela é estreita
 window.matchMedia ??= (consulta: string) =>
   ({

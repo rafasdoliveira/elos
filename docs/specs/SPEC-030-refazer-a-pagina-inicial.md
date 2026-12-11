@@ -1,12 +1,12 @@
 # SPEC-030 · Refazer a página inicial
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
 - **Aprovada por:** @rafasdoliveira, 2026-12-11
 - **Data:** 2026-12-11
 - **HU:** #280
-- **Issue:** —
+- **Issue:** #282
 - **Tipo:** feat
 - **Área:** web (`apps/web`): página inicial (`/`), página nova `/por-tras-do-elos` e imagem da prévia do link
 - **Origem:** conversa com @rafasdoliveira, 2026-12-11; visual escolhido em [imagens/SPEC-030-pagina-inicial.png](imagens/SPEC-030-pagina-inicial.png)
@@ -104,3 +104,31 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `282-refazer-a-pagina-inicial`. Testes em `apps/web/src/modulos/apresentacao/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apresentacao.test.tsx` | ✅ |
+| CA-2 | `apresentacao.test.tsx` | ✅ |
+| CA-3 | `apresentacao.test.tsx` | ✅ |
+| CA-4 | `apresentacao.test.tsx` | ✅ |
+| CA-5 | `apresentacao.test.tsx` | ✅ |
+| CA-6 | `apresentacao.test.tsx` | ✅ |
+| CA-7 | `apresentacao.test.tsx` | ✅ |
+| CA-8 | `apresentacao.test.tsx` | ✅ |
+| CA-9 | `apresentacao.test.tsx` | ✅ |
+| CA-10 | `apresentacao.test.tsx` | ✅ |
+| CA-11 | `apresentacao.test.tsx` | ✅ |
+| CA-12 | `apresentacao.test.tsx`; aparência conferida na tela | 👁 |
+| CA-13 | `apresentacao.test.tsx` | ✅ |
+| CA-14 | `previa.test.ts` (tamanho declarado); imagem conferida na tela | 👁 |
+| CA-15 | conferido em 360 px: sem rolagem lateral | 👁 |
+
+Notas:
+
+- Conferido em 360, 768, 1024 e 1440 px, com e sem os números do impacto: nada passa da largura da tela, e todo link tem pelo menos 44 px de altura.
+- A letra Schibsted Grotesk (licença OFL) é baixada só nas páginas de apresentação; as outras telas continuam com a Inter.
+- Falta conferir na homologação: o foco visível pelo teclado e a prévia num aplicativo de mensagens.
