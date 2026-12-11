@@ -6,7 +6,7 @@
 - **Aprovada por:** @rafasdoliveira, 2026-12-11
 - **Data:** 2026-12-11
 - **HU:** #280
-- **Issue:** —
+- **Issue:** #282
 - **Tipo:** feat
 - **Área:** web (`apps/web`): página inicial (`/`), página nova `/por-tras-do-elos` e imagem da prévia do link
 - **Origem:** conversa com @rafasdoliveira, 2026-12-11; visual escolhido em [imagens/SPEC-030-pagina-inicial.png](imagens/SPEC-030-pagina-inicial.png)

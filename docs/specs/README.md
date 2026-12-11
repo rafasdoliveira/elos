@@ -35,4 +35,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-027](SPEC-027-configurar-a-simulacao-de-entregas.md) | Configurar a simulação de entregas | #60 | implementada | #225 |
 | [SPEC-028](SPEC-028-acompanhar-a-coleta-da-entrega.md) | Acompanhar a coleta da entrega | #56 | implementada | #231 |
 | [SPEC-029](SPEC-029-apresentar-o-elos-na-pagina-inicial.md) | Apresentar o Elos na página inicial | #264 | implementada | #266 |
-| [SPEC-030](SPEC-030-refazer-a-pagina-inicial.md) | Refazer a página inicial | #280 | aprovada | — |
+| [SPEC-030](SPEC-030-refazer-a-pagina-inicial.md) | Refazer a página inicial | #280 | aprovada | #282 |
