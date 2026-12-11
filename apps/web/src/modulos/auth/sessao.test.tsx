@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { z } from 'zod'
 
 import { buscar, definirAoTerminarSessao } from '@/compartilhado/api'
@@ -39,7 +39,9 @@ describe('sessão nos painéis', () => {
     renderizarRotas(rotas, '/')
 
     // Assert
-    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument()
+    // A página chega por import dinâmico, que o primeiro carregamento pode demorar mais de 1 s
+    const topo = await screen.findByRole('banner', {}, { timeout: 5000 })
+    expect(within(topo).getByRole('link', { name: 'Entrar' })).toBeInTheDocument()
     expect(screen.queryByText('Sua sessão terminou. Entre de novo.')).not.toBeInTheDocument()
   })
 

@@ -2,8 +2,9 @@ import { lazy, Suspense } from 'react'
 import { Navigate } from 'react-router'
 
 import { estaInstalado } from '@/compartilhado/instalacao'
-import { Carregando } from '@/compartilhado/paginas/Moldura'
 import { painelDoPerfil, useSessao } from '@/modulos/auth'
+
+import { Espera } from './Espera'
 
 // Em arquivo próprio: quem usa os painéis não baixa a apresentação
 const PaginaDeApresentacao = lazy(() => import('./PaginaDeApresentacao'))
@@ -19,13 +20,5 @@ export function Inicio() {
     <Suspense fallback={<Espera />}>
       <PaginaDeApresentacao />
     </Suspense>
-  )
-}
-
-function Espera() {
-  return (
-    <div className="flex min-h-svh items-center justify-center">
-      <Carregando />
-    </div>
   )
 }
