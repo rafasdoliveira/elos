@@ -81,9 +81,9 @@ export function PaginaNecessidades() {
           value={situacao}
           onValueChange={(valor) => setParametros({ situacao: valor }, { replace: true })}
         >
-          <TabsList className="flex h-auto w-full flex-wrap">
+          <TabsList className="grid w-full grid-cols-2 group-data-[orientation=horizontal]/tabs:h-auto sm:grid-cols-4">
             {ABAS.map((aba) => (
-              <TabsTrigger key={aba.situacao} value={aba.situacao}>
+              <TabsTrigger key={aba.situacao} value={aba.situacao} className="min-h-9 sm:min-h-7">
                 {aba.rotulo}
               </TabsTrigger>
             ))}

@@ -24,6 +24,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { BotaoSair } from '@/modulos/auth'
 import { usePropostasPendentes } from '@/modulos/conexoes'
@@ -87,6 +88,8 @@ function ativo(caminho: string, item: Item): boolean {
 
 export function BarraLateral({ perfil }: { perfil: Perfil }) {
   const { pathname } = useLocation()
+  // No celular, o menu cobre a página: escolher um item o fecha
+  const { setOpenMobile } = useSidebar()
   return (
     <Sidebar>
       <SidebarHeader>
@@ -113,6 +116,7 @@ export function BarraLateral({ perfil }: { perfil: Perfil }) {
                   >
                     <Link
                       to={item.destino}
+                      onClick={() => setOpenMobile(false)}
                       aria-current={ativo(pathname, item) ? 'page' : undefined}
                     >
                       <item.icone aria-hidden />
