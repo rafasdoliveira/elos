@@ -4,6 +4,7 @@ import { ErroNaPagina } from '@/compartilhado/paginas/ErroNaPagina'
 import { NaoEncontrado } from '@/compartilhado/paginas/NaoEncontrado'
 import { Termos } from '@/compartilhado/paginas/Termos'
 import { rotasDosAdmins } from '@/modulos/admins'
+import { rotasDaAdministracao } from '@/modulos/administracao'
 import { rotasDaApresentacao } from '@/modulos/apresentacao'
 import { rotasDaAuth } from '@/modulos/auth'
 import { rotasDosCadastros } from '@/modulos/cadastros'
@@ -27,6 +28,7 @@ export const rotas: RouteObject[] = [
       ...rotasDaApresentacao,
       ...rotasDaAuth,
       ...rotasDosAdmins,
+      ...rotasDaAdministracao,
       ...rotasDaPontuacao,
       ...rotasDasDenuncias,
       ...rotasDosCadastros,

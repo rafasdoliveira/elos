@@ -10,6 +10,7 @@ import { LogsModule } from './compartilhado/logs/logs.module.js'
 import { PrismaModule } from './compartilhado/prisma/prisma.module.js'
 import { SessaoModule } from './compartilhado/sessao/sessao.module.js'
 import { AdminsModule } from './modulos/admins/admins.module.js'
+import { AdministracaoModule } from './modulos/administracao/administracao.module.js'
 import { AuthModule } from './modulos/auth/auth.module.js'
 import { CadastrosModule } from './modulos/cadastros/cadastros.module.js'
 import { ConexoesModule } from './modulos/conexoes/conexoes.module.js'
@@ -38,6 +39,7 @@ import { SaudeModule } from './modulos/saude/saude.module.js'
     SaudeModule,
     AuthModule,
     AdminsModule,
+    AdministracaoModule,
     DenunciasModule,
     DoadoresModule,
     CadastrosModule,

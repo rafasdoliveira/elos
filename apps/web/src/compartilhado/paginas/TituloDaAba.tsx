@@ -27,6 +27,8 @@ const TITULOS: [string, string][] = [
   ['/doador/ofertas/:id/retirada', 'Retirada'],
   ['/admin', 'Aprovações de cadastro'],
   ['/admin/cadastros/:id', 'Conferir cadastro'],
+  ['/admin/auditoria', 'Auditoria'],
+  ['/admin/auditoria/conexoes/:id', 'Auditoria da conexão'],
   ['/admin/administradores', 'Administradores'],
   ['/admin/pontuacao', 'Pontuação'],
   ['/admin/denuncias', 'Denúncias'],

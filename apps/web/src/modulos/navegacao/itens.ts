@@ -1,5 +1,6 @@
 import type { Perfil } from '@elos/contratos'
 import {
+  ClipboardList,
   Flag,
   House,
   Inbox,
@@ -50,6 +51,7 @@ export const ITENS: Record<Perfil, Item[]> = {
       exato: true,
       tambem: '/admin/cadastros/',
     },
+    { rotulo: 'Auditoria', destino: '/admin/auditoria', icone: ClipboardList },
     { rotulo: 'Administradores', destino: '/admin/administradores', icone: ShieldCheck },
     { rotulo: 'Pontuação', destino: '/admin/pontuacao', icone: SlidersHorizontal },
     { rotulo: 'Denúncias', destino: '/admin/denuncias', icone: Flag },
