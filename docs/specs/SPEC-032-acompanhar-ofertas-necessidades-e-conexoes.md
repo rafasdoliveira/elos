@@ -1,9 +1,9 @@
 # SPEC-032 · Acompanhar ofertas, necessidades e conexões como administrador
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @AMorlin
-- **Aprovada por:** —
+- **Aprovada por:** @AMorlin, 2026-12-11
 - **Data:** 2026-12-11
 - **HU:** #293
 - **Issue:** —

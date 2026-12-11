@@ -37,5 +37,5 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-029](SPEC-029-apresentar-o-elos-na-pagina-inicial.md) | Apresentar o Elos na página inicial | #264 | implementada | #266 |
 | [SPEC-030](SPEC-030-refazer-a-pagina-inicial.md) | Refazer a página inicial | #280 | implementada | #282 |
 | [SPEC-031](SPEC-031-mostrar-a-quantidade-da-doacao.md) | Mostrar a quantidade da doação na proposta | #290 | aprovada | - |
-| [SPEC-032](SPEC-032-acompanhar-ofertas-necessidades-e-conexoes.md) | Acompanhar ofertas, necessidades e conexões como administrador | #293 | rascunho | - |
-| [SPEC-033](SPEC-033-auditar-uma-conexao.md) | Auditar uma conexão como administrador | #293 | rascunho | - |
+| [SPEC-032](SPEC-032-acompanhar-ofertas-necessidades-e-conexoes.md) | Acompanhar ofertas, necessidades e conexões como administrador | #293 | aprovada | - |
+| [SPEC-033](SPEC-033-auditar-uma-conexao.md) | Auditar uma conexão como administrador | #293 | aprovada | - |
