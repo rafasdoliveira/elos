@@ -39,6 +39,13 @@ export function useConviteDeInstalacao(): EventoDeInstalacao | null {
   )
 }
 
+// O app aberto pela tela inicial. O Safari do iPhone responde pelo navigator.standalone, que não
+// está nos tipos do DOM
+export function estaInstalado(): boolean {
+  if (window.matchMedia('(display-mode: standalone)').matches) return true
+  return (navigator as Navigator & { standalone?: boolean }).standalone === true
+}
+
 // Só no build: no `pnpm dev` o service worker guardaria os arquivos do Vite e esconderia as mudanças
 export function registrarServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return

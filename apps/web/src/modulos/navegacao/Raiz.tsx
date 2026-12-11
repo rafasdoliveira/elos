@@ -19,12 +19,13 @@ function areaDoCaminho(caminho: string): Perfil | undefined {
   return AREAS.find(([prefixo]) => caminho === prefixo || caminho.startsWith(`${prefixo}/`))?.[1]
 }
 
-// Raiz das rotas: as áreas de cada perfil ganham a barra lateral; as demais, a entrada em duas
-// colunas do protótipo (1.1 · Entrar)
+// Raiz das rotas: as áreas de cada perfil ganham a barra lateral; o início, a largura inteira da
+// apresentação (SPEC-029); as demais, a entrada em duas colunas do protótipo (1.1 · Entrar)
 export function Raiz() {
   const { pathname } = useLocation()
   const area = areaDoCaminho(pathname)
   if (area) return <AreaDoPerfil perfil={area} />
+  if (pathname === '/') return <Outlet />
   return <Entrada mostrarImpacto={pathname === '/entrar'} />
 }
 

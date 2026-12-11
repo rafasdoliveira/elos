@@ -1,6 +1,6 @@
 # SPEC-029 · Apresentar o Elos na página inicial
 
-- **Situação:** aprovada
+- **Situação:** implementada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
 - **Aprovada por:** @rafasdoliveira, 2026-12-10
@@ -101,3 +101,35 @@ Conferência antes de aprovar (ou rode a skill `revisar-spec`):
 - [x] Todo endpoint ou integração citado existe no contrato, ou está em "Pendências de outros times"
 - [x] "Fora de escopo" tem pelo menos um item
 - [x] Nenhuma pergunta aberta bloqueia o `CA-1`
+
+## Implementação
+
+Branch `266-apresentar-o-elos-na-pagina-inicial`. Testes em `apps/web/src/modulos/apresentacao/` e `apps/web/src/`.
+
+| Critério | Teste | Situação |
+| -------- | ----- | -------- |
+| CA-1 | `apresentacao.test.tsx` | ✅ |
+| CA-2 | `apresentacao.test.tsx` | ✅ |
+| CA-3 | `apresentacao.test.tsx` | ✅ |
+| CA-4 | `apresentacao.test.tsx` | ✅ |
+| CA-5 | `apresentacao.test.tsx` | ✅ |
+| CA-6 | `apresentacao.test.tsx` | ✅ |
+| CA-7 | `apresentacao.test.tsx` | ✅ |
+| CA-8 | `apresentacao.test.tsx` | ✅ |
+| CA-9 | `apresentacao.test.tsx` | ✅ |
+| CA-10 | `apresentacao.test.tsx` | ✅ |
+| CA-11 | `apresentacao.test.tsx` | ✅ |
+| CA-12 | `apresentacao.test.tsx` | ✅ |
+| CA-13 | `apresentacao.test.tsx` | ✅ |
+| CA-14 | `apresentacao.test.tsx` | ✅ |
+| CA-15 | `apresentacao.test.tsx` | ✅ |
+| CA-16 | `apresentacao.test.tsx` | ✅ |
+| CA-17 | `apresentacao.test.tsx` | ✅ |
+| CA-18 | `previa.test.ts` | ✅ |
+| CA-19 | 👁 conferido no build, em 360 × 640 px: sem rolagem horizontal, botões até 462 px | 👁 |
+| CA-20 | `apresentacao.test.tsx` (títulos); foco visível a conferir pelo teclado na homologação | 👁 |
+
+Notas:
+
+- O `Inicio` saiu do módulo `auth` para o `apresentacao`. A página carrega em arquivo próprio (cerca de 3 kB comprimidos).
+- O título da aba continua "Elos"; o título do CA-18 vai no `og:title`, que é o que as prévias leem.

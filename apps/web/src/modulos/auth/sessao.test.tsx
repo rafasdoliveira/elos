@@ -31,7 +31,7 @@ describe('sessão nos painéis', () => {
     expect(await screen.findByRole('heading', { name: 'Painel do doador' })).toBeInTheDocument()
   })
 
-  it('sem sessão, o início leva a /entrar sem aviso', async () => {
+  it('sem sessão, o início mostra a apresentação sem aviso (SPEC-029)', async () => {
     // Arrange
     rotear({ 'GET /auth/sessao': [SEM_SESSAO], 'POST /auth/renovar': [SEM_SESSAO] })
 
@@ -39,7 +39,7 @@ describe('sessão nos painéis', () => {
     renderizarRotas(rotas, '/')
 
     // Assert
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument()
     expect(screen.queryByText('Sua sessão terminou. Entre de novo.')).not.toBeInTheDocument()
   })
 
