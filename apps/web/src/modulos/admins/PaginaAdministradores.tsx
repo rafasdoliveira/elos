@@ -2,12 +2,12 @@ import { conviteDeAdmin, type Administrador, type SituacaoDoAdministrador } from
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
 import type { z } from 'zod'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,9 +37,9 @@ export function PaginaAdministradores() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Administradores</h1>
-        <Link to="/admin" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/admin" className="text-sm">
           Voltar às aprovações
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-6">
         <FormularioDoConvite />

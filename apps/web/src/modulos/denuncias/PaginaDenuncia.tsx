@@ -7,10 +7,11 @@ import {
 } from '@elos/contratos'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { Button } from '@/components/ui/button'
@@ -37,9 +38,9 @@ export function PaginaDenuncia() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Denúncia</h1>
-        <Link to="/admin/denuncias" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/admin/denuncias" className="text-sm">
           Voltar às denúncias
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-6">
         {denuncia.isPending && <Carregando />}

@@ -1,9 +1,10 @@
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { isRouteErrorResponse, useRouteError } from 'react-router'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 import { ErroDaApi } from '../api'
 import { Layout } from './Layout'
+import { LinkDeTexto } from './LinkDeTexto'
 import { NaoEncontrado } from './NaoEncontrado'
 
 // errorElement da rota raiz: pega o que uma página ou um loader lançar, sem mostrar o erro cru
@@ -31,9 +32,9 @@ export function ErroNaPagina() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {codigoParaOSuporte && <p>Código para o suporte: {codigoParaOSuporte}</p>}
-          <Link to="/" className="underline underline-offset-4">
+          <LinkDeTexto to="/" className="text-sm">
             Voltar para o início
-          </Link>
+          </LinkDeTexto>
         </CardContent>
       </Card>
     </Layout>

@@ -78,7 +78,7 @@ describe('Conversa da instituição', () => {
     expect(
       within(conversa).getByText('Não se identifique: não diga o nome da organização nem o seu.'),
     ).toBeInTheDocument()
-    expect(await within(conversa).findByText('Instituição · 09/12 15:00')).toBeInTheDocument()
+    expect(await within(conversa).findByText('Você · 09/12 15:00')).toBeInTheDocument()
     expect(within(conversa).getByText('Doador · 09/12 15:00')).toBeInTheDocument()
     expect(within(conversa).getByText('Pode ser às 15h')).toBeInTheDocument()
     expect(within(conversa).getByLabelText('Mensagem')).toBeInTheDocument()
@@ -108,7 +108,7 @@ describe('Conversa da instituição', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
 
     // Assert
-    expect(await screen.findByText('Instituição · 09/12 15:00')).toBeInTheDocument()
+    expect(await screen.findByText('Você · 09/12 15:00')).toBeInTheDocument()
     expect(screen.getByLabelText('Mensagem')).toHaveValue('')
     const chamada = adaptador.mock.calls.find(([config]) => config.method === 'post')
     expect(JSON.parse(String(chamada?.[0].data))).toEqual({

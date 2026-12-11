@@ -1,10 +1,10 @@
 import { pedidoDeLink, type PedidoDeLink } from '@elos/contratos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
 import type { z } from 'zod'
 
 import { mensagemDoErro } from '@/compartilhado/api'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 
@@ -51,9 +51,9 @@ export function PaginaRecuperarSenha() {
           </form>
         </Form>
       )}
-      <Link to="/entrar" className="block text-sm underline underline-offset-4">
+      <LinkDeTexto to="/entrar" className="text-sm">
         Voltar para entrar
-      </Link>
+      </LinkDeTexto>
     </Moldura>
   )
 }

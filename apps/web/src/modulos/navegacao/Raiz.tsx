@@ -3,6 +3,7 @@ import { ShieldCheck, Truck, Users, Utensils } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 
 import { ehFalhaDeRede } from '@/compartilhado/guardados'
+import { TituloDaAba } from '@/compartilhado/paginas/TituloDaAba'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -29,9 +30,18 @@ function areaDoCaminho(caminho: string): Perfil | undefined {
 export function Raiz() {
   const { pathname } = useLocation()
   const area = areaDoCaminho(pathname)
-  if (area) return <AreaDoPerfil perfil={area} />
-  if (APRESENTACAO.includes(pathname)) return <Outlet />
-  return <Entrada mostrarImpacto={pathname === '/entrar'} />
+  return (
+    <>
+      <TituloDaAba />
+      {area ? (
+        <AreaDoPerfil perfil={area} />
+      ) : APRESENTACAO.includes(pathname) ? (
+        <Outlet />
+      ) : (
+        <Entrada mostrarImpacto={pathname === '/entrar'} />
+      )}
+    </>
+  )
 }
 
 // A barra só aparece com a sessão do perfil da área; sem ela, a própria rota (ComPerfil) leva ao

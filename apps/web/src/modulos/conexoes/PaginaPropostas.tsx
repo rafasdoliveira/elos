@@ -3,6 +3,7 @@ import { Inbox } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
@@ -33,9 +34,9 @@ export function PaginaPropostas() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Propostas</h1>
-        <Link to="/instituicao" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/instituicao" className="text-sm">
           Voltar ao painel
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
