@@ -334,6 +334,8 @@ Leia a referência antes de mexer no assunto dela. Elas fazem parte das regras d
 | `.agents/skills/escrever-spec/SKILL.md`                       | Skill: escrever uma spec a partir de uma HU e abrir o PR da spec                                 |
 | `.agents/skills/revisar-spec/SKILL.md`                        | Skill: revisar uma spec antes da aprovação                                                       |
 | `.agents/skills/implementar-spec/SKILL.md`                    | Skill: implementar uma spec aprovada, critério por critério                                      |
+| `docs/agentes/interface.md`                                   | Antes de criar, mudar ou revisar uma tela: princípios, checklist e gostos do dono                |
+| `.agents/skills/desenhar-interface/SKILL.md`                  | Skill: desenhar ou revisar uma tela, com a escolha do dono antes do código                       |
 | `.agents/skills/registrar-decisao/SKILL.md`                   | Skill: escrever um ADR ou um postmortem                                                          |
 | `.claude/agents/revisor-codigo.md`                            | Agente: revisar o diff antes de concluir                                                         |
 | `.claude/agents/escritor-testes.md`                           | Agente: escrever ou completar os testes dos arquivos alterados, sem mexer no código de produção  |

@@ -30,6 +30,8 @@ Antes de alterar qualquer arquivo, garanta a issue e a branch da tarefa, seguind
 
 ## 2. Planejar mudanças não triviais
 
+Tarefa que cria tela ou muda a aparência de uma: siga também a skill `desenhar-interface`, que pede a escolha do dono antes do código e a conferência da tela pronta.
+
 Apresente um plano curto (arquivos afetados e o que muda em cada um) e espere confirmação quando a alteração:
 
 - criar um módulo novo ou código compartilhado entre partes do sistema;
