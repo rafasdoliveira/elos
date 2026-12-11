@@ -222,4 +222,34 @@ describe('Pontuação e prazos (SPEC-021)', () => {
       await screen.findByText('Nenhuma mudança ainda. Valem os valores iniciais.'),
     ).toBeInTheDocument()
   })
+
+  it.each([
+    ['Prioridade'],
+    ['Urgência'],
+    ['Proximidade'],
+    ['Equidade'],
+    ['Prazo para perecíveis (horas)'],
+    ['Prazo para as demais (horas)'],
+    ['Dígitos do CEP iguais'],
+  ])('#296 · o campo "%s" tem a ajuda ao lado', async (rotulo) => {
+    // Arrange
+    await abrir()
+
+    // Assert
+    expect(screen.getByRole('button', { name: `Sobre ${rotulo}` })).toBeInTheDocument()
+    expect(screen.getByLabelText(rotulo)).toBeInTheDocument()
+  })
+
+  it('#296 · a ajuda abre com um toque, como no celular', async () => {
+    // Arrange
+    await abrir()
+
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre Equidade' }))
+
+    // Assert
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      /sobe para quem está há mais tempo sem receber/,
+    )
+  })
 })
