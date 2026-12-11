@@ -12,6 +12,7 @@ import {
   recusarProposta,
   trocarPorRetirada,
 } from './api'
+import { pendentesPorPrazo } from './formato'
 
 const INTERVALO_DA_ENTREGA_MS = 30_000
 
@@ -38,8 +39,7 @@ export function usePropostas() {
 // Contador do item "Propostas" da barra lateral (ADR-026); mesma consulta da lista, sem chamada a mais
 export function usePropostasPendentes(): number {
   const propostas = usePropostas()
-  // A entrega mais cara também espera uma resposta (SPEC-026, CA-7)
-  return propostas.data?.filter((p) => p.situacao === 'pendente' || p.aguardaValor).length ?? 0
+  return pendentesPorPrazo(propostas.data ?? []).length
 }
 
 export function useProposta(id: string) {

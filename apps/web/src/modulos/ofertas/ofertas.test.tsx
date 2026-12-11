@@ -411,6 +411,30 @@ describe('minhas ofertas (SPEC-008)', () => {
     expect(within(linhas[1] as HTMLElement).getByText('1 item')).toBeInTheDocument()
   })
 
+  it('CA-1 · a retirada a confirmar vem antes, e as encerradas, por último', async () => {
+    // Arrange
+    const lista = [
+      ofertaListada({ produto: 'Encerrada', situacao: 'expirada' }),
+      ofertaListada({ id: OUTRO_ID, produto: 'Ativa' }),
+      ofertaListada({
+        id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+        produto: 'A retirar',
+        situacao: 'conectada',
+      }),
+    ]
+
+    // Act
+    abrirPainel(lista)
+
+    // Assert
+    const secao = await screen.findByRole('region', { name: 'Minhas ofertas' })
+    const linhas = await within(secao).findAllByRole('listitem')
+    const produtos = linhas.map(
+      (linha) => linha.textContent?.match(/^(A retirar|Ativa|Encerrada)/)?.[0],
+    )
+    expect(produtos).toEqual(['A retirar', 'Ativa', 'Encerrada'])
+  })
+
   it('CA-2 · mostra "Aguardando conexão" para a oferta disponível', async () => {
     // Act
     abrirPainel([ofertaListada()])

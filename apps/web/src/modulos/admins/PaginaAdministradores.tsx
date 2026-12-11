@@ -119,7 +119,7 @@ function FormularioDoConvite() {
           tipo="email"
           autoComplete="off"
         />
-        {enviado && <Aviso>Convite enviado.</Aviso>}
+        {enviado && <Aviso tom="sucesso">Convite enviado.</Aviso>}
         {convidar.isError && <Recusa>{mensagemDoErro(convidar.error)}</Recusa>}
         <Button type="submit" disabled={convidar.isPending}>
           Enviar convite

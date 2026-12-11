@@ -1,25 +1,21 @@
-import { Plus } from 'lucide-react'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { corpoDaRetirada, type CorpoDaRetirada, type OfertaDoDoador } from '@elos/contratos'
-import { useForm } from 'react-hook-form'
+import type { OfertaDoDoador } from '@elos/contratos'
+import { PackageOpen, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
-import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
-import { useConectado, useGuardadoSemConexao } from '@/compartilhado/guardados'
-import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
-import {
-  AvisoSemConexao,
-  PrecisaDeConexao,
-  SemDadosGuardados,
-} from '@/compartilhado/paginas/SemConexao'
+import { useGuardadoSemConexao } from '@/compartilhado/guardados'
+import { IconeDaCategoria } from '@/compartilhado/paginas/Icones'
+import { Aviso, Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
+import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
+import { Situacao } from '@/compartilhado/paginas/Situacao'
 import { Button } from '@/components/ui/button'
 import {
   CabecalhoDaPagina,
   ConteudoDaPagina,
   DescricaoDaPagina,
+  Destaque,
   Pagina,
   Secao,
 } from '@/compartilhado/paginas/Pagina'
@@ -31,17 +27,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Form } from '@/components/ui/form'
 import { ImpactoDoElos, NossoImpacto } from '@/modulos/impacto'
 
-import { useCancelarOferta, useConfirmarRetirada, useOfertas } from './consultas'
+import { useCancelarOferta, useOfertas } from './consultas'
+import { DialogoDaRetirada } from './DialogoDaRetirada'
 import {
+  agruparOfertas,
+  AVISO_DA_RETIRADA,
   DESTINO_ANONIMO,
   ROTULOS_DAS_SITUACOES,
   ROTULOS_DOS_MODOS,
   dataDaValidade,
   itensPorExtenso,
   temDestino,
+  VISUAL_DAS_SITUACOES,
 } from './formato'
 
 // O aviso da oferta publicada chega no state da navegação
@@ -94,14 +93,10 @@ export function PainelDoDoador() {
         </Button>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
-        {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
-        {cancelada && <Aviso>Oferta cancelada.</Aviso>}
-        {retirada && <Aviso>Retirada confirmada. Obrigado pela doação!</Aviso>}
+        {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
+        {cancelada && <Aviso tom="sucesso">Oferta cancelada.</Aviso>}
+        {retirada && <Aviso tom="sucesso">{AVISO_DA_RETIRADA}</Aviso>}
         {cancelar.isError && <Recusa>{mensagemDoErro(cancelar.error)}</Recusa>}
-        <Secao>
-          <NossoImpacto />
-        </Secao>
-
         <Secao aria-labelledby="minhas-ofertas">
           <h2 id="minhas-ofertas" className="text-lg font-semibold">
             Minhas ofertas
@@ -109,25 +104,27 @@ export function PainelDoDoador() {
           {semConexao?.em && <AvisoSemConexao em={semConexao.em} />}
           {semConexao && !semConexao.em && <SemDadosGuardados />}
           {!semConexao && ofertas.isPending && <Carregando />}
-          {!semConexao && ofertas.isError && <Recusa>{mensagemDoErro(ofertas.error)}</Recusa>}
+          {!semConexao && ofertas.isError && (
+            <Recusa aoTentar={() => void ofertas.refetch()}>{mensagemDoErro(ofertas.error)}</Recusa>
+          )}
           {lista?.length === 0 && (
-            <p className="text-muted-foreground text-sm">Você ainda não publicou ofertas.</p>
+            <Vazio icone={PackageOpen} titulo="Você ainda não publicou ofertas.">
+              Publique o que tem para doar, e a plataforma procura a instituição que mais precisa.
+            </Vazio>
           )}
           {lista && lista.length > 0 && (
-            <ul className="divide-y">
-              {lista.map((oferta) => (
-                <LinhaDaOferta
-                  key={oferta.id}
-                  oferta={oferta}
-                  aoCancelar={setCancelando}
-                  aoRetirar={(escolhida) => {
-                    setRetirada(false)
-                    setRetirando(escolhida)
-                  }}
-                />
-              ))}
-            </ul>
+            <Ofertas
+              ofertas={lista}
+              aoCancelar={setCancelando}
+              aoRetirar={(escolhida) => {
+                setRetirada(false)
+                setRetirando(escolhida)
+              }}
+            />
           )}
+        </Secao>
+        <Secao>
+          <NossoImpacto />
         </Secao>
         <Secao>
           <ImpactoDoElos />
@@ -181,122 +178,125 @@ export function PainelDoDoador() {
   )
 }
 
-// O código errado fica no campo, com o diálogo aberto (SPEC-012, CA-6 a CA-8)
-function DialogoDaRetirada({
-  oferta,
-  aoFechar,
-  aoConfirmar,
-}: {
-  oferta: OfertaDoDoador
-  aoFechar: () => void
-  aoConfirmar: () => void
-}) {
-  const confirmar = useConfirmarRetirada()
-  const conectado = useConectado()
-  const formulario = useForm<CorpoDaRetirada>({
-    resolver: zodResolver(corpoDaRetirada),
-    defaultValues: { codigo: '' },
-  })
+type Acoes = {
+  aoCancelar: (oferta: OfertaDoDoador) => void
+  aoRetirar: (oferta: OfertaDoDoador) => void
+}
 
-  function enviar({ codigo }: CorpoDaRetirada) {
-    confirmar.mutate(
-      { id: oferta.id, codigo },
-      {
-        onSuccess: aoConfirmar,
-        onError: (erro) => formulario.setError('codigo', { message: mensagemDoErro(erro) }),
-      },
-    )
-  }
-
+// Primeiro o que espera o doador; as encerradas ficam por último
+function Ofertas({ ofertas, ...acoes }: { ofertas: OfertaDoDoador[] } & Acoes) {
+  const { aRetirar, ativas, encerradas } = agruparOfertas(ofertas)
   return (
-    <Dialog
-      open
-      onOpenChange={(aberto) => {
-        if (!aberto && !confirmar.isPending) aoFechar()
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Confirmar retirada</DialogTitle>
-          <DialogDescription>
-            Digite o código que a instituição mostrar ao buscar {oferta.produto}.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...formulario}>
-          <form
-            noValidate
-            className="space-y-4"
-            onSubmit={(evento) => void formulario.handleSubmit(enviar)(evento)}
-          >
-            <CampoDeTexto control={formulario.control} nome="codigo" rotulo="Código de retirada" />
-            <PrecisaDeConexao />
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={confirmar.isPending}
-                onClick={aoFechar}
-              >
-                Voltar
-              </Button>
-              <Button type="submit" disabled={confirmar.isPending || !conectado}>
-                Confirmar
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <>
+      {aRetirar.length > 0 && (
+        <ul className="space-y-3">
+          {aRetirar.map((oferta) => (
+            <OfertaARetirar key={oferta.id} oferta={oferta} aoRetirar={acoes.aoRetirar} />
+          ))}
+        </ul>
+      )}
+      {ativas.length > 0 && (
+        <ul className="divide-y">
+          {ativas.map((oferta) => (
+            <LinhaDaOferta key={oferta.id} oferta={oferta} aoCancelar={acoes.aoCancelar} />
+          ))}
+        </ul>
+      )}
+      {encerradas.length > 0 && (
+        <div className="space-y-1">
+          <h3 className="text-muted-foreground text-sm font-semibold">Encerradas</h3>
+          <ul className="divide-y">
+            {encerradas.map((oferta) => (
+              <LinhaDaOferta key={oferta.id} oferta={oferta} aoCancelar={acoes.aoCancelar} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
+
+function SituacaoDaLinha({ oferta }: { oferta: OfertaDoDoador }) {
+  return (
+    <Situacao {...VISUAL_DAS_SITUACOES[oferta.situacao]}>
+      {ROTULOS_DAS_SITUACOES[oferta.situacao]}
+    </Situacao>
+  )
+}
+
+function Dados({ oferta }: { oferta: OfertaDoDoador }) {
+  return (
+    <>
+      <span>{ROTULOS_DAS_CATEGORIAS[oferta.categoria]}</span>
+      <span>Validade {dataDaValidade(oferta.validade)}</span>
+      <span>{itensPorExtenso(oferta.itens)}</span>
+      <span>{ROTULOS_DOS_MODOS[oferta.modo]}</span>
+    </>
+  )
+}
+
+function OfertaARetirar({
+  oferta,
+  aoRetirar,
+}: { oferta: OfertaDoDoador } & Pick<Acoes, 'aoRetirar'>) {
+  return (
+    <li>
+      <Destaque>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <span className="min-w-0 text-lg leading-snug font-semibold break-words">
+            {oferta.produto}
+          </span>
+          <SituacaoDaLinha oferta={oferta} />
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-90">
+          <Dados oferta={oferta} />
+        </div>
+        <p className="text-sm break-words opacity-90">{DESTINO_ANONIMO}</p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="destaque" onClick={() => aoRetirar(oferta)}>
+            Confirmar retirada
+          </Button>
+          <Button variant="destaque-contorno" asChild>
+            <Link to={`/doador/ofertas/${oferta.id}/retirada`}>Combinar a retirada</Link>
+          </Button>
+        </div>
+      </Destaque>
+    </li>
   )
 }
 
 function LinhaDaOferta({
   oferta,
   aoCancelar,
-  aoRetirar,
-}: {
-  oferta: OfertaDoDoador
-  aoCancelar: (oferta: OfertaDoDoador) => void
-  aoRetirar: (oferta: OfertaDoDoador) => void
-}) {
+}: { oferta: OfertaDoDoador } & Pick<Acoes, 'aoCancelar'>) {
   return (
-    <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium break-words">{oferta.produto}</span>
-        <span className="text-sm font-medium">{ROTULOS_DAS_SITUACOES[oferta.situacao]}</span>
-      </div>
-      <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span>{ROTULOS_DAS_CATEGORIAS[oferta.categoria]}</span>
-        <span>Validade {dataDaValidade(oferta.validade)}</span>
-        <span>{itensPorExtenso(oferta.itens)}</span>
-        <span>{ROTULOS_DOS_MODOS[oferta.modo]}</span>
-      </div>
-      {temDestino(oferta.situacao) && (
-        <p className="text-muted-foreground text-sm break-words">{DESTINO_ANONIMO}</p>
-      )}
-      {oferta.situacao === 'disponivel' && (
-        <div>
-          <Button variant="outline" size="sm" onClick={() => aoCancelar(oferta)}>
-            Cancelar oferta
-          </Button>
+    <li className="flex gap-3 py-4">
+      <IconeDaCategoria categoria={oferta.categoria} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 font-medium break-words">{oferta.produto}</span>
+          <SituacaoDaLinha oferta={oferta} />
         </div>
-      )}
-      {oferta.situacao === 'conectada' && oferta.codigoDaEntrega && (
-        // Na entrega não há código de retirada nem conversa: o doador entrega ao entregador (SPEC-019)
-        <p className="text-sm">
-          Entrega {oferta.codigoDaEntrega}: entregue ao entregador com este código.
-        </p>
-      )}
-      {oferta.situacao === 'conectada' && !oferta.codigoDaEntrega && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => aoRetirar(oferta)}>
-            Confirmar retirada
-          </Button>
-          <Button size="sm" variant="outline" asChild>
-            <Link to={`/doador/ofertas/${oferta.id}/retirada`}>Combinar a retirada</Link>
-          </Button>
+        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Dados oferta={oferta} />
         </div>
-      )}
+        {temDestino(oferta.situacao) && (
+          <p className="text-muted-foreground text-sm break-words">{DESTINO_ANONIMO}</p>
+        )}
+        {oferta.situacao === 'disponivel' && (
+          <div>
+            <Button variant="outline" size="sm" onClick={() => aoCancelar(oferta)}>
+              Cancelar oferta
+            </Button>
+          </div>
+        )}
+        {oferta.situacao === 'conectada' && oferta.codigoDaEntrega && (
+          // Na entrega não há código de retirada nem conversa: o doador entrega ao entregador (SPEC-019)
+          <p className="text-sm">
+            Entrega {oferta.codigoDaEntrega}: entregue ao entregador com este código.
+          </p>
+        )}
+      </div>
     </li>
   )
 }

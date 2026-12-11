@@ -37,7 +37,7 @@ Os endpoints nascem com esta spec, com `@Perfis('empresa')`. Os schemas ficam em
 
 **Lista (telas 3.1 e 5.6, "Minhas ofertas")**
 
-- **CA-1** · Dado um doador com duas ofertas publicadas, quando ele abre `/doador`, então a seção "Minhas ofertas" lista as duas, a mais nova primeiro, cada uma com o produto, a categoria, a validade ("Validade dd/mm/aaaa"), o número de itens ("1 item" ou "3 itens"), o modo ("Entrega de moto", "Entrega de carro" ou "Só retirada") e a situação.
+- **CA-1** · Dado um doador com duas ofertas publicadas, quando ele abre `/doador`, então a seção "Minhas ofertas" lista as duas, primeiro a que espera a confirmação da retirada, depois as ativas e, por último, as encerradas, e em cada grupo a mais nova primeiro (#286), cada uma com o produto, a categoria, a validade ("Validade dd/mm/aaaa"), o número de itens ("1 item" ou "3 itens"), o modo ("Entrega de moto", "Entrega de carro" ou "Só retirada") e a situação.
 - **CA-2** · Dado uma oferta `disponivel` com a validade em dia, quando o doador a vê na lista, então a situação é "Aguardando conexão".
 - **CA-3** · Dado um doador sem ofertas, quando ele abre `/doador`, então "Minhas ofertas" mostra "Você ainda não publicou ofertas." e o botão "Nova oferta".
 - **CA-4** · Dado ofertas de outro doador, quando o doador chama `GET /api/ofertas`, então elas não vêm na resposta.

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { aceiteDaProposta, type PropostaDaInstituicao } from '@elos/contratos'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Clock } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 
@@ -9,7 +10,9 @@ import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/pag
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
-import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
+import { dataEHoraEmFortaleza, tempoQueFalta } from '@/compartilhado/horario'
+import { IconeDaCategoria } from '@/compartilhado/paginas/Icones'
+import { Situacao } from '@/compartilhado/paginas/Situacao'
 import {
   apagarGuardado,
   guardar,
@@ -62,7 +65,7 @@ export function PaginaProposta() {
           <RetiradaGuardada id={id} />
         ) : (
           <>
-            {state?.aviso && <Aviso>{state.aviso}</Aviso>}
+            {state?.aviso && <Aviso tom="sucesso">{state.aviso}</Aviso>}
             {proposta.isPending && <Carregando />}
             {proposta.isError && <Recusa>{mensagemDoErro(proposta.error)}</Recusa>}
             {proposta.isSuccess && <Detalhe proposta={proposta.data} />}
@@ -136,28 +139,20 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
   const { necessidade } = proposta
   return (
     <>
-      <section className="space-y-1">
-        <p className="text-lg font-medium break-words">{proposta.produto}</p>
-        <ul className="text-muted-foreground space-y-1 text-sm">
-          <li>{ROTULOS_DAS_CATEGORIAS[proposta.categoria]}</li>
-          <li>{proposta.itens === 1 ? '1 item' : `${proposta.itens} itens`}</li>
-          <li>Validade {dataDoDia(proposta.validade)}</li>
-          <li>{proposta.distancia}</li>
-          <li>
-            {necessidade.descricao} · faltam {necessidade.falta} {necessidade.unidade}
-          </li>
-        </ul>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Pontuação {proposta.pontuacao} de 100</h2>
-        <ul className="space-y-1 text-sm">
-          {proposta.componentes.map((componente) => (
-            <li key={componente.nome} className="break-words">
-              {componente.nome} · {componente.nota} · {componente.frase}
+      <section className="flex gap-3">
+        <IconeDaCategoria categoria={proposta.categoria} />
+        <div className="min-w-0 space-y-1">
+          <p className="text-lg font-medium break-words">{proposta.produto}</p>
+          <ul className="text-muted-foreground space-y-1 text-sm">
+            <li>{ROTULOS_DAS_CATEGORIAS[proposta.categoria]}</li>
+            <li>{proposta.itens === 1 ? '1 item' : `${proposta.itens} itens`}</li>
+            <li>Validade {dataDoDia(proposta.validade)}</li>
+            <li>{proposta.distancia}</li>
+            <li>
+              {necessidade.descricao} · faltam {necessidade.falta} {necessidade.unidade}
             </li>
-          ))}
-        </ul>
+          </ul>
+        </div>
       </section>
 
       {proposta.situacao === 'pendente' ? (
@@ -169,6 +164,23 @@ function Detalhe({ proposta }: { proposta: PropostaDaInstituicao }) {
       <Retirada proposta={proposta} />
       {/* Só entre o aceite e a retirada (SPEC-013, CA-12 e CA-13) */}
       {proposta.codigoDeRetirada && <Conversa lado={{ tipo: 'proposta', id: proposta.id }} />}
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Pontuação {proposta.pontuacao} de 100</h2>
+        <ul className="space-y-3 text-sm">
+          {proposta.componentes.map((componente) => (
+            <li key={componente.nome} className="break-words">
+              {componente.nome} · {componente.nota} · {componente.frase}
+              <span aria-hidden className="bg-muted mt-1 block h-2 max-w-md rounded-full">
+                <span
+                  className="bg-primary block h-full rounded-full"
+                  style={{ width: `${Math.min(componente.nota, 100)}%` }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }
@@ -200,6 +212,7 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
   const aceitar = useAceitarProposta()
   const recusar = useRecusarProposta()
   const conectado = useConectado()
+  const resta = tempoQueFalta(proposta.prazo)
   const [aceitando, setAceitando] = useState(false)
   const [recusando, setRecusando] = useState(false)
   const schema = aceiteDaProposta(proposta.necessidade.falta)
@@ -235,7 +248,14 @@ function Resposta({ proposta }: { proposta: PropostaDaInstituicao }) {
 
   return (
     <section className="space-y-4">
-      <p className="text-sm">Responda até {dataEHoraEmFortaleza(proposta.prazo)}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-medium">Responda até {dataEHoraEmFortaleza(proposta.prazo)}</p>
+        {resta && (
+          <Situacao tom="alerta" icone={Clock}>
+            {resta}
+          </Situacao>
+        )}
+      </div>
       {aceitar.isError && <Recusa>{mensagemDoErro(aceitar.error)}</Recusa>}
       {recusar.isError && <Recusa>{mensagemDoErro(recusar.error)}</Recusa>}
 

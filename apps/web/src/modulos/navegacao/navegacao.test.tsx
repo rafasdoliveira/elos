@@ -23,6 +23,18 @@ function proposta(id: string, situacao: string) {
   }
 }
 
+function telaEstreita() {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (consulta) =>
+      ({
+        matches: consulta.includes('max-width'),
+        media: consulta,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  )
+}
+
 async function menuDe(perfil: string, caminho: string, extras = {}) {
   rotear({ 'GET /auth/sessao': [{ corpo: { perfil } }], ...extras })
   renderizarRotas(rotas, caminho)
@@ -142,27 +154,32 @@ describe('Barra lateral por perfil (#178)', () => {
 
   it('no celular, escolher um item fecha o menu', async () => {
     // Arrange
-    vi.spyOn(window, 'matchMedia').mockImplementation(
-      (consulta) =>
-        ({
-          matches: consulta.includes('max-width'),
-          media: consulta,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        }) as unknown as MediaQueryList,
-    )
-    rotear({
-      'GET /auth/sessao': [{ corpo: { perfil: 'instituicao' } }],
-      'GET /propostas': [{ corpo: [] }],
-    })
-    renderizarRotas(rotas, '/instituicao')
+    telaEstreita()
+    rotear({ 'GET /auth/sessao': [{ corpo: { perfil: 'admin' } }] })
+    renderizarRotas(rotas, '/admin')
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir o menu' }))
 
     // Act
-    fireEvent.click(screen.getByRole('link', { name: 'Propostas' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Denúncias' }))
 
     // Assert
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('no celular, a instituição troca de página pela barra de baixo, sem abrir o menu', async () => {
+    // Arrange
+    telaEstreita()
+
+    // Act
+    const menu = await menuDe('instituicao', '/instituicao/propostas', {
+      'GET /propostas': [{ corpo: [proposta('7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f', 'pendente')] }],
+    })
+
+    // Assert
+    expect(menu.getByRole('link', { name: /Propostas/ })).toHaveAttribute('aria-current', 'page')
+    expect(await menu.findByLabelText('1 aguardando resposta')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir o menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
   })
 
   it('sem sessão, a entrada não tem menu e mostra a apresentação do Elos', async () => {

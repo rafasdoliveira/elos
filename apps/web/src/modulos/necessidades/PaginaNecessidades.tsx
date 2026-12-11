@@ -3,13 +3,15 @@ import {
   type NecessidadeDaInstituicao,
   type SituacaoDaNecessidade,
 } from '@elos/contratos'
+import { ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { useGuardadoSemConexao } from '@/compartilhado/guardados'
-import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { IconeDaCategoria } from '@/compartilhado/paginas/Icones'
+import { Aviso, Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
 import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
@@ -73,8 +75,8 @@ export function PaginaNecessidades() {
         </Link>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
-        {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
-        {encerrada && <Aviso>Necessidade encerrada.</Aviso>}
+        {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
+        {encerrada && <Aviso tom="sucesso">Necessidade encerrada.</Aviso>}
         {encerrar.isError && <Recusa>{mensagemDoErro(encerrar.error)}</Recusa>}
 
         <Tabs
@@ -153,7 +155,13 @@ function Lista({
     )
   }
   if (necessidades.isPending) return <Carregando />
-  if (necessidades.isError) return <Recusa>{mensagemDoErro(necessidades.error)}</Recusa>
+  if (necessidades.isError) {
+    return (
+      <Recusa aoTentar={() => void necessidades.refetch()}>
+        {mensagemDoErro(necessidades.error)}
+      </Recusa>
+    )
+  }
   return <Itens necessidades={necessidades.data} aoEncerrar={aoEncerrar} />
 }
 
@@ -165,7 +173,11 @@ function Itens({
   aoEncerrar: (necessidade: NecessidadeDaInstituicao) => void
 }) {
   if (necessidades.length === 0) {
-    return <p className="text-muted-foreground text-sm">Nenhuma necessidade aqui.</p>
+    return (
+      <Vazio icone={ListChecks} titulo="Nenhuma necessidade aqui.">
+        Registre o que a instituição precisa, e a plataforma procura doações que combinem.
+      </Vazio>
+    )
   }
   return (
     <ul className="divide-y">
@@ -185,28 +197,31 @@ function Item({
 }) {
   const encerramento = textoDoEncerramento(necessidade)
   return (
-    <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium break-words">{necessidade.descricao}</span>
-        <span className="text-sm font-medium">{quantidadeAtendida(necessidade)}</span>
-      </div>
-      <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span>{ROTULOS_DAS_CATEGORIAS[necessidade.categoria]}</span>
-        <span>{prioridadePorExtenso(necessidade.prioridade)}</span>
-        {necessidade.dataLimite && <span>Até {dataDoDia(necessidade.dataLimite)}</span>}
-      </div>
-      {encerramento && <p className="text-sm">{encerramento}</p>}
-      {/* Só a aberta muda; a api recusa as outras do mesmo jeito (CA-18) */}
-      {necessidade.situacao === 'aberta' && (
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/instituicao/necessidades/${necessidade.id}/editar`}>Editar</Link>
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => aoEncerrar(necessidade)}>
-            Encerrar
-          </Button>
+    <li className="flex gap-3 py-4">
+      <IconeDaCategoria categoria={necessidade.categoria} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium break-words">{necessidade.descricao}</span>
+          <span className="text-sm font-medium">{quantidadeAtendida(necessidade)}</span>
         </div>
-      )}
+        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <span>{ROTULOS_DAS_CATEGORIAS[necessidade.categoria]}</span>
+          <span>{prioridadePorExtenso(necessidade.prioridade)}</span>
+          {necessidade.dataLimite && <span>Até {dataDoDia(necessidade.dataLimite)}</span>}
+        </div>
+        {encerramento && <p className="text-sm">{encerramento}</p>}
+        {/* Só a aberta muda; a api recusa as outras do mesmo jeito (CA-18) */}
+        {necessidade.situacao === 'aberta' && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/instituicao/necessidades/${necessidade.id}/editar`}>Editar</Link>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => aoEncerrar(necessidade)}>
+              Encerrar
+            </Button>
+          </div>
+        )}
+      </div>
     </li>
   )
 }

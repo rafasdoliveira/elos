@@ -101,7 +101,7 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
           ))}
         </ul>
       )}
-      {denunciou && <Aviso>Denúncia enviada. A administração vai analisar.</Aviso>}
+      {denunciou && <Aviso tom="sucesso">Denúncia enviada. A administração vai analisar.</Aviso>}
       <DialogoDaDenuncia
         lado={lado}
         mensagemId={denunciando}

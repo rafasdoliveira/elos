@@ -42,11 +42,27 @@ export function ConteudoDaPagina({
   return <div className={cn('space-y-4', className)}>{children}</div>
 }
 
+// O que espera uma ação da pessoa vem neste bloco, no topo da tela
+export function Destaque({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      className={cn(
+        'bg-destaque text-destaque-foreground flex flex-col gap-3 rounded-2xl p-4 sm:p-5',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
 // Cartão de seção dentro da página (tabelas e listas do protótipo)
 export function Secao({ className, children, ...props }: React.ComponentProps<'section'>) {
   return (
     <section
-      className={cn('bg-card space-y-4 rounded-xl border p-6 shadow-sm empty:hidden', className)}
+      className={cn(
+        'bg-card space-y-4 rounded-xl border p-4 shadow-sm sm:p-6 empty:hidden',
+        className,
+      )}
       {...props}
     >
       {children}

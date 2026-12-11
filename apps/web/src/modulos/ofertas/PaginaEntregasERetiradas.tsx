@@ -1,8 +1,10 @@
 import { ROTULOS_DA_SITUACAO_DA_ENTREGA, type ChegadaDoDoador } from '@elos/contratos'
+import { Package, Truck } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
-import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { IconeEmCaixa } from '@/compartilhado/paginas/Icones'
+import { Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
 import {
   CabecalhoDaPagina,
   ConteudoDaPagina,
@@ -47,12 +49,16 @@ export function PaginaEntregasERetiradas() {
       <ConteudoDaPagina>
         <Secao>
           {chegadas.isPending && <Carregando />}
-          {chegadas.isError && <Recusa>{mensagemDoErro(chegadas.error)}</Recusa>}
+          {chegadas.isError && (
+            <Recusa aoTentar={() => void chegadas.refetch()}>
+              {mensagemDoErro(chegadas.error)}
+            </Recusa>
+          )}
           {chegadas.data?.length === 0 && (
-            <p className="text-muted-foreground text-sm">
+            <Vazio icone={Truck}>
               Nenhuma entrega ou retirada ainda. Elas aparecem aqui depois que uma instituição
               aceita a sua doação.
-            </p>
+            </Vazio>
           )}
           {chegadas.data && chegadas.data.length > 0 && (
             <ul aria-label="Entregas e retiradas" className="divide-y">
@@ -60,13 +66,18 @@ export function PaginaEntregasERetiradas() {
                 <li key={chegada.oferta}>
                   <Link
                     to={destino(chegada)}
-                    className="hover:bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-3"
+                    className="hover:bg-muted/50 flex items-center gap-3 rounded-md px-2 py-3"
                   >
-                    <span className="space-y-0.5">
-                      <span className="block font-medium">{chegada.produto}</span>
-                      <span className="text-muted-foreground block text-sm">{forma(chegada)}</span>
+                    <IconeEmCaixa icone={chegada.forma === 'retirada' ? Package : Truck} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                      <span className="min-w-0 space-y-0.5 break-words">
+                        <span className="block font-medium">{chegada.produto}</span>
+                        <span className="text-muted-foreground block text-sm">
+                          {forma(chegada)}
+                        </span>
+                      </span>
+                      <span className="text-sm font-medium sm:text-right">{situacao(chegada)}</span>
                     </span>
-                    <span className="text-sm">{situacao(chegada)}</span>
                   </Link>
                 </li>
               ))}
