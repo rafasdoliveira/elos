@@ -2,3 +2,4 @@
 export { ImpactoDoElos } from './ImpactoDoElos'
 export { NossoImpacto } from './NossoImpacto'
 export { OQueRecebemos } from './OQueRecebemos'
+export { useImpactoDaPlataforma } from './consultas'

@@ -12,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Search } from 'lucide-react'
 import { useId } from 'react'
 import { useForm, useWatch, type Control } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
 import { mensagemDoErro } from '@/compartilhado/api'
@@ -106,6 +106,7 @@ export function PaginaCadastro() {
   const cadastrarDoador = useCadastrarDoador()
   const cadastrarInstituicao = useCadastrarInstituicao()
   const navegar = useNavigate()
+  const [parametros] = useSearchParams()
   const formulario = useForm<Entrada, unknown, Saida>({
     resolver: zodResolver(formularioDoCadastro),
     defaultValues: {
@@ -117,7 +118,8 @@ export function PaginaCadastro() {
       razaoSocial: '',
       endereco: '',
       consultaIndisponivel: false,
-      tipo: 'doador',
+      // A apresentação já traz o tipo escolhido (SPEC-029, CA-6 a CA-8)
+      tipo: parametros.get('tipo') === 'instituicao' ? 'instituicao' : 'doador',
       frente: '',
       responsavelTecnico: '',
       registroNoConselho: '',
