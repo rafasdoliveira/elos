@@ -118,12 +118,15 @@ describe('PaginaCadastro', () => {
     // Act
     await consultar()
     preencherOResto()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(
       await screen.findByText('Não encontramos este CNPJ na Receita Federal. Confira os números.'),
     ).toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-4 · CNPJ não ativo mostra a situação em minúsculas e não deixa enviar', async () => {
@@ -134,6 +137,7 @@ describe('PaginaCadastro', () => {
     // Act
     await consultar()
     preencherOResto()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(
@@ -141,7 +145,9 @@ describe('PaginaCadastro', () => {
         'Este CNPJ está baixada na Receita Federal. Só CNPJ ativo pode se cadastrar.',
       ),
     ).toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-5 · CNPJ já cadastrado orienta a entrar ou recuperar a senha', async () => {
@@ -151,6 +157,7 @@ describe('PaginaCadastro', () => {
 
     // Act
     await consultar()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     const recusa = await screen.findByText(
@@ -162,7 +169,9 @@ describe('PaginaCadastro', () => {
       'href',
       '/recuperar-senha',
     )
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-6 · com a consulta fora do ar, pede razão social e endereço e os envia', async () => {
@@ -389,10 +398,13 @@ describe('PaginaCadastro', () => {
 
     // Act
     preencher('CNPJ', '11.444.777/0001-61')
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     await waitFor(() => expect(screen.queryByText('CNPJ ativo')).not.toBeInTheDocument())
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('limita o tamanho do CNPJ, do responsável, do e-mail e da senha (#275)', async () => {
