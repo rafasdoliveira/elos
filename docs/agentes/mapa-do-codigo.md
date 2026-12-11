@@ -115,6 +115,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/modulos/navegacao/`        | `Raiz` das rotas: nas áreas `/instituicao`, `/doador` e `/admin`, a barra lateral do perfil (`BarraLateral`, com o contador de propostas e o "Sair") e, no celular da instituição e do doador, a `BarraInferior`, com os itens de `itens.ts` (#285); no `/` e no `/por-tras-do-elos`, a largura inteira da apresentação; nas demais, a entrada em duas colunas do protótipo, com o impacto no `/entrar` (#178) |
 | `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho, e o tempo que falta para um prazo |
+| `src/compartilhado/documentos.ts` | `cnpjComMascara`: a máscara do CNPJ, inclusive o alfanumérico (fila de cadastros e listas da auditoria) |
 | `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
 | `src/compartilhado/Ajuda.tsx` | Botão de ajuda (ícone de informação) com a explicação de um campo num tooltip, que abre pelo mouse, pelo foco e pelo toque |
 | `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a ajuda ao lado dele (`ajuda`), a legenda, o `maxLength` (`maximo`) e a mensagem do schema embaixo |

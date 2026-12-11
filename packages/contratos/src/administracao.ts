@@ -67,9 +67,9 @@ export const necessidadesNaAuditoria = z.array(necessidadeNaAuditoria)
 
 export const conexaoNaAuditoria = z.object({
   id: z.uuid(),
-  doador: z.object({ razaoSocial: z.string() }),
+  doador: identificacao,
   produto: z.string(),
-  instituicao: z.object({ razaoSocial: z.string() }),
+  instituicao: identificacao,
   necessidade: z.object({ descricao: z.string() }),
   situacao: situacaoDaProposta,
   prazo: z.iso.datetime(),
@@ -99,8 +99,6 @@ export const detalheDaAuditoria = z.object({
       atendido: z.number().int().nonnegative(),
       unidade: unidadeDaNecessidade,
     }),
-    doador: identificacao,
-    instituicao: identificacao,
     respondidaEm: z.iso.datetime().nullable(),
     devolvidaEm: z.iso.datetime().nullable(),
   }),

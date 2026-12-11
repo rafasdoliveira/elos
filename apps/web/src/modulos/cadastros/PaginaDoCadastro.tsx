@@ -37,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
 
 import { useAprovar, useCadastro, useRecusar } from './consultas'
-import { cnpjComMascara } from './formato'
+import { cnpjComMascara } from '@/compartilhado/documentos'
 import type { EstadoDaFila } from './PaginaFila'
 
 // "3999 · Associação Privada"; um código fora da tabela aparece sozinho (SPEC-005, CA-4)

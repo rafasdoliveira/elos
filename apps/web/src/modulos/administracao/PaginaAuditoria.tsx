@@ -12,6 +12,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
+import { cnpjComMascara } from '@/compartilhado/documentos'
 import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
@@ -239,6 +240,7 @@ function LinhaDaOferta({ oferta }: { oferta: OfertaNaAuditoria }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm">
       <span className="font-medium">{oferta.doador.razaoSocial}</span>
+      <span className="text-muted-foreground text-xs">{cnpjComMascara(oferta.doador.cnpj)}</span>
       <span>{oferta.produto}</span>
       <span className="text-muted-foreground flex items-center gap-1.5">
         <IconeDaCategoria categoria={oferta.categoria} />
@@ -288,6 +290,9 @@ function LinhaDaNecessidade({ necessidade }: { necessidade: NecessidadeNaAuditor
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm">
       <span className="font-medium">{necessidade.instituicao.razaoSocial}</span>
+      <span className="text-muted-foreground text-xs">
+        {cnpjComMascara(necessidade.instituicao.cnpj)}
+      </span>
       <span>{necessidade.descricao}</span>
       <span className="text-muted-foreground flex items-center gap-1.5">
         <IconeDaCategoria categoria={necessidade.categoria} />
@@ -347,9 +352,13 @@ function LinhaDaConexao({ conexao, volta }: { conexao: ConexaoNaAuditoria; volta
         className="hover:bg-muted flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm"
       >
         <span className="font-medium">{conexao.doador.razaoSocial}</span>
+        <span className="text-muted-foreground text-xs">{cnpjComMascara(conexao.doador.cnpj)}</span>
         <span>{conexao.produto}</span>
         <span className="text-muted-foreground">→</span>
         <span className="font-medium">{conexao.instituicao.razaoSocial}</span>
+        <span className="text-muted-foreground text-xs">
+          {cnpjComMascara(conexao.instituicao.cnpj)}
+        </span>
         <span>{conexao.necessidade.descricao}</span>
         <Situacao tom={visual.tom} icone={visual.icone}>
           {ROTULOS_DAS_PROPOSTAS[conexao.situacao]}
