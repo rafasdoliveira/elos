@@ -10,6 +10,8 @@ describe('temContato (SPEC-013)', () => {
     ['me liga no (85) 99876-5432'],
     ['9 9876 5432'],
     ['contato@padaria.com.br'],
+    ['meu e-mail: joao.silva@empresa.org'],
+    ['x a@b.com y'],
     ['12.345.678/0001-90'],
     ['12345678000190'],
     ['https://exemplo.com'],
@@ -29,6 +31,8 @@ describe('temContato (SPEC-013)', () => {
     ['dia 12/12 entre 9 e 10'],
     ['Posso buscar amanhã às 14h30?'],
     ['ok.combinado, até lá'],
+    ['combinado@sexta.'],
+    ['a.'.repeat(250)],
   ])('CA-10 · deixa passar "%s"', (texto) => {
     // Act
     const bloqueado = temContato(texto)

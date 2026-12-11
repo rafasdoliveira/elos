@@ -20,7 +20,11 @@ self.addEventListener('activate', (evento) => {
 function guardarNoCache(chave, resposta) {
   if (!resposta.ok) return
   const copia = resposta.clone()
-  caches.open(CACHE).then((cache) => cache.put(chave, copia))
+  // O cache é só para abrir sem conexão: sem espaço ou com o cache apagado, a resposta segue sem ele
+  caches
+    .open(CACHE)
+    .then((cache) => cache.put(chave, copia))
+    .catch(() => {})
 }
 
 self.addEventListener('fetch', (evento) => {
