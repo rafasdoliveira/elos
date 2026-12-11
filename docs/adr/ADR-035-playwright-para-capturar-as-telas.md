@@ -1,10 +1,10 @@
 # ADR-035 · Adotar o Playwright para capturar as telas do web
 
-- **Situação:** proposta
+- **Situação:** aceita
 - **Data:** 2026-12-11
 - **Decisores:** equipe do Elos
 - **Proposta por:** @AMorlin
-- **Aceita por:** —
+- **Aceita por:** @AMorlin, 2026-12-11
 - **Relacionadas:** #278, #277, SPEC-004, SPEC-006, SPEC-007, SPEC-008, SPEC-009, SPEC-011, SPEC-016, SPEC-020, SPEC-021, SPEC-022
 
 ## Contexto
@@ -36,7 +36,7 @@ Os testes do web rodam no jsdom, que não mede layout: as conferências manuais 
 
 Conferência antes de aceitar:
 
-- [ ] O contexto se entende sem ter participado da conversa
+- [x] O contexto se entende sem ter participado da conversa
 - [x] Há pelo menos uma alternativa real, com o motivo da recusa
 - [x] Há pelo menos uma consequência negativa
 - [x] A decisão diz onde é verificada (script e skill)

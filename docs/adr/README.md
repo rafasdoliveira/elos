@@ -42,4 +42,4 @@ Os ADRs 001 a 005 vêm do template e valem para todo projeto criado a partir del
 | [032](ADR-032-implantacao-com-docker-compose-local-e-deploy-do-adr-010.md) | Implantar sem Kubernetes: Docker Compose na máquina local e, no servidor, o deploy do ADR-010 | aceita |
 | [033](ADR-033-renomear-o-projeto-para-elos.md) | Renomear o projeto de Prato Cheio para Elos | aceita |
 | [034](ADR-034-nuvem-privada-com-cloudflare-tunnel.md) | Implantar na nuvem privada de um integrante da equipe, com entrada pelo Cloudflare Tunnel | aceita |
-| [035](ADR-035-playwright-para-capturar-as-telas.md) | Adotar o Playwright para capturar as telas do web | proposta |
+| [035](ADR-035-playwright-para-capturar-as-telas.md) | Adotar o Playwright para capturar as telas do web | aceita |
