@@ -1,9 +1,9 @@
 # SPEC-031 · Mostrar a quantidade da doação na proposta
 
-- **Situação:** rascunho
+- **Situação:** aprovada
 - **Dono:** @rafasdoliveira
 - **Autor:** @rafasdoliveira
-- **Aprovada por:** —
+- **Aprovada por:** @rafasdoliveira, 2026-12-11
 - **Data:** 2026-12-11
 - **HU:** #290
 - **Issue:** —
@@ -71,7 +71,7 @@ Doação usada nos exemplos, salvo quando o critério diz outra: 50 unidades de 
 
 ## Riscos e perguntas
 
-- **O produto de cada linha não tem nome.** A oferta guarda um nome só para tudo, e cada item tem apenas quantidade, peso e medidas. A instituição vê as linhas separadas, mas não qual é o arroz e qual é o feijão, a não ser que o doador escreva no nome da oferta. Proposta: entregar assim e, se fizer falta, pedir um nome por item ao publicar, numa HU própria, porque muda o formulário do doador e o banco. Não bloqueia nenhum `CA-N`.
+- **O produto de cada linha não tem nome.** A oferta guarda um nome só para tudo, e cada item tem apenas quantidade, peso e medidas. A instituição vê as linhas separadas, mas não qual é o arroz e qual é o feijão, a não ser que o doador escreva no nome da oferta. Proposta: entregar assim e, se fizer falta, pedir um nome por item ao publicar, numa HU própria, porque muda o formulário do doador e o banco. Decidido em 2026-12-11 com @rafasdoliveira: entregar sem o nome. Não bloqueia nenhum `CA-N`.
 - **E-mail (CA-6).** A HU não cita o e-mail; ele entrou porque traz a mesma contagem enganosa e é o primeiro lugar em que a instituição a vê. Não bloqueia nenhum outro `CA-N`.
 - **Specs alteradas.** Na implementação, o CA-4 da SPEC-011 e o CA-10 da SPEC-010 deixam de falar em quantidade de itens e apontam para esta spec.
 
