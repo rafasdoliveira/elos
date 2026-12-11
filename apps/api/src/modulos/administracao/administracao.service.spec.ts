@@ -98,7 +98,7 @@ function detalhe() {
   }
 }
 
-function montar(dados = detalhe()) {
+function montar(dados: object = detalhe()) {
   const prisma = {
     oferta: { findMany: vi.fn().mockResolvedValue([oferta()]) },
     necessidade: { findMany: vi.fn().mockResolvedValue([necessidade()]) },
