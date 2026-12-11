@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 // Oferta do estabelecimento doador (SPEC-007)
 
-export const MENSAGEM_DE_VALIDADE_VENCIDA =
-  'A validade já passou. Ofertas vencidas não podem ser publicadas.'
+export const MENSAGEM_DE_VALIDADE_CURTA =
+  'A validade precisa ser a partir de amanhã. Produtos que vencem hoje não podem ser doados pelo Elos.'
 export const MENSAGEM_DE_CATEGORIA_FECHADA = 'Esta categoria ainda não está aberta.'
 
 const OBRIGATORIO = 'Campo obrigatório.'
@@ -58,7 +58,7 @@ export const camposDaNovaOferta = z.object({
     .min(1, { error: OBRIGATORIO })
     .max(120, { error: 'Use até 120 caracteres.' }),
   categoria: categoriaDaOferta,
-  // AAAA-MM-DD, o dia em Fortaleza; a api recusa a que já passou (CA-10)
+  // AAAA-MM-DD, o dia em Fortaleza; a api recusa a de hoje ou anterior (CA-10)
   validade: z.iso.date({ error: OBRIGATORIO }),
   condicoes: z.string().trim().max(500, { error: 'Use até 500 caracteres.' }).optional(),
   itens: z
@@ -180,7 +180,8 @@ export function hojeEmFortaleza(agora: Date): string {
   return DIA_EM_FORTALEZA.format(agora)
 }
 
-// A validade de hoje ainda vale (CA-11)
-export function validadeJaPassou(validade: string, agora: Date): boolean {
-  return validade < hojeEmFortaleza(agora)
+// A validade de hoje não basta: a conexão, o prazo da proposta e a entrega podem passar dela, e o
+// produto chegaria vencido (CA-10, #269)
+export function validadeAntesDeAmanha(validade: string, agora: Date): boolean {
+  return validade <= hojeEmFortaleza(agora)
 }

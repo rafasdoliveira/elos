@@ -12,6 +12,8 @@ import type { PrismaService } from '../../compartilhado/prisma/prisma.service.js
 import type { Sessao } from '../../compartilhado/sessao/guarda-de-sessao.js'
 import { OfertasService } from './ofertas.service.js'
 
+const MENSAGEM =
+  'A validade precisa ser a partir de amanhã. Produtos que vencem hoje não podem ser doados pelo Elos.'
 const DOADOR: Sessao = { contaId: '0f1e2d3c-4b5a-4968-8776-655443322110', perfil: 'empresa' }
 const ID_DO_DOADOR = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d'
 const ID_DA_OFERTA = '7d3c1f9e-2b4a-4c8d-9e6f-1a2b3c4d5e6f'
@@ -115,18 +117,28 @@ describe('OfertasService.publicar', () => {
     const publicacao = service.publicar(oferta({ validade: '2026-12-07' }), DOADOR)
 
     // Assert
-    await expect(publicacao).rejects.toThrow(
-      new BadRequestException('A validade já passou. Ofertas vencidas não podem ser publicadas.'),
-    )
+    await expect(publicacao).rejects.toThrow(new BadRequestException(MENSAGEM))
     expect(prisma.oferta.create).not.toHaveBeenCalled()
   })
 
-  it('CA-11 · aceita a validade de hoje em Fortaleza', async () => {
+  it('CA-10 · recusa a validade de hoje em Fortaleza com a mesma mensagem', async () => {
     // Arrange
     const { service, prisma } = montar()
 
     // Act
-    await service.publicar(oferta({ validade: '2026-12-08' }), DOADOR)
+    const publicacao = service.publicar(oferta({ validade: '2026-12-08' }), DOADOR)
+
+    // Assert
+    await expect(publicacao).rejects.toThrow(new BadRequestException(MENSAGEM))
+    expect(prisma.oferta.create).not.toHaveBeenCalled()
+  })
+
+  it('CA-11 · aceita a validade de amanhã em Fortaleza', async () => {
+    // Arrange
+    const { service, prisma } = montar()
+
+    // Act
+    await service.publicar(oferta({ validade: '2026-12-09' }), DOADOR)
 
     // Assert
     expect(prisma.oferta.create).toHaveBeenCalled()

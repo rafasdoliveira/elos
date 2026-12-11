@@ -176,7 +176,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/saude.ts`   | `respostaDaSaude`: resposta do `GET /saude`          |
 | `src/auth.ts`    | `perfil`, `entrada`, `pedidoDeLink`, `confirmacaoDeEmail`, `novaSenha`, `respostaDaSessao` e a mensagem do e-mail não confirmado (SPEC-002) |
 | `src/cadastros.ts` | `filaDeCadastros`, `detalheDoCadastro`, `recusaDeCadastro` e a mensagem do cadastro já analisado (SPEC-003); `tipoDeCadastro` e os dados da instituição (SPEC-005) |
-| `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeJaPassou`, com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
+| `src/ofertas.ts` | `novaOferta`, `respostaDaOferta`, `modoDaEntrega` (moto, carro ou só retirada) e `validadeAntesDeAmanha` (a validade precisa ser a partir de amanhã, #269), com o dia em Fortaleza (SPEC-007); `ofertasDoDoador` e as mensagens do cancelamento (SPEC-008) |
 | `src/mensagens.ts` | `temContato` (a regra de bloqueio), `novaMensagem`, `mensagemDaConversa` e as mensagens da conversa (SPEC-013) |
 | `src/impacto.ts` | `impactoDaPlataforma`, `impactoDoDoador`, `impactoDaInstituicao` (os dois são o `impactoProprio`), `MINIMO_DA_AGREGACAO` e `arredondarKg` (SPEC-014 a SPEC-016) |
 | `src/pontuacao.ts` | `valoresDaPontuacao`, `edicaoDaPontuacao`, `historicoDaPontuacao`, os limites e os `VALORES_INICIAIS_DA_PONTUACAO` (SPEC-021) |

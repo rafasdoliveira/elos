@@ -7,7 +7,7 @@ import {
   novaOferta,
   ofertasDoDoador,
   respostaDaOferta,
-  validadeJaPassou,
+  validadeAntesDeAmanha,
   type ItemDaOferta,
 } from './ofertas.js'
 
@@ -108,30 +108,41 @@ describe('modoDaEntrega', () => {
   })
 })
 
-describe('validadeJaPassou', () => {
-  it('CA-10 · a validade de ontem em Fortaleza já passou, mesmo depois da meia-noite em UTC', () => {
+describe('validadeAntesDeAmanha', () => {
+  it('CA-10 · recusa a validade de ontem em Fortaleza', () => {
     // Arrange
     const agora = new Date('2026-12-09T02:00:00Z') // 08/12, 23:00 em Fortaleza
 
     // Act
-    const passou = validadeJaPassou('2026-12-07', agora)
+    const recusada = validadeAntesDeAmanha('2026-12-07', agora)
 
     // Assert
-    expect(passou).toBe(true)
+    expect(recusada).toBe(true)
   })
 
-  it('CA-11 · a validade de hoje em Fortaleza ainda vale, mesmo já sendo amanhã em UTC', () => {
+  it('CA-10 · recusa a validade de hoje em Fortaleza, mesmo já sendo amanhã em UTC', () => {
     // Arrange
     const agora = new Date('2026-12-09T02:00:00Z') // 08/12, 23:00 em Fortaleza
 
     // Act
-    const passou = validadeJaPassou('2026-12-08', agora)
+    const recusada = validadeAntesDeAmanha('2026-12-08', agora)
 
     // Assert
-    expect(passou).toBe(false)
+    expect(recusada).toBe(true)
   })
 
-  it('CA-11 · hoje em Fortaleza é o dia de lá, não o de UTC', () => {
+  it('CA-11 · aceita a validade de amanhã em Fortaleza', () => {
+    // Arrange
+    const agora = new Date('2026-12-09T02:00:00Z') // 08/12, 23:00 em Fortaleza
+
+    // Act
+    const recusada = validadeAntesDeAmanha('2026-12-09', agora)
+
+    // Assert
+    expect(recusada).toBe(false)
+  })
+
+  it('CA-10 · hoje em Fortaleza é o dia de lá, não o de UTC', () => {
     // Act
     const hoje = hojeEmFortaleza(new Date('2026-12-09T02:00:00Z'))
 

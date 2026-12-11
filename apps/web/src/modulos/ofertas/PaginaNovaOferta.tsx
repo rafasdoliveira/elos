@@ -1,10 +1,10 @@
 import {
-  MENSAGEM_DE_VALIDADE_VENCIDA,
+  MENSAGEM_DE_VALIDADE_CURTA,
   camposDaNovaOferta,
   exigirTelefoneParaEntrega,
   itemDaOferta,
   modoDaEntrega,
-  validadeJaPassou,
+  validadeAntesDeAmanha,
   type CategoriaDaOferta,
   type ItemDaOferta,
 } from '@elos/contratos'
@@ -53,9 +53,9 @@ const MAXIMO_DE_ITENS = 20
 const formularioDaOferta = camposDaNovaOferta
   .extend({
     validade: camposDaNovaOferta.shape.validade.refine(
-      (validade) => !validadeJaPassou(validade, new Date()),
+      (validade) => !validadeAntesDeAmanha(validade, new Date()),
       {
-        error: MENSAGEM_DE_VALIDADE_VENCIDA,
+        error: MENSAGEM_DE_VALIDADE_CURTA,
       },
     ),
   })

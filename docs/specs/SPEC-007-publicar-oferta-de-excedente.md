@@ -61,8 +61,10 @@ A oferta é retirada no endereço do cadastro do doador (SPEC-001), que não é 
 
 **Validade**
 
-- **CA-10** · Dado a validade anterior a hoje no horário de Fortaleza (`America/Fortaleza`), quando o doador publica, então o campo mostra "A validade já passou. Ofertas vencidas não podem ser publicadas." e nada é enviado; um `POST /api/ofertas` com essa validade responde 400 com a mesma mensagem.
-- **CA-11** · Dado a validade igual a hoje no horário de Fortaleza, quando o doador publica, então a oferta é aceita.
+- **CA-10** · Dado a validade igual a hoje ou anterior, no horário de Fortaleza (`America/Fortaleza`), quando o doador publica, então o campo mostra "A validade precisa ser a partir de amanhã. Produtos que vencem hoje não podem ser doados pelo Elos." e nada é enviado; um `POST /api/ofertas` com essa validade responde 400 com a mesma mensagem.
+- **CA-11** · Dado a validade de amanhã no horário de Fortaleza, quando o doador publica, então a oferta é aceita.
+
+> Revisão de 2026-12-10 (#269): a validade de hoje passou a ser recusada. Antes, o CA-10 recusava só a anterior a hoje, e o CA-11 aceitava a de hoje. Uma oferta publicada no fim do dia vencia antes que a conexão, o prazo da proposta e a entrega terminassem. A expiração das ofertas já publicadas não muda: a de hoje continua valendo até o fim do dia.
 
 **Categoria e condições**
 

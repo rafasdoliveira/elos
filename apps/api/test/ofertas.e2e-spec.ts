@@ -21,6 +21,8 @@ const limiteDesligado = {
 }
 
 const UM_DIA = 24 * 60 * 60 * 1000
+const MENSAGEM_DA_VALIDADE =
+  'A validade precisa ser a partir de amanhã. Produtos que vencem hoje não podem ser doados pelo Elos.'
 
 let app: INestApplication<App>
 let prisma: PrismaService
@@ -195,13 +197,22 @@ describe('Publicar oferta (e2e)', () => {
     // Assert
     expect(resposta.status).toBe(400)
     expect(resposta.body).toMatchObject({
-      mensagem: 'A validade já passou. Ofertas vencidas não podem ser publicadas.',
+      mensagem: MENSAGEM_DA_VALIDADE,
     })
   })
 
-  it('CA-11 · aceita a validade de hoje', async () => {
+  it('CA-10 · recusa a validade de hoje com 400 e a mesma mensagem', async () => {
     // Act
     const resposta = await publicar(oferta({ validade: dia(0) }))
+
+    // Assert
+    expect(resposta.status).toBe(400)
+    expect(resposta.body).toMatchObject({ mensagem: MENSAGEM_DA_VALIDADE })
+  })
+
+  it('CA-11 · aceita a validade de amanhã', async () => {
+    // Act
+    const resposta = await publicar(oferta({ validade: dia(1) }))
 
     // Assert
     expect(resposta.status).toBe(201)
@@ -401,7 +412,11 @@ describe('Minhas ofertas (e2e)', () => {
 
   it('CA-11 · não expira a oferta com a validade de hoje', async () => {
     // Arrange
-    const id = await publicada({ validade: dia(0) })
+    const id = await publicada()
+    await prisma.oferta.update({
+      where: { id },
+      data: { validade: new Date(`${dia(0)}T00:00:00Z`) },
+    })
 
     // Act
     await app.get(OfertasService).expirarVencidas(new Date())
