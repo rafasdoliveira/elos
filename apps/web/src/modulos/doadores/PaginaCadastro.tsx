@@ -158,7 +158,9 @@ export function PaginaCadastro() {
       { cnpj: valor, tipo: formulario.getValues('tipo') },
       {
         onSuccess: (resposta) => {
-          setAvisoDeEnvio(undefined)
+          if (resposta.resultado === 'ativo' || resposta.resultado === 'indisponivel') {
+            setAvisoDeEnvio(undefined)
+          }
           formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel')
         },
       },
