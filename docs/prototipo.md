@@ -113,4 +113,4 @@ O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5
 | D17 | 2.1, 3.1, 5.2, 5.6           | Números próprios no mês e no total, por categoria ("no mês" no lugar de "nos últimos 30 dias"); mensagem para quem ainda não tem doação concluída                  | ADR-028 (aceito), #49, #64 | pendente |
 | D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | aplicado |
 
-**D18 aplicado em 2026-12-10 (#253):** "Prato Cheio" trocado por "Elos" nas cinco páginas (textos, componentes e nomes de camadas); a busca no fim não achou nenhuma ocorrência. Falta só renomear o arquivo no Figma, que é feito à mão.
+**D18 aplicado em 2026-12-10 (#253):** "Prato Cheio" trocado por "Elos" nas cinco páginas (textos, componentes e nomes de camadas), e o arquivo renomeado para "Elos · Protótipo"; a busca por "Prato Cheio" em "Todas as páginas" não retorna resultados.
