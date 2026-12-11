@@ -10,6 +10,12 @@ const OUTRO_ID = '0f1e2d3c-4b5a-4968-8776-655443322110'
 const MOTIVO = 'CNPJ não pertence a um estabelecimento comercial'
 const ADMIN = { corpo: { perfil: 'admin' } }
 
+async function aprovarComConfirmacao() {
+  fireEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+  const dialogo = await screen.findByRole('dialog')
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Aprovar' }))
+}
+
 const ANTIGO = {
   id: ID,
   razaoSocial: 'PADARIA EXEMPLO LTDA',
@@ -173,7 +179,7 @@ describe('conferência do cadastro', () => {
     await abrirODetalhe('feita', { [`POST /cadastros/${ID}/aprovacao`]: [{ status: 204 }] })
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    await aprovarComConfirmacao()
 
     // Assert
     expect(await screen.findByText('Nenhum cadastro aguardando análise.')).toBeInTheDocument()
@@ -193,7 +199,7 @@ describe('conferência do cadastro', () => {
     await screen.findByText('Maria Exemplo')
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    await aprovarComConfirmacao()
 
     // Assert
     expect(await screen.findByText('Cadastro aprovado.')).toBeInTheDocument()
@@ -275,7 +281,7 @@ describe('conferência do cadastro', () => {
     })
 
     // Act
-    fireEvent.click(screen.getByRole('button', { name: 'Aprovar' }))
+    await aprovarComConfirmacao()
 
     // Assert
     // A mensagem aparece na conferência e de novo na fila: o que vale é a fila, no fim

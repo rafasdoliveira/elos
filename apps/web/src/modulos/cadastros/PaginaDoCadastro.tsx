@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -73,6 +74,7 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
   const aprovar = useAprovar(cadastro.id)
   const recusar = useRecusar(cadastro.id)
   const [recusando, setRecusando] = useState(false)
+  const [aprovando, setAprovando] = useState(false)
   const pendente = cadastro.consulta === 'pendente'
 
   // Decidido aqui ou por outro admin antes (CA-16), o cadastro sai da fila: volta para ela
@@ -135,21 +137,46 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
       )}
       {aprovar.isError && <Recusa>{mensagemDoErro(aprovar.error)}</Recusa>}
       <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={pendente || aprovar.isPending}
-          onClick={() =>
-            aprovar.mutate(undefined, {
-              onSuccess: () => voltarParaAFila({ aviso: 'Cadastro aprovado.' }),
-              onError: aoFalhar,
-            })
-          }
-        >
+        <Button disabled={pendente || aprovar.isPending} onClick={() => setAprovando(true)}>
           Aprovar
         </Button>
         <Button variant="outline" onClick={() => setRecusando(true)}>
           Recusar
         </Button>
       </div>
+      <Dialog
+        open={aprovando}
+        onOpenChange={(aberto) => {
+          if (!aberto && !aprovar.isPending) setAprovando(false)
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Aprovar cadastro?</DialogTitle>
+            <DialogDescription>
+              A organização passa a usar o Elos. A decisão não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          {aprovar.isError && <Recusa>{mensagemDoErro(aprovar.error)}</Recusa>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAprovando(false)}>
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              disabled={aprovar.isPending}
+              onClick={() =>
+                aprovar.mutate(undefined, {
+                  onSuccess: () => voltarParaAFila({ aviso: 'Cadastro aprovado.' }),
+                  onError: aoFalhar,
+                })
+              }
+            >
+              Aprovar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <DialogoDeRecusa
         aberto={recusando}
         aoFechar={() => setRecusando(false)}

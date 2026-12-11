@@ -480,6 +480,8 @@ describe('Entrega ou retirada (SPEC-019)', () => {
 
     // Act
     clicar('Vou buscar (retirada)')
+    const dialogo = await screen.findByRole('dialog')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Vou buscar' }))
 
     // Assert
     await vi.waitFor(() =>

@@ -99,10 +99,13 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     escolher('Sou instituição (ONG)')
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(screen.queryByText('CNPJ ativo')).not.toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-3 · CNPJ de natureza fora da tabela mostra a recusa e não deixa enviar', async () => {
@@ -113,6 +116,7 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     await consultar()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(
@@ -120,7 +124,9 @@ describe('PaginaCadastro como instituição', () => {
         'Este CNPJ não é de associação, fundação ou organização religiosa. Só essas entidades sem fins lucrativos podem se cadastrar como instituição.',
       ),
     ).toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-4 · CNPJ ativo da tabela preenche razão social e endereço pela consulta de instituição', async () => {
@@ -176,12 +182,15 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     await consultar()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(
       await screen.findByText('Não encontramos este CNPJ na Receita Federal. Confira os números.'),
     ).toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-7 · CNPJ não ativo mostra a situação em minúsculas e não deixa enviar', async () => {
@@ -194,6 +203,7 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     await consultar()
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
     expect(
@@ -201,7 +211,9 @@ describe('PaginaCadastro como instituição', () => {
         'Este CNPJ está baixada na Receita Federal. Só CNPJ ativo pode se cadastrar.',
       ),
     ).toBeInTheDocument()
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(
+      await screen.findByText('Consulte o CNPJ antes de enviar o cadastro.'),
+    ).toBeInTheDocument()
   })
 
   it('CA-10 · com a consulta fora do ar, razão social e endereço ficam editáveis e obrigatórios', async () => {
@@ -227,7 +239,7 @@ describe('PaginaCadastro como instituição', () => {
     expect(chamadasA(adaptador, CADASTRO)).toBe(0)
   })
 
-  it('CA-17 · sem o aceite dos termos, "Enviar cadastro" fica desabilitado', async () => {
+  it('CA-17 · sem o aceite, o envio mostra o que falta', async () => {
     // Arrange
     rotear({ [CONSULTA_DE_INSTITUICAO]: [ATIVA] })
     await abrirComoInstituicao()
@@ -235,9 +247,10 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     preencherOResto({ aceite: false })
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(await screen.findByText('Aceite os termos para enviar o cadastro.')).toBeInTheDocument()
   })
 
   it('CA-11 · mostra a frente principal sem nenhuma opção escolhida', async () => {

@@ -11,7 +11,7 @@ import {
 } from '@elos/contratos'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Search } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useForm, useWatch, type Control } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
@@ -96,6 +96,11 @@ const formularioDoCadastro = cadastroDeDoador
     error: OBRIGATORIO,
     when: () => true,
   })
+  .refine((v) => v.aceiteDosTermos, {
+    path: ['aceiteDosTermos'],
+    error: 'Aceite os termos para enviar o cadastro.',
+    when: () => true,
+  })
 
 type Entrada = z.input<typeof formularioDoCadastro>
 type Saida = z.output<typeof formularioDoCadastro>
@@ -108,6 +113,7 @@ export function PaginaCadastro() {
   const cadastrarInstituicao = useCadastrarInstituicao()
   const navegar = useNavigate()
   const [parametros] = useSearchParams()
+  const [avisoDeEnvio, setAvisoDeEnvio] = useState<string>()
   const formulario = useForm<Entrada, unknown, Saida>({
     resolver: zodResolver(formularioDoCadastro),
     defaultValues: {
@@ -126,9 +132,9 @@ export function PaginaCadastro() {
       registroNoConselho: '',
     },
   })
-  const [cnpjDigitado, aceite, tipo, frente] = useWatch({
+  const [cnpjDigitado, tipo, frente] = useWatch({
     control: formulario.control,
-    name: ['cnpj', 'aceiteDosTermos', 'tipo', 'frente'],
+    name: ['cnpj', 'tipo', 'frente'],
   })
   const cadastrar = tipo === 'instituicao' ? cadastrarInstituicao : cadastrarDoador
 
@@ -151,8 +157,12 @@ export function PaginaCadastro() {
     consulta.mutate(
       { cnpj: valor, tipo: formulario.getValues('tipo') },
       {
-        onSuccess: (resposta) =>
-          formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel'),
+        onSuccess: (resposta) => {
+          if (resposta.resultado === 'ativo' || resposta.resultado === 'indisponivel') {
+            setAvisoDeEnvio(undefined)
+          }
+          formulario.setValue('consultaIndisponivel', resposta.resultado === 'indisponivel')
+        },
       },
     )
   }
@@ -214,10 +224,12 @@ export function PaginaCadastro() {
           className="space-y-4"
           noValidate
           onSubmit={(evento) => {
+            evento.preventDefault()
             if (!podeEnviar) {
-              evento.preventDefault()
+              setAvisoDeEnvio('Consulte o CNPJ antes de enviar o cadastro.')
               return
             }
+            setAvisoDeEnvio(undefined)
             void formulario.handleSubmit(enviar)(evento)
           }}
         >
@@ -250,6 +262,7 @@ export function PaginaCadastro() {
                 control={formulario.control}
                 nome="cnpj"
                 rotulo="CNPJ"
+                inputMode="numeric"
                 maximo={LIMITES_DO_CADASTRO.cnpj}
               />
             </div>
@@ -329,17 +342,20 @@ export function PaginaCadastro() {
             control={formulario.control}
             name="aceiteDosTermos"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center gap-2">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(marcado) => field.onChange(marcado === true)}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    ref={field.ref}
-                  />
-                </FormControl>
-                <FormLabel>{ROTULO_DO_ACEITE}</FormLabel>
+              <FormItem>
+                <div className="flex flex-row items-center gap-2">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(marcado) => field.onChange(marcado === true)}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      ref={field.ref}
+                    />
+                  </FormControl>
+                  <FormLabel>{ROTULO_DO_ACEITE}</FormLabel>
+                </div>
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -347,13 +363,14 @@ export function PaginaCadastro() {
             Ler os termos de uso e a política de privacidade
           </Link>
 
+          {avisoDeEnvio && <Recusa>{avisoDeEnvio}</Recusa>}
           {cadastrar.isError && <Recusa>{mensagemDoErro(cadastrar.error)}</Recusa>}
 
           <div className="flex flex-wrap items-center justify-end gap-4">
             <Link to="/entrar" className="text-sm underline underline-offset-4">
               Já tenho conta
             </Link>
-            <Button type="submit" disabled={!podeEnviar || !aceite || cadastrar.isPending}>
+            <Button type="submit" disabled={cadastrar.isPending}>
               Enviar cadastro
             </Button>
           </div>

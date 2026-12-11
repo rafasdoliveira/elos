@@ -191,7 +191,9 @@ function Historico() {
         Histórico de mudanças
       </h2>
       {historico.isPending && <Carregando />}
-      {historico.isError && <Recusa>{mensagemDoErro(historico.error)}</Recusa>}
+      {historico.isError && (
+        <Recusa aoTentar={() => void historico.refetch()}>{mensagemDoErro(historico.error)}</Recusa>
+      )}
       {historico.isSuccess && historico.data.length === 0 && (
         <p className="text-muted-foreground text-sm">
           Nenhuma mudança ainda. Valem os valores iniciais.

@@ -18,6 +18,7 @@ export function CampoDeTexto<T extends FieldValues>({
   nome,
   rotulo,
   tipo = 'text',
+  inputMode,
   autoComplete,
   descricao,
   ajuda,
@@ -26,7 +27,8 @@ export function CampoDeTexto<T extends FieldValues>({
   control: Control<T>
   nome: FieldPath<T>
   rotulo: string
-  tipo?: 'text' | 'email' | 'password'
+  tipo?: 'text' | 'email' | 'password' | 'tel'
+  inputMode?: 'text' | 'numeric' | 'tel' | 'decimal'
   autoComplete?: string
   descricao?: string
   // Explicação do campo num tooltip, ao lado do rótulo
@@ -48,7 +50,13 @@ export function CampoDeTexto<T extends FieldValues>({
             <FormLabel>{rotulo}</FormLabel>
           )}
           <FormControl>
-            <Input type={tipo} autoComplete={autoComplete} maxLength={maximo} {...field} />
+            <Input
+              type={tipo}
+              inputMode={inputMode}
+              autoComplete={autoComplete}
+              maxLength={maximo}
+              {...field}
+            />
           </FormControl>
           {descricao && <FormDescription>{descricao}</FormDescription>}
           <FormMessage />

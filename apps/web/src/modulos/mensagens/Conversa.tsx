@@ -62,7 +62,9 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
         Não se identifique: não diga o nome da organização nem o seu.
       </p>
       {mensagens.isPending && <Carregando />}
-      {mensagens.isError && <Recusa>{mensagemDoErro(mensagens.error)}</Recusa>}
+      {mensagens.isError && (
+        <Recusa aoTentar={() => void mensagens.refetch()}>{mensagemDoErro(mensagens.error)}</Recusa>
+      )}
       {mensagens.isSuccess && mensagens.data.length === 0 && (
         <p className="text-sm">Nenhuma mensagem ainda. Combine o dia e o horário da retirada.</p>
       )}
