@@ -53,7 +53,8 @@ export function PaginaDenuncias() {
 function Lista({ situacao, vazia }: { situacao: SituacaoDaDenuncia; vazia: string }) {
   const lista = useDenuncias(situacao)
   if (lista.isPending) return <Carregando />
-  if (lista.isError) return <Recusa>{mensagemDoErro(lista.error)}</Recusa>
+  if (lista.isError)
+    return <Recusa aoTentar={() => void lista.refetch()}>{mensagemDoErro(lista.error)}</Recusa>
   if (lista.data.length === 0) return <p className="text-muted-foreground text-sm">{vazia}</p>
   return (
     <ul className="divide-y rounded-md border">

@@ -234,7 +234,7 @@ describe('PaginaCadastro', () => {
     })
   })
 
-  it('CA-9 · sem o aceite dos termos, "Enviar cadastro" fica desabilitado', async () => {
+  it('CA-9 · sem o aceite, o envio mostra o que falta', async () => {
     // Arrange
     rotear({ [CONSULTA]: [ATIVO] })
     await abrir()
@@ -243,9 +243,18 @@ describe('PaginaCadastro', () => {
 
     // Act
     preencherOResto({ aceitar: false })
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(await screen.findByText('Aceite os termos para enviar o cadastro.')).toBeInTheDocument()
+  })
+
+  it('o CNPJ usa o teclado numérico no celular', async () => {
+    // Act
+    await abrir()
+
+    // Assert
+    expect(screen.getByLabelText('CNPJ')).toHaveAttribute('inputMode', 'numeric')
   })
 
   it('CA-10 · mostra a mensagem embaixo de cada campo com problema e não envia', async () => {

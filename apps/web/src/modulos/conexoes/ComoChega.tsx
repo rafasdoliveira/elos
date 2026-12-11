@@ -265,6 +265,7 @@ function Escolha({ proposta }: { proposta: PropostaDaInstituicao }) {
   const conectado = useConectado()
   const [pedindo, setPedindo] = useState<Extract<CotacaoDaProposta, { disponivel: true }>>()
   const [vencida, setVencida] = useState<string>()
+  const [confirmandoRetirada, setConfirmandoRetirada] = useState(false)
 
   const disponivel = cotacao.data?.disponivel ? cotacao.data : undefined
   const motivo = soRetirada ? 'dados' : cotacao.data?.disponivel === false && cotacao.data.motivo
@@ -307,7 +308,7 @@ function Escolha({ proposta }: { proposta: PropostaDaInstituicao }) {
         <Button
           variant={disponivel ? 'outline' : 'default'}
           disabled={!conectado || retirada.isPending}
-          onClick={() => retirada.mutate(proposta.id)}
+          onClick={() => setConfirmandoRetirada(true)}
         >
           Vou buscar (retirada)
         </Button>
@@ -324,6 +325,38 @@ function Escolha({ proposta }: { proposta: PropostaDaInstituicao }) {
           }}
         />
       )}
+      <Dialog
+        open={confirmandoRetirada}
+        onOpenChange={(aberto) => {
+          if (!aberto && !retirada.isPending) setConfirmandoRetirada(false)
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Buscar a doação?</DialogTitle>
+            <DialogDescription>
+              A instituição vai buscar a doação no doador. A entrega não será pedida.
+            </DialogDescription>
+          </DialogHeader>
+          {retirada.isError && <Recusa>{mensagemDoErro(retirada.error)}</Recusa>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmandoRetirada(false)}>
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              disabled={retirada.isPending}
+              onClick={() =>
+                retirada.mutate(proposta.id, {
+                  onSuccess: () => setConfirmandoRetirada(false),
+                })
+              }
+            >
+              Vou buscar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

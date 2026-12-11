@@ -132,7 +132,8 @@ function FormularioDoConvite() {
 function Lista({ aoDesativar }: { aoDesativar: (administrador: Administrador) => void }) {
   const lista = useAdministradores()
   if (lista.isPending) return <Carregando />
-  if (lista.isError) return <Recusa>{mensagemDoErro(lista.error)}</Recusa>
+  if (lista.isError)
+    return <Recusa aoTentar={() => void lista.refetch()}>{mensagemDoErro(lista.error)}</Recusa>
   return (
     <ul className="divide-y">
       {lista.data.map((administrador) => (

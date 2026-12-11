@@ -227,7 +227,7 @@ describe('PaginaCadastro como instituição', () => {
     expect(chamadasA(adaptador, CADASTRO)).toBe(0)
   })
 
-  it('CA-17 · sem o aceite dos termos, "Enviar cadastro" fica desabilitado', async () => {
+  it('CA-17 · sem o aceite, o envio mostra o que falta', async () => {
     // Arrange
     rotear({ [CONSULTA_DE_INSTITUICAO]: [ATIVA] })
     await abrirComoInstituicao()
@@ -235,9 +235,10 @@ describe('PaginaCadastro como instituição', () => {
 
     // Act
     preencherOResto({ aceite: false })
+    fireEvent.click(botaoDeEnviar())
 
     // Assert
-    expect(botaoDeEnviar()).toBeDisabled()
+    expect(await screen.findByText('Aceite os termos para enviar o cadastro.')).toBeInTheDocument()
   })
 
   it('CA-11 · mostra a frente principal sem nenhuma opção escolhida', async () => {

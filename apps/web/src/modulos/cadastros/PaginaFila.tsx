@@ -41,7 +41,9 @@ export function PaginaFila() {
         {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
         {estado?.recusa && <Recusa>{estado.recusa}</Recusa>}
         {fila.isPending && <Carregando />}
-        {fila.isError && <Recusa>{mensagemDoErro(fila.error)}</Recusa>}
+        {fila.isError && (
+          <Recusa aoTentar={() => void fila.refetch()}>{mensagemDoErro(fila.error)}</Recusa>
+        )}
         {fila.isSuccess && fila.data.length === 0 && (
           <p className="text-muted-foreground text-sm">Nenhum cadastro aguardando análise.</p>
         )}
