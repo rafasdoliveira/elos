@@ -68,4 +68,8 @@ Uma linha por proposta escolhida ou recusada, com o motivo que o dono deu. Serve
 
 | Data       | Tela            | Proposta                                                    | Resultado          | Motivo   |
 | ---------- | --------------- | ----------------------------------------------------------- | ------------------ | -------- |
-| 2026-12-10 | Página inicial  | Primeira versão (SPEC-029): tema verde do app                | Não gostou         | Não dito |
+| 2026-12-10 | Página inicial | Primeira versão (SPEC-029): tema verde do app | Não gostou | Estilo com "cara de IA"; quer algo mais autêntico, natural e que converse com a proposta |
+| 2026-12-11 | Página inicial | Gôndola: prateleira, etiqueta de preço e cupom | Recusada | Muito de supermercado; a proposta do Elos passa disso |
+| 2026-12-11 | Página inicial | Desenho de uma linha só; conversa entre quem tem e quem precisa | Recusadas | Mais cara de apresentação do que de landing page |
+| 2026-12-11 | Página inicial | A mesma doação nas telas de quem doa e de quem recebe (SPEC-030) | Escolhida | "Gostei da nova versão" |
+| 2026-12-11 | Página inicial | Crédito acadêmico no rodapé | Ajustado | Centralizado e em tamanho menor |
