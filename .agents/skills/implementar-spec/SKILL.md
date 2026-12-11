@@ -46,6 +46,7 @@ Monte a tabela e mostre-a antes de escrever código:
 - Escolha a camada mais baixa que prova o critério: regra de cálculo na função, não clicando na tela; texto e comportamento visível no componente ou na tela.
 - Um critério pode precisar de mais de um teste (regra + tela). Um teste nunca cobre dois critérios.
 - Se a implementação exigir uma decisão que vale além da spec (padrão novo, dependência nova, contorno de lacuna de outro sistema), escreva um ADR com situação "proposta" (skill `registrar-decisao`) e pare até o dono aceitá-lo.
+- Spec com tela nova ou mudança visual grande: siga os passos 1 e 2 da skill `desenhar-interface` e espere a escolha do dono antes do código da tela.
 - Peça confirmação do plano nos casos do passo 2 da skill `implementar-mudanca`.
 
 ## 5. Implementar, um critério por vez
@@ -66,12 +67,13 @@ Durante a implementação:
 ## 6. Fechar
 
 1. Verificação do passo 4 do "Fluxo de trabalho" do `AGENTS.md`, tudo verde.
-2. Peça ao agente `revisor-codigo` (Claude Code) para revisar o diff contra a spec e os ADRs, e corrija o que ele apontar. Em outra ferramenta, faça a conferência descrita em `.claude/agents/revisor-codigo.md`.
-3. Atualize a spec:
+2. Se mexeu em tela, siga os passos 4 e 5 da skill `desenhar-interface` (olhar a tela pronta e dizer o que falta conferir).
+3. Peça ao agente `revisor-codigo` (Claude Code) para revisar o diff contra a spec e os ADRs, e corrija o que ele apontar. Em outra ferramenta, faça a conferência descrita em `.claude/agents/revisor-codigo.md`.
+4. Atualize a spec:
    - **Situação:** "implementada" (ou mantenha "aprovada" se ficou critério pendente), também em `docs/specs/README.md`;
    - acrescente ao final a seção `## Implementação`, com a branch e a tabela `Critério | Teste | Situação` (✅ passou, ⏸ bloqueado por pergunta, 👁 verificação manual), mais notas da verificação manual.
-4. Atualize `docs/agentes/estado-atual.md` e `docs/agentes/mapa-do-codigo.md` no que a entrega mudou, de forma curta, apontando para a spec em vez de repetir os critérios.
-5. Faça o commit (ou os commits, um por passo que faça sentido sozinho) no padrão `<tipo>(#<N>): <descrição>`.
+5. Atualize `docs/agentes/estado-atual.md` e `docs/agentes/mapa-do-codigo.md` no que a entrega mudou, de forma curta, apontando para a spec em vez de repetir os critérios.
+6. Faça o commit (ou os commits, um por passo que faça sentido sozinho) no padrão `<tipo>(#<N>): <descrição>`.
 
 ## Relatório final
 
