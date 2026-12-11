@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 
+import { Ajuda } from './Ajuda'
+
 // Um campo do formulário no molde de src/testes/formulario.test.tsx, com a mensagem do schema abaixo
 export function CampoDeTexto<T extends FieldValues>({
   control,
@@ -18,6 +20,7 @@ export function CampoDeTexto<T extends FieldValues>({
   tipo = 'text',
   autoComplete,
   descricao,
+  ajuda,
   maximo,
 }: {
   control: Control<T>
@@ -26,6 +29,8 @@ export function CampoDeTexto<T extends FieldValues>({
   tipo?: 'text' | 'email' | 'password'
   autoComplete?: string
   descricao?: string
+  // Explicação do campo num tooltip, ao lado do rótulo
+  ajuda?: string
   maximo?: number
 }) {
   return (
@@ -34,7 +39,14 @@ export function CampoDeTexto<T extends FieldValues>({
       name={nome}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{rotulo}</FormLabel>
+          {ajuda ? (
+            <div className="flex items-center gap-1">
+              <FormLabel>{rotulo}</FormLabel>
+              <Ajuda sobre={rotulo}>{ajuda}</Ajuda>
+            </div>
+          ) : (
+            <FormLabel>{rotulo}</FormLabel>
+          )}
           <FormControl>
             <Input type={tipo} autoComplete={autoComplete} maxLength={maximo} {...field} />
           </FormControl>

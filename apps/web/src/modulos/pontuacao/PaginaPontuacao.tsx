@@ -29,6 +29,24 @@ const ROTULOS_NO_HISTORICO: Record<CampoDaPontuacao, string> = {
   digitosDoCep: 'Dígitos do CEP iguais',
 }
 
+// A regra de cada nota está na SPEC-010 e em conexoes/pontuacao.ts da api
+const AJUDA = {
+  prioridade:
+    'Quanto pesa a prioridade que a instituição deu à necessidade. Nota: alta 100, média 60, baixa 20.',
+  urgencia:
+    'Quanto pesa a validade da oferta. Nota 100 se vence hoje, caindo até 0 com 7 dias ou mais: o que vence antes chega antes.',
+  proximidade:
+    'Quanto pesa a distância pelo CEP. Nota pelos dígitos iguais no começo do CEP do doador e da instituição: 5 iguais dão 100, 4 dão 75, 3 dão 50, 2 dão 25.',
+  equidade:
+    'Quanto pesa a distribuição justa. A nota sobe para quem está há mais tempo sem receber (30 dias ou mais dá o máximo) e para quem recebeu menos doações nos últimos 30 dias.',
+  prazoPereciveisHoras:
+    'Horas que a instituição tem para aceitar a proposta de uma oferta que vence em até 2 dias. Vencido o prazo, a oferta vai para a próxima necessidade.',
+  prazoDemaisHoras:
+    'Horas que a instituição tem para aceitar a proposta das demais ofertas. Vencido o prazo, a oferta vai para a próxima necessidade.',
+  digitosDoCep:
+    'Mínimo de dígitos iguais no começo do CEP para a necessidade concorrer. Com 2, vale a mesma região ampla; com 5, só o mesmo bairro.',
+} as const
+
 type Formulario = z.input<typeof valoresDaPontuacao>
 
 // Os campos mostram texto; o schema converte em número ao salvar
@@ -100,19 +118,35 @@ function FormularioDaPontuacao({ configuracao }: { configuracao: ConfiguracaoDaP
       >
         <fieldset className="space-y-4">
           <legend className="text-lg font-semibold">Pesos</legend>
+          <p className="text-muted-foreground text-sm">
+            Cada necessidade recebe quatro notas, de 0 a 100. A pontuação é a média delas, com estes
+            pesos, que somam 100. A necessidade de maior pontuação recebe a proposta.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <CampoDeTexto
               control={formulario.control}
               nome="pesos.prioridade"
+              ajuda={AJUDA.prioridade}
               rotulo="Prioridade"
             />
-            <CampoDeTexto control={formulario.control} nome="pesos.urgencia" rotulo="Urgência" />
+            <CampoDeTexto
+              control={formulario.control}
+              nome="pesos.urgencia"
+              rotulo="Urgência"
+              ajuda={AJUDA.urgencia}
+            />
             <CampoDeTexto
               control={formulario.control}
               nome="pesos.proximidade"
+              ajuda={AJUDA.proximidade}
               rotulo="Proximidade"
             />
-            <CampoDeTexto control={formulario.control} nome="pesos.equidade" rotulo="Equidade" />
+            <CampoDeTexto
+              control={formulario.control}
+              nome="pesos.equidade"
+              rotulo="Equidade"
+              ajuda={AJUDA.equidade}
+            />
           </div>
           <p className="text-sm font-medium">Soma: {soma}</p>
           {erroDaSoma && <p className="text-destructive text-sm">{erroDaSoma}</p>}
@@ -122,16 +156,19 @@ function FormularioDaPontuacao({ configuracao }: { configuracao: ConfiguracaoDaP
           <CampoDeTexto
             control={formulario.control}
             nome="prazoPereciveisHoras"
+            ajuda={AJUDA.prazoPereciveisHoras}
             rotulo="Prazo para perecíveis (horas)"
           />
           <CampoDeTexto
             control={formulario.control}
             nome="prazoDemaisHoras"
+            ajuda={AJUDA.prazoDemaisHoras}
             rotulo="Prazo para as demais (horas)"
           />
           <CampoDeTexto
             control={formulario.control}
             nome="digitosDoCep"
+            ajuda={AJUDA.digitosDoCep}
             rotulo="Dígitos do CEP iguais"
             descricao="Quanto mais dígitos, mais perto o doador e a instituição precisam estar."
           />

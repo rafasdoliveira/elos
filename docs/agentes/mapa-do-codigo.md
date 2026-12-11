@@ -114,7 +114,8 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho, e o tempo que falta para um prazo |
 | `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
-| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda, o `maxLength` (`maximo`) e a mensagem do schema embaixo |
+| `src/compartilhado/Ajuda.tsx` | Botão de ajuda (ícone de informação) com a explicação de um campo num tooltip, que abre pelo mouse, pelo foco e pelo toque |
+| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a ajuda ao lado dele (`ajuda`), a legenda, o `maxLength` (`maximo`) e a mensagem do schema embaixo |
 | `src/modulos/apresentacao/`     | O `/`: `Inicio` (painel do perfil, `/entrar` no app instalado ou a apresentação) e a `PaginaDeApresentacao`, com as `Ilustracoes` das telas, o `Laco` e o `Rodape`; a `PaginaPorTrasDoElos` em `/por-tras-do-elos`. As duas páginas são carregadas em arquivo próprio e usam a `Folha`, com a letra delas (SPEC-029 e SPEC-030) |
 | `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades`, `conexoes` e `admins`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
 | `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003); o tipo, a frente e o responsável técnico das instituições (SPEC-005) |
