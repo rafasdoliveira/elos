@@ -146,3 +146,22 @@ describe('cadastroDeInstituicao', () => {
     )
   })
 })
+
+describe('limites do cadastro de instituição (#275)', () => {
+  it.each([
+    ['responsavelTecnico', 120],
+    ['registroNoConselho', 40],
+  ] as const)('recusa %s acima de %i caracteres com "Use até N caracteres."', (campo, maximo) => {
+    // Act
+    const resultado = mensagens({
+      ...cadastroValido,
+      frente: 'saude',
+      responsavelTecnico: 'Ana Exemplo',
+      registroNoConselho: 'CRF-CE 0000',
+      [campo]: 'a'.repeat(maximo + 1),
+    })
+
+    // Assert
+    expect(resultado).toContain(`Use até ${maximo} caracteres.`)
+  })
+})

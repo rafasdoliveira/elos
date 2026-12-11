@@ -2,6 +2,7 @@ import {
   MENSAGEM_DE_NATUREZA_RECUSADA,
   cadastroDeDoador,
   cnpj,
+  LIMITES_DO_CADASTRO,
   frenteDeAtuacao,
   type CadastroDeDoador,
   type CadastroDeInstituicao,
@@ -245,7 +246,12 @@ export function PaginaCadastro() {
 
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
-              <CampoDeTexto control={formulario.control} nome="cnpj" rotulo="CNPJ" />
+              <CampoDeTexto
+                control={formulario.control}
+                nome="cnpj"
+                rotulo="CNPJ"
+                maximo={LIMITES_DO_CADASTRO.cnpj}
+              />
             </div>
             <Button
               type="button"
@@ -274,11 +280,17 @@ export function PaginaCadastro() {
           )}
           {resultado?.resultado === 'indisponivel' && (
             <>
-              <CampoDeTexto control={formulario.control} nome="razaoSocial" rotulo="Razão social" />
+              <CampoDeTexto
+                control={formulario.control}
+                nome="razaoSocial"
+                rotulo="Razão social"
+                maximo={LIMITES_DO_CADASTRO.razaoSocial}
+              />
               <CampoDeTexto
                 control={formulario.control}
                 nome="endereco"
                 rotulo="Endereço"
+                maximo={LIMITES_DO_CADASTRO.endereco}
                 descricao={LEGENDAS_DO_ENDERECO[tipo]}
               />
             </>
@@ -292,12 +304,14 @@ export function PaginaCadastro() {
             control={formulario.control}
             nome="responsavel"
             rotulo="Responsável"
+            maximo={LIMITES_DO_CADASTRO.responsavel}
             autoComplete="name"
           />
           <CampoDeTexto
             control={formulario.control}
             nome="email"
             rotulo="E-mail de acesso"
+            maximo={LIMITES_DO_CADASTRO.email}
             tipo="email"
             autoComplete="email"
           />
@@ -305,6 +319,7 @@ export function PaginaCadastro() {
             control={formulario.control}
             nome="senha"
             rotulo="Senha"
+            maximo={LIMITES_DO_CADASTRO.senha}
             tipo="password"
             autoComplete="new-password"
             descricao="Mínimo de 10 caracteres."
@@ -461,12 +476,14 @@ function CamposDaFrente({
             control={control}
             nome="responsavelTecnico"
             rotulo="Responsável técnico (frente de saúde)"
+            maximo={LIMITES_DO_CADASTRO.responsavelTecnico}
             descricao="Obrigatório na frente de saúde, para receber medicamentos."
           />
           <CampoDeTexto
             control={control}
             nome="registroNoConselho"
             rotulo="Registro no conselho"
+            maximo={LIMITES_DO_CADASTRO.registroNoConselho}
             descricao="Conferido pela equipe na aprovação."
           />
         </>

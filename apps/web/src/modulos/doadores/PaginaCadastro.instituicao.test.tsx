@@ -440,4 +440,19 @@ describe('PaginaCadastro como instituição', () => {
     // Assert
     expect(await screen.findByText(mensagem)).toBeInTheDocument()
   })
+
+  it('na saúde, limita o responsável técnico e o registro no conselho (#275)', async () => {
+    // Arrange
+    await abrirComoInstituicao()
+
+    // Act
+    fireEvent.click(screen.getByRole('radio', { name: 'Saúde' }))
+
+    // Assert
+    expect(screen.getByLabelText('Responsável técnico (frente de saúde)')).toHaveAttribute(
+      'maxLength',
+      '120',
+    )
+    expect(screen.getByLabelText('Registro no conselho')).toHaveAttribute('maxLength', '40')
+  })
 })

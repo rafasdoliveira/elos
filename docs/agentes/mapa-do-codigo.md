@@ -114,7 +114,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/hooks/use-mobile.ts`       | Se a tela é estreita, para a barra lateral do shadcn/ui virar menu (reescrito com `useSyncExternalStore`) |
 | `src/compartilhado/horario.ts`  | Hora, data e data com hora no fuso de Fortaleza, seja qual for o fuso do aparelho |
 | `src/compartilhado/categorias.ts` | Rótulos das categorias, os mesmos na oferta e na necessidade |
-| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda e a mensagem do schema embaixo |
+| `src/compartilhado/CampoDeTexto.tsx` | Campo do formulário com o rótulo, a legenda, o `maxLength` (`maximo`) e a mensagem do schema embaixo |
 | `src/modulos/apresentacao/`     | O `/`: `Inicio` (painel do perfil, `/entrar` no app instalado ou a apresentação) e a `PaginaDeApresentacao`, carregada em arquivo próprio (SPEC-029) |
 | `src/modulos/auth/`             | Telas de entrar, confirmar o e-mail, recuperar e definir a senha; `ComPerfil` e `BotaoSair`, usados pelos módulos `cadastros`, `ofertas`, `necessidades`, `conexoes` e `admins`; `sessao.ts` com o painel de cada perfil e o aviso de sessão terminada (SPEC-002) |
 | `src/modulos/cadastros/`        | Painel do admin: fila "Aprovações de cadastro" em `/admin`, conferência em `/admin/cadastros/:id` e o diálogo "Recusar cadastro" (SPEC-003); o tipo, a frente e o responsável técnico das instituições (SPEC-005) |
@@ -182,7 +182,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `src/pontuacao.ts` | `valoresDaPontuacao`, `edicaoDaPontuacao`, `historicoDaPontuacao`, os limites e os `VALORES_INICIAIS_DA_PONTUACAO` (SPEC-021) |
 | `src/denuncias.ts` | `novaDenuncia`, `encerramentoDaDenuncia`, `denunciaNaLista`, `detalheDaDenuncia`, os rótulos dos motivos e as mensagens da denúncia (SPEC-022) |
 | `src/necessidades.ts` | `novaNecessidade`, `necessidadeDaInstituicao`, as categorias por frente e a data-limite em Fortaleza (SPEC-006) |
-| `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador` e as respostas da consulta e do cadastro |
+| `src/doadores.ts` | `cnpj` (com o alfanumérico), `cadastroDeDoador`, `LIMITES_DO_CADASTRO` (os máximos dos campos, também no `maxLength` da tela) e as respostas da consulta e do cadastro |
 | `src/simulador-entregas.ts` | API do provedor simulado: cotação, pedido, situações e mensagens (SPEC-017); evento do webhook, cabeçalhos da assinatura e mensagens da recusa (SPEC-023); entrada, lista e detalhe do painel do operador e os rótulos das situações (SPEC-024); configuração da simulação (SPEC-027); previsão da coleta no pedido e no evento (SPEC-028) |
 | `src/entregas.ts` | API do serviço de entregas para a api: cotação, pedido com a referência e o evento de situação (ADR-018, SPEC-019), com a previsão da coleta (SPEC-028) |
 | `src/coletas.ts` | Entregas e retiradas do doador: a linha da lista, a entrega da oferta, os rótulos das situações e as frases da coleta que não vem (SPEC-028) |

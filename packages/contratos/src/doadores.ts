@@ -25,24 +25,55 @@ export function cnpjValido(valor: string): boolean {
 const MENSAGEM_DE_CNPJ_INVALIDO = 'CNPJ inválido. Confira os números.'
 
 // Aceita com ou sem máscara e devolve só os 14 caracteres, em maiúsculas
+// Com a máscara, o CNPJ tem 18 caracteres
 export const cnpj = z
   .string()
+  .max(18, { error: MENSAGEM_DE_CNPJ_INVALIDO })
   .transform((valor) => valor.replace(/[.\-/\s]/g, '').toUpperCase())
   .refine(cnpjValido, { error: MENSAGEM_DE_CNPJ_INVALIDO })
 
 const obrigatorio = z.string().trim().min(1, { error: 'Campo obrigatório.' })
 
+// Os mesmos máximos vão no maxLength dos campos da tela de cadastro (#275)
+export const LIMITES_DO_CADASTRO = {
+  cnpj: 18,
+  responsavel: 120,
+  email: 254,
+  // O mesmo do login e da nova senha: o argon2 não recebe um texto de qualquer tamanho
+  senha: 256,
+  razaoSocial: 200,
+  endereco: 300,
+  responsavelTecnico: 120,
+  registroNoConselho: 40,
+} as const
+
+export function ateCaracteres(maximo: number) {
+  return { error: `Use até ${maximo} caracteres.` }
+}
+
 export const cadastroDeDoador = z.object({
   cnpj,
-  responsavel: obrigatorio,
-  email: z.email({ error: 'Informe um e-mail válido.' }),
-  senha: z.string().min(10, { error: 'A senha precisa ter pelo menos 10 caracteres.' }),
+  responsavel: obrigatorio.max(
+    LIMITES_DO_CADASTRO.responsavel,
+    ateCaracteres(LIMITES_DO_CADASTRO.responsavel),
+  ),
+  email: z
+    .email({ error: 'Informe um e-mail válido.' })
+    .max(LIMITES_DO_CADASTRO.email, ateCaracteres(LIMITES_DO_CADASTRO.email)),
+  senha: z
+    .string()
+    .min(10, { error: 'A senha precisa ter pelo menos 10 caracteres.' })
+    .max(LIMITES_DO_CADASTRO.senha, ateCaracteres(LIMITES_DO_CADASTRO.senha)),
   aceiteDosTermos: z.literal(true, {
     error: 'Aceite os termos de uso e a política de privacidade.',
   }),
   // Só valem quando a consulta do CNPJ não respondeu (CA-6); com a consulta feita, a api usa os dela
-  razaoSocial: obrigatorio.optional(),
-  endereco: obrigatorio.optional(),
+  razaoSocial: obrigatorio
+    .max(LIMITES_DO_CADASTRO.razaoSocial, ateCaracteres(LIMITES_DO_CADASTRO.razaoSocial))
+    .optional(),
+  endereco: obrigatorio
+    .max(LIMITES_DO_CADASTRO.endereco, ateCaracteres(LIMITES_DO_CADASTRO.endereco))
+    .optional(),
 })
 
 // GET /cnpj/{cnpj}?para=instituicao confere também a natureza jurídica (SPEC-004, CA-3)
