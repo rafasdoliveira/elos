@@ -51,10 +51,11 @@ A spec manda nos textos e no comportamento. Se o desenho pedir algo diferente, p
 
 O jsdom dos testes não mede layout: teste verde não diz que a tela está boa.
 
-1. Abra a tela no navegador e capture em **360, 768 e 1440 px**, nos estados do passo 1.
+1. Rode `pnpm telas` (ADR-035). Ele captura as telas dos três perfis em **360, 768 e 1440 px** com a api simulada e falha se houver rolagem lateral em 360 px; as imagens ficam na pasta que o comando imprime.
 2. **Olhe cada captura** e percorra o checklist de `docs/agentes/interface.md`.
-3. Corrija e capture de novo só o que mudou.
-4. Sem ferramenta de captura, ou em tela que exige login e não há como entrar com conta de demonstração, diga exatamente o que não foi conferido. Nunca declare "conferido" pelo código.
+3. Corrija e rode de novo; confira as capturas do que mudou.
+4. Tela nova ou alterada entra em `scripts/telas.mjs` (rota, nome e os endpoints que ela usa), no mesmo PR; sem isso ela não é capturada.
+5. Se o comando não puder rodar (por exemplo, sem o navegador do Playwright), diga exatamente o que não foi conferido. Nunca declare "conferido" pelo código.
 
 ## 5. Entregar
 

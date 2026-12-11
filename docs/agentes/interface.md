@@ -63,6 +63,13 @@ Instituição e doador: a tela nasce em 360 px. Admin: nasce no computador, mas 
 
 - [ ] Nada na tela, inclusive foto, mapa, `alt`, título da aba e URL, identifica a outra parte, fora das exceções do ADR-018
 
+## Conferência visual
+
+O jsdom dos testes não mede layout. `pnpm telas` (ADR-035) sobe o web com a api simulada, autentica os três perfis e captura cada tela em 360, 768 e 1440 px. As imagens ficam em `<temporária>/elos-telas/<largura>/<perfil>/<tela>.png`, e o comando imprime a pasta no fim (`ELOS_TELAS_SAIDA` troca o destino). Ele falha com código 1 quando uma tela tem rolagem lateral em 360 px.
+
+- As telas e os dados fictícios ficam em `scripts/telas.mjs`: tela nova entra ali no mesmo PR, com os endpoints que ela usa na api simulada. Rota sem resposta aparece no aviso do comando.
+- O comando não compara imagens nem roda no CI: alguém olha as capturas e percorre o checklist acima.
+
 ## Gostos do dono
 
 Uma linha por proposta escolhida ou recusada, com o motivo que o dono deu. Serve para a próxima proposta partir mais perto. Sem motivo, escreva "não dito".

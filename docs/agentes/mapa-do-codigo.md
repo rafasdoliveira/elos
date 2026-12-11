@@ -28,6 +28,7 @@ Uma linha por arquivo ou pasta relevante, dizendo o que ele faz em poucas palavr
 | `scripts/quadro.mjs`        | Põe a issue no quadro, troca a coluna e preenche prioridade, tamanho, iteração e datas |
 | `scripts/versao.mjs`        | Próxima versão pelos commits desde a última tag e bump de todos os `package.json` (ADR-011) |
 | `scripts/trivy.mjs`         | Confere o `.trivyignore` e monta o relatório e a issue da análise semanal do Trivy (ADR-023) |
+| `scripts/telas.mjs`         | Sobe o web com a api simulada e captura as telas dos três perfis em 360, 768 e 1440 px, falhando na rolagem lateral em 360 px (ADR-035) |
 | `scripts/github.mjs`        | Chamadas à API do GitHub pelo `fetch`                                            |
 | `docs/`                     | Specs, arquitetura (C4), ADRs, postmortems, modelos e estes documentos de apoio  |
 
