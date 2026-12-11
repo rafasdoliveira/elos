@@ -1,0 +1,1 @@
+export { VersaoDoSistema } from './VersaoDoSistema'

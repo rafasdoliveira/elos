@@ -13,6 +13,7 @@ import { useEntrar, useReenviarConfirmacao, useSessao } from './consultas'
 import { MENSAGEM_DO_REENVIO } from './FormularioDeReenvio'
 import { ConviteDeInstalacao } from '@/compartilhado/paginas/ConviteDeInstalacao'
 import { Aviso, Carregando, Moldura, Recusa } from '@/compartilhado/paginas/Moldura'
+import { VersaoDoSistema } from '@/modulos/saude'
 import { painelDoPerfil, type EstadoDoEntrar } from './sessao'
 
 // Tela 1.1 (SPEC-002, CA-1 a CA-9)
@@ -87,6 +88,7 @@ export function PaginaEntrar() {
         Cadastre sua organização
       </Link>
       <ConviteDeInstalacao />
+      <VersaoDoSistema />
     </Moldura>
   )
 }
