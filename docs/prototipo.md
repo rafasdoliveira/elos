@@ -87,7 +87,7 @@ Para navegar, abra a página **Telas** e use o modo de apresentação: há um po
 
 ## Ajustes da revisão do protótipo
 
-Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes dos ADR-026 a 029 (aceitos em #66) foram aplicados em #67. Os D16 a D18 vieram da revisão das HUs (#47, #49 e #64) e esperam a aplicação no Figma.
+Revisão do protótipo contra os ADRs em #42, aplicada no Figma em #43. Os ajustes dos ADR-026 a 029 (aceitos em #66) foram aplicados em #67. Os D16 a D18 vieram da revisão das HUs (#47, #49 e #64); o D18 foi aplicado na #253, e os D16 e D17 esperam a aplicação no Figma.
 
 O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5) ficaram em telas próprias, a 1.4 e a 4.5, porque a 1.3 e a 4.1 mostram um cadastro com a consulta já feita. A tela 2.12 (Propostas) atende o D7, e as telas 1.5 a 1.8 e 5.14 a 5.17, o D6.
 
@@ -111,6 +111,6 @@ O estado de consulta pendente (D10) e o responsável técnico na aprovação (D5
 | —   | 5.9                          | Sem conexão: mostrar também o código e o endereço da retirada em andamento                                                                                         | ADR-029 (aceito)         | aplicado |
 | D16 | 1.8, 5.17                    | Cadastro recusado mostra só o motivo, que também vai por e-mail: sai o "Corrigir e reenviar" e o texto que pede para corrigir                                      | #47                      | pendente |
 | D17 | 2.1, 3.1, 5.2, 5.6           | Números próprios no mês e no total, por categoria ("no mês" no lugar de "nos últimos 30 dias"); mensagem para quem ainda não tem doação concluída                  | ADR-028 (aceito), #49, #64 | pendente |
-| D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | pendente — 87 ocorrências |
+| D18 | todas                        | "Prato Cheio" vira "Elos" nos textos, na marca da barra lateral, no banner de instalação e nos nomes das camadas                                                   | ADR-033                  | aplicado |
 
-**Conferência de 2026-12-10 (#253):** o arquivo ainda se chama "Prato Cheio · Protótipo" e a busca por "Prato Cheio" encontra 87 resultados: 1 na Capa, 6 em Componentes, 76 nas Telas e 4 na Arquitetura. A conta usada estava em modo leitura ("Solicitar acesso"), então a aplicação depende de quem tem edição no Figma.
+**D18 aplicado em 2026-12-10 (#253):** "Prato Cheio" trocado por "Elos" nas cinco páginas (textos, componentes e nomes de camadas); a busca no fim não achou nenhuma ocorrência. Falta só renomear o arquivo no Figma, que é feito à mão.
