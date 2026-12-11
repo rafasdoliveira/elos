@@ -220,8 +220,11 @@ describe('Listas da auditoria (e2e)', () => {
     // Assert
     expect(resposta.status).toBe(200)
     expect(resposta.body[0]).toMatchObject({
-      doador: { razaoSocial: 'PADARIA DA AUDITORIA LTDA' },
-      instituicao: { razaoSocial: 'PROJETO DA AUDITORIA' },
+      doador: { razaoSocial: 'PADARIA DA AUDITORIA LTDA', cnpj: expect.any(String) as string },
+      instituicao: {
+        razaoSocial: 'PROJETO DA AUDITORIA',
+        cnpj: expect.any(String) as string,
+      },
       situacao: 'aceita',
       chegada: 'retirada',
     })

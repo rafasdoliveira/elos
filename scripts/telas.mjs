@@ -530,9 +530,9 @@ const RESPOSTAS = {
   'GET /admin/conexoes': [
     {
       id: ID.conexao,
-      doador: { razaoSocial: 'PADARIA EXEMPLO LTDA' },
+      doador: { razaoSocial: 'PADARIA EXEMPLO LTDA', cnpj: '11222333000181' },
       produto: 'Pão francês',
-      instituicao: { razaoSocial: 'PROJETO SEMEAR' },
+      instituicao: { razaoSocial: 'PROJETO SEMEAR', cnpj: '22333444000182' },
       necessidade: { descricao: 'Arroz e feijão' },
       situacao: 'aceita',
       prazo: '2026-12-12T18:00:00.000Z',

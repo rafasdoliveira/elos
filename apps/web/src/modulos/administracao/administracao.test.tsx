@@ -29,9 +29,9 @@ const NECESSIDADE = {
 }
 const CONEXAO = {
   id: ID,
-  doador: { razaoSocial: 'PADARIA EXEMPLO LTDA' },
+  doador: { razaoSocial: 'PADARIA EXEMPLO LTDA', cnpj: '11222333000181' },
   produto: 'Pão francês',
-  instituicao: { razaoSocial: 'Projeto Semear' },
+  instituicao: { razaoSocial: 'Projeto Semear', cnpj: '22333444000182' },
   necessidade: { descricao: 'Arroz e feijão' },
   situacao: 'aceita',
   prazo: '2026-12-12T12:00:00.000Z',
@@ -136,6 +136,8 @@ describe('Auditoria do admin (SPEC-032)', () => {
 
     // Assert
     expect(await screen.findByRole('link', { name: /PADARIA EXEMPLO LTDA/ })).toBeInTheDocument()
+    expect(screen.getByText('11.222.333/0001-81')).toBeInTheDocument()
+    expect(screen.getByText('22.333.444/0001-82')).toBeInTheDocument()
   })
 })
 
