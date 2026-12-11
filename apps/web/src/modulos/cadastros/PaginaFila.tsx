@@ -38,7 +38,7 @@ export function PaginaFila() {
         </div>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
-        {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
+        {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
         {estado?.recusa && <Recusa>{estado.recusa}</Recusa>}
         {fila.isPending && <Carregando />}
         {fila.isError && <Recusa>{mensagemDoErro(fila.error)}</Recusa>}

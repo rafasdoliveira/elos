@@ -4,9 +4,12 @@ import { Outlet, useLocation } from 'react-router'
 
 import { ehFalhaDeRede } from '@/compartilhado/guardados'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
-import { useSessao } from '@/modulos/auth'
+import { useIsMobile } from '@/hooks/use-mobile'
+import { cn } from '@/lib/utils'
+import { BotaoSair, useSessao } from '@/modulos/auth'
 import { ImpactoDoElos } from '@/modulos/impacto'
 
+import { BarraInferior } from './BarraInferior'
 import { BarraLateral } from './BarraLateral'
 
 const AREAS: [string, Perfil][] = [
@@ -36,6 +39,8 @@ export function Raiz() {
 // mesmo ponto da árvore: trocar o layout em volta dela a montaria de novo no meio do redirecionamento
 function AreaDoPerfil({ perfil }: { perfil: Perfil }) {
   const sessao = useSessao()
+  // O admin tem itens demais para a barra inferior: no celular, usa o menu
+  const barraInferior = useIsMobile() && perfil !== 'admin'
   const semConexao =
     (sessao.isPending && sessao.fetchStatus === 'paused') ||
     (sessao.isError && ehFalhaDeRede(sessao.error))
@@ -45,13 +50,26 @@ function AreaDoPerfil({ perfil }: { perfil: Perfil }) {
       {comBarra && <BarraLateral perfil={perfil} />}
       <SidebarInset>
         {comBarra && (
-          <div className="p-2 md:hidden">
-            <SidebarTrigger aria-label="Abrir o menu" className="size-11" />
+          <div className="flex min-h-15 items-center gap-2 px-4 py-2 md:hidden">
+            {!barraInferior && (
+              <SidebarTrigger aria-label="Abrir o menu" className="-ml-3 size-11" />
+            )}
+            <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
+              <Utensils className="size-4.5" aria-hidden />
+            </span>
+            <span className="font-semibold">Elos</span>
+            {barraInferior && <BotaoSair className="ml-auto" />}
           </div>
         )}
-        <div className="flex flex-1 items-start justify-center p-4 md:p-8">
+        <div
+          className={cn(
+            'flex flex-1 items-start justify-center p-4 md:p-8',
+            comBarra && barraInferior && 'pb-28',
+          )}
+        >
           <Outlet />
         </div>
+        {comBarra && barraInferior && <BarraInferior perfil={perfil} />}
       </SidebarInset>
     </SidebarProvider>
   )

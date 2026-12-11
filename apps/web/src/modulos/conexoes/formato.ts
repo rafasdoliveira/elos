@@ -1,4 +1,7 @@
 import type { MotivoDaDevolucao, PropostaNaLista, SituacaoDaProposta } from '@elos/contratos'
+import { CircleCheck, CircleX, Clock, type LucideIcon, Truck } from 'lucide-react'
+
+import type { TomDaSituacao } from '@/compartilhado/paginas/Situacao'
 
 const ROTULOS_DAS_SITUACOES: Record<
   Exclude<SituacaoDaProposta, 'pendente' | 'devolvida'>,
@@ -7,6 +10,33 @@ const ROTULOS_DAS_SITUACOES: Record<
   aceita: 'Aceita',
   recusada: 'Recusada',
   expirada: 'Prazo vencido',
+}
+
+// A entrega mais cara também espera uma resposta (SPEC-026, CA-7)
+export function pendentesPorPrazo(propostas: PropostaNaLista[]): PropostaNaLista[] {
+  const valor = propostas.filter((proposta) => proposta.aguardaValor)
+  const pendentes = propostas
+    .filter((proposta) => proposta.situacao === 'pendente' && !proposta.aguardaValor)
+    .sort((a, b) => a.prazo.localeCompare(b.prazo))
+  return [...valor, ...pendentes]
+}
+
+export function emAndamento(proposta: PropostaNaLista): boolean {
+  return (
+    proposta.situacao === 'aceita' &&
+    !proposta.aguardaValor &&
+    !proposta.retiradaEm &&
+    !proposta.entregueEm
+  )
+}
+
+export function visualDaResposta(proposta: PropostaNaLista): {
+  tom: TomDaSituacao
+  icone: LucideIcon
+} {
+  if (emAndamento(proposta)) return { tom: 'info', icone: Truck }
+  if (proposta.situacao === 'aceita') return { tom: 'sucesso', icone: CircleCheck }
+  return { tom: 'neutro', icone: proposta.situacao === 'expirada' ? Clock : CircleX }
 }
 
 export const AVISO_DO_ACEITE = 'Proposta aceita.'

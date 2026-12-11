@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
+import { RetiradaDaOferta } from '@/modulos/ofertas'
 
 import { Conversa } from './Conversa'
 
@@ -16,6 +17,7 @@ export function PaginaConversaDoDoador() {
         </Link>
       </CabecalhoDaPagina>
       <ConteudoDaPagina>
+        <RetiradaDaOferta id={id} />
         <Conversa lado={{ tipo: 'oferta', id }} />
       </ConteudoDaPagina>
     </Pagina>

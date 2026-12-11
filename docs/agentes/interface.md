@@ -26,7 +26,8 @@ Instituição e doador: a tela nasce em 360 px. Admin: nasce no computador, mas 
 ## Visual
 
 - **Tema:** tokens de `apps/web/src/index.css`, iguais à página Fundamentos do protótipo. Nunca `#hex`, `oklch()` ou cor da paleta do Tailwind (`green-600`) numa tela do app.
-- **Situações:** `sucesso`, `alerta`, `info` e `destructive`, com o fundo `-suave`. O mesmo estado tem a mesma cor em todas as telas.
+- **Situações:** `sucesso`, `alerta`, `info` e `destructive`, com o fundo `-suave`, pelo componente `Situacao`. O mesmo estado tem a mesma cor em todas as telas.
+- **Destaque:** o bloco verde-escuro (`Destaque`, botão `destaque`) é só para o que espera uma ação da pessoa; sem pendência, não aparece.
 - **Hierarquia:** um título por tela; no máximo quatro tamanhos de texto; peso e espaço antes de cor e borda.
 - **Espaço:** o que é relacionado fica perto. Cartão só agrupa; não ponha cartão dentro de cartão.
 - **Números:** com unidade, e alinhados à direita quando comparados em coluna.
@@ -73,3 +74,4 @@ Uma linha por proposta escolhida ou recusada, com o motivo que o dono deu. Serve
 | 2026-12-11 | Página inicial | Desenho de uma linha só; conversa entre quem tem e quem precisa | Recusadas | Mais cara de apresentação do que de landing page |
 | 2026-12-11 | Página inicial | A mesma doação nas telas de quem doa e de quem recebe (SPEC-030) | Escolhida | "Gostei da nova versão" |
 | 2026-12-11 | Página inicial | Crédito acadêmico no rodapé | Ajustado | Centralizado e em tamanho menor |
+| 2026-12-11 | Telas internas | A: pendências primeiro; B: jornada da doação; C: quadro por situação (#285) | A escolhida | Não dito |

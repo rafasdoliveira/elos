@@ -41,7 +41,7 @@ export function PaginaEntrar() {
 
   return (
     <Moldura titulo="Entrar" descricao="Use o e-mail e a senha de acesso da sua organização.">
-      {aviso && <Aviso>{aviso}</Aviso>}
+      {aviso && <Aviso tom="sucesso">{aviso}</Aviso>}
       <Form {...formulario}>
         <form className="space-y-4" noValidate onSubmit={formulario.handleSubmit(enviar)}>
           <CampoDeTexto

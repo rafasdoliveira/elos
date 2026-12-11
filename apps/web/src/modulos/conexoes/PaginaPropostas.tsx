@@ -1,17 +1,20 @@
 import type { PropostaNaLista } from '@elos/contratos'
+import { Inbox } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
-import { dataEHoraEmFortaleza } from '@/compartilhado/horario'
 import { useGuardadoSemConexao } from '@/compartilhado/guardados'
-import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
+import { IconeDaCategoria } from '@/compartilhado/paginas/Icones'
+import { Aviso, Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
 import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
+import { Situacao } from '@/compartilhado/paginas/Situacao'
 
 import { usePropostas } from './consultas'
-import { rotuloDaResposta } from './formato'
+import { pendentesPorPrazo, rotuloDaResposta, visualDaResposta } from './formato'
+import { Pendencias } from './Pendencias'
 
 // O aviso do aceite e da recusa chega no state da navegação
 export type EstadoDaLista = { aviso?: string } | null
@@ -35,7 +38,7 @@ export function PaginaPropostas() {
         </Link>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
-        {estado?.aviso && <Aviso>{estado.aviso}</Aviso>}
+        {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}
         <Lista />
       </ConteudoDaPagina>
     </Pagina>
@@ -56,28 +59,33 @@ function Lista() {
     )
   }
   if (propostas.isPending) return <Carregando />
-  if (propostas.isError) return <Recusa>{mensagemDoErro(propostas.error)}</Recusa>
+  if (propostas.isError) {
+    return (
+      <Recusa aoTentar={() => void propostas.refetch()}>{mensagemDoErro(propostas.error)}</Recusa>
+    )
+  }
   return <Itens propostas={propostas.data} />
 }
 
 function Itens({ propostas }: { propostas: PropostaNaLista[] }) {
   if (propostas.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <Vazio icone={Inbox}>
         Nenhuma proposta por enquanto. Avisamos por e-mail quando chegar uma.
-      </p>
+      </Vazio>
     )
   }
-  const pendentes = propostas.filter((p) => p.situacao === 'pendente')
-  const respondidas = propostas.filter((p) => p.situacao !== 'pendente')
+  const pendentes = pendentesPorPrazo(propostas)
+  const respondidas = propostas.filter((proposta) => !pendentes.includes(proposta))
   return (
     <>
       {pendentes.length > 0 && (
-        <ul className="divide-y">
-          {pendentes.map((proposta) => (
-            <Item key={proposta.id} proposta={proposta} />
-          ))}
-        </ul>
+        <section aria-labelledby="precisa-de-voce" className="space-y-3">
+          <h2 id="precisa-de-voce" className="text-lg font-semibold">
+            Precisa de você
+          </h2>
+          <Pendencias propostas={pendentes} />
+        </section>
       )}
       {respondidas.length > 0 && (
         <section className="space-y-2">
@@ -95,28 +103,25 @@ function Itens({ propostas }: { propostas: PropostaNaLista[] }) {
 
 function Item({ proposta }: { proposta: PropostaNaLista }) {
   return (
-    <li className="flex flex-col gap-1 py-3">
-      <span className="font-medium break-words">{proposta.produto}</span>
-      <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span>{ROTULOS_DAS_CATEGORIAS[proposta.categoria]}</span>
-        {proposta.situacao === 'pendente' ? (
-          <span>Responda até {dataEHoraEmFortaleza(proposta.prazo)}</span>
-        ) : (
-          <span>
-            {proposta.aguardaValor
-              ? 'Confirme o novo valor da entrega'
-              : proposta.retiradaEm
-                ? 'Retirada concluída'
-                : rotuloDaResposta(proposta)}
-          </span>
-        )}
+    <li className="flex gap-3 py-4">
+      <IconeDaCategoria categoria={proposta.categoria} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 font-medium break-words">{proposta.produto}</span>
+          <Situacao {...visualDaResposta(proposta)}>
+            {proposta.retiradaEm ? 'Retirada concluída' : rotuloDaResposta(proposta)}
+          </Situacao>
+        </div>
+        <span className="text-muted-foreground text-sm">
+          {ROTULOS_DAS_CATEGORIAS[proposta.categoria]}
+        </span>
+        <Link
+          to={`/instituicao/propostas/${proposta.id}`}
+          className="w-fit py-1 text-sm underline underline-offset-4"
+        >
+          Ver proposta
+        </Link>
       </div>
-      <Link
-        to={`/instituicao/propostas/${proposta.id}`}
-        className="text-sm underline underline-offset-4"
-      >
-        Ver proposta
-      </Link>
     </li>
   )
 }

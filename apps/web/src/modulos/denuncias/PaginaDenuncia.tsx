@@ -94,7 +94,7 @@ function Detalhe({ denuncia }: { denuncia: DetalheDaDenuncia }) {
         </ul>
       </section>
 
-      {encerrada && <Aviso>Denúncia encerrada.</Aviso>}
+      {encerrada && <Aviso tom="sucesso">Denúncia encerrada.</Aviso>}
       {encerrar.isError && <Recusa>{mensagemDoErro(encerrar.error)}</Recusa>}
       {denuncia.encerramento ? (
         <section className="space-y-1 text-sm">

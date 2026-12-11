@@ -1,4 +1,4 @@
-import { dataEHoraEmFortaleza, dataEmFortaleza, horaEmFortaleza } from './horario'
+import { dataEHoraEmFortaleza, dataEmFortaleza, horaEmFortaleza, tempoQueFalta } from './horario'
 
 describe('horaEmFortaleza (SPEC-001)', () => {
   it.each([
@@ -34,5 +34,21 @@ describe('dataEmFortaleza (SPEC-006)', () => {
 
     // Assert
     expect(data).toBe('10/12/2026')
+  })
+})
+
+describe('tempoQueFalta', () => {
+  it.each([
+    ['2026-12-11T12:00:00.000Z', undefined],
+    ['2026-12-11T12:59:00.000Z', 'falta menos de 1 h'],
+    ['2026-12-11T13:30:00.000Z', 'falta 1 h'],
+    ['2026-12-13T11:00:00.000Z', 'faltam 47 h'],
+    ['2026-12-13T12:00:00.000Z', 'faltam 2 dias'],
+  ])('ao meio-dia de 11/12, o prazo %s mostra "%s"', (prazo, esperado) => {
+    // Act
+    const texto = tempoQueFalta(prazo, Date.parse('2026-12-11T12:00:00.000Z'))
+
+    // Assert
+    expect(texto).toBe(esperado)
   })
 })

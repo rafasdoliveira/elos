@@ -136,7 +136,7 @@ function FormularioDaPontuacao({ configuracao }: { configuracao: ConfiguracaoDaP
             descricao="Quanto mais dígitos, mais perto o doador e a instituição precisam estar."
           />
         </fieldset>
-        {salvo && <Aviso>Configuração salva.</Aviso>}
+        {salvo && <Aviso tom="sucesso">Configuração salva.</Aviso>}
         {salvar.isError && <Recusa>{mensagemDoErro(salvar.error)}</Recusa>}
         <Button type="submit" disabled={salvar.isPending}>
           Salvar
