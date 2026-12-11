@@ -36,3 +36,4 @@ Spec nova: próximo número livre da tabela, sem reaproveitar números. Ao mudar
 | [SPEC-028](SPEC-028-acompanhar-a-coleta-da-entrega.md) | Acompanhar a coleta da entrega | #56 | implementada | #231 |
 | [SPEC-029](SPEC-029-apresentar-o-elos-na-pagina-inicial.md) | Apresentar o Elos na página inicial | #264 | implementada | #266 |
 | [SPEC-030](SPEC-030-refazer-a-pagina-inicial.md) | Refazer a página inicial | #280 | implementada | #282 |
+| [SPEC-031](SPEC-031-mostrar-a-quantidade-da-doacao.md) | Mostrar a quantidade da doação na proposta | #290 | rascunho | — |
