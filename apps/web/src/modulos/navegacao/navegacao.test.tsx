@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { rotas } from '@/rotas'
 import { rotear } from '@/testes/api-falsa'
@@ -138,6 +138,31 @@ describe('Barra lateral por perfil (#178)', () => {
 
     // Assert
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+  })
+
+  it('no celular, escolher um item fecha o menu', async () => {
+    // Arrange
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (consulta) =>
+        ({
+          matches: consulta.includes('max-width'),
+          media: consulta,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    rotear({
+      'GET /auth/sessao': [{ corpo: { perfil: 'instituicao' } }],
+      'GET /propostas': [{ corpo: [] }],
+    })
+    renderizarRotas(rotas, '/instituicao')
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir o menu' }))
+
+    // Act
+    fireEvent.click(screen.getByRole('link', { name: 'Propostas' }))
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('sem sessão, a entrada não tem menu e mostra a apresentação do Elos', async () => {

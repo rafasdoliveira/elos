@@ -46,7 +46,7 @@ function AreaDoPerfil({ perfil }: { perfil: Perfil }) {
       <SidebarInset>
         {comBarra && (
           <div className="p-2 md:hidden">
-            <SidebarTrigger aria-label="Abrir o menu" />
+            <SidebarTrigger aria-label="Abrir o menu" className="size-11" />
           </div>
         )}
         <div className="flex flex-1 items-start justify-center p-4 md:p-8">
@@ -75,31 +75,34 @@ const PILARES = [
   },
 ]
 
+// No celular, o impacto fica depois do formulário (SPEC-014, CA-13): o aside se desfaz na coluna
 function Entrada({ mostrarImpacto }: { mostrarImpacto: boolean }) {
   return (
     <div className="flex min-h-svh flex-col lg:flex-row">
-      <aside className="bg-primary text-primary-foreground flex flex-col justify-center gap-6 px-6 py-8 lg:flex-1 lg:px-20">
-        <p className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-          <Utensils className="size-8" aria-hidden />
-          Elos
-        </p>
-        <p className="max-w-xl">
-          Doações de estabelecimentos para instituições sociais, com distribuição justa e anonimato
-          entre as partes.
-        </p>
-        <ul className="hidden max-w-xl space-y-4 text-sm lg:block">
-          {PILARES.map(({ icone: Icone, titulo, texto }) => (
-            <li key={titulo} className="flex gap-3">
-              <Icone className="mt-0.5 size-5 shrink-0" aria-hidden />
-              <span>
-                <span className="block font-medium">{titulo}</span>
-                {texto}
-              </span>
-            </li>
-          ))}
-        </ul>
+      <aside className="bg-primary text-primary-foreground contents lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:gap-6 lg:px-20 lg:py-8">
+        <div className="bg-primary space-y-6 px-6 py-8 lg:p-0">
+          <p className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+            <Utensils className="size-8" aria-hidden />
+            Elos
+          </p>
+          <p className="max-w-xl">
+            Doações de estabelecimentos para instituições sociais, com distribuição justa e
+            anonimato entre as partes.
+          </p>
+          <ul className="hidden max-w-xl space-y-4 text-sm lg:block">
+            {PILARES.map(({ icone: Icone, titulo, texto }) => (
+              <li key={titulo} className="flex gap-3">
+                <Icone className="mt-0.5 size-5 shrink-0" aria-hidden />
+                <span>
+                  <span className="block font-medium">{titulo}</span>
+                  {texto}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
         {mostrarImpacto && (
-          <div className="[&_.text-muted-foreground]:text-primary-foreground/80 max-w-xl border-t border-white/20 pt-6">
+          <div className="[&_.text-muted-foreground]:text-primary-foreground/80 bg-primary order-last px-6 py-8 lg:order-none lg:max-w-xl lg:border-t lg:border-white/20 lg:p-0 lg:pt-6">
             <ImpactoDoElos />
           </div>
         )}
