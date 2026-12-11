@@ -11,6 +11,7 @@ import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { useGuardadoSemConexao } from '@/compartilhado/guardados'
 import { IconeDaCategoria } from '@/compartilhado/paginas/Icones'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { Aviso, Carregando, Recusa, Vazio } from '@/compartilhado/paginas/Moldura'
 import { AvisoSemConexao, SemDadosGuardados } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
@@ -70,9 +71,9 @@ export function PaginaNecessidades() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Necessidades</h1>
-        <Link to="/instituicao" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/instituicao" className="text-sm">
           Voltar ao painel
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
         {estado?.aviso && <Aviso tom="sucesso">{estado.aviso}</Aviso>}

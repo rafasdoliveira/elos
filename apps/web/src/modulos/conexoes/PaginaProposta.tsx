@@ -3,10 +3,11 @@ import { aceiteDaProposta, type PropostaDaInstituicao } from '@elos/contratos'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Clock } from 'lucide-react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
@@ -56,9 +57,9 @@ export function PaginaProposta() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Proposta de doação</h1>
-        <Link to="/instituicao/propostas" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/instituicao/propostas" className="text-sm">
           Voltar às propostas
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-6">
         {(!conectado && !proposta.isSuccess) || ehFalhaDeRede(proposta.error) ? (

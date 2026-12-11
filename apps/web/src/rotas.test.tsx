@@ -40,6 +40,9 @@ describe('rotas', () => {
 
     // Assert
     expect(await screen.findByText('Página não encontrada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Página não encontrada' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar para o início' })).toHaveAttribute('href', '/')
   })
 })

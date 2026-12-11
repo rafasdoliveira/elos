@@ -16,6 +16,7 @@ import { Aviso, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
 import { PrecisaDeConexao } from '@/compartilhado/paginas/SemConexao'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
+import { cn } from '@/lib/utils'
 
 import type { LadoDaConversa } from './api'
 import { useEnviarMensagem, useMensagens } from './consultas'
@@ -67,38 +68,44 @@ export function Conversa({ lado }: { lado: LadoDaConversa }) {
       )}
       {mensagens.isSuccess && mensagens.data.length > 0 && (
         <ul className="space-y-2">
-          {mensagens.data.map((mensagem) => (
-            <li key={mensagem.id} className="rounded-md border p-2 text-sm">
-              <p className="text-muted-foreground text-xs">
-                {AUTORES[mensagem.autor]} · {quando(mensagem.enviadaEm)}
-              </p>
-              {mensagem.removida ? (
-                <p className="text-muted-foreground italic">{TEXTO_DA_MENSAGEM_REMOVIDA}</p>
-              ) : (
-                <p className="break-words whitespace-pre-wrap">{mensagem.texto}</p>
-              )}
-              {mensagem.autor !== meuLado && !mensagem.removida && (
-                <div className="mt-1 text-xs">
-                  {mensagem.denunciada ? (
-                    <span className="text-muted-foreground">Denunciada</span>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => {
-                        setDenunciou(false)
-                        setDenunciando(mensagem.id)
-                      }}
-                    >
-                      Denunciar
-                    </Button>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
+          {mensagens.data.map((mensagem) => {
+            const minha = mensagem.autor === meuLado
+            return (
+              <li
+                key={mensagem.id}
+                className={cn('rounded-md border p-2 text-sm', minha && 'bg-muted/50')}
+              >
+                <p className="text-muted-foreground text-xs">
+                  {minha ? 'Você' : AUTORES[mensagem.autor]} · {quando(mensagem.enviadaEm)}
+                </p>
+                {mensagem.removida ? (
+                  <p className="text-muted-foreground italic">{TEXTO_DA_MENSAGEM_REMOVIDA}</p>
+                ) : (
+                  <p className="break-words whitespace-pre-wrap">{mensagem.texto}</p>
+                )}
+                {!minha && !mensagem.removida && (
+                  <div className="mt-1 text-xs">
+                    {mensagem.denunciada ? (
+                      <span className="text-muted-foreground">Denunciada</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="sm"
+                        className="min-h-6 items-center px-1 text-xs"
+                        onClick={() => {
+                          setDenunciou(false)
+                          setDenunciando(mensagem.id)
+                        }}
+                      >
+                        Denunciar
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
       {denunciou && <Aviso tom="sucesso">Denúncia enviada. A administração vai analisar.</Aviso>}

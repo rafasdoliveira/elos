@@ -12,10 +12,11 @@ import {
 import type { ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, type Control, type FieldPath } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 
 import { ROTULOS_DAS_CATEGORIAS } from '@/compartilhado/categorias'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { CampoDeTexto } from '@/compartilhado/CampoDeTexto'
 import { mensagemDoErro } from '@/compartilhado/api'
 import { Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
@@ -146,10 +147,10 @@ function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) 
   return (
     <Pagina estreita>
       <CabecalhoDaPagina>
-        <Link to="/instituicao/necessidades" className="text-sm underline underline-offset-4">
-          Voltar para as necessidades
-        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">{titulo}</h1>
+        <LinkDeTexto to="/instituicao/necessidades" className="text-sm">
+          Voltar para as necessidades
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina>{children}</ConteudoDaPagina>
     </Pagina>

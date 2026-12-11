@@ -1,6 +1,7 @@
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { RetiradaDaOferta } from '@/modulos/ofertas'
 
 import { Conversa } from './Conversa'
@@ -12,9 +13,9 @@ export function PaginaConversaDoDoador() {
     <Pagina>
       <CabecalhoDaPagina>
         <h1 className="text-3xl font-semibold tracking-tight">Retirada da doação</h1>
-        <Link to="/doador" className="text-sm underline underline-offset-4">
+        <LinkDeTexto to="/doador" className="text-sm">
           Voltar ao painel
-        </Link>
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina>
         <RetiradaDaOferta id={id} />

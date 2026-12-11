@@ -9,9 +9,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 import { CabecalhoDaPagina, ConteudoDaPagina, Pagina } from '@/compartilhado/paginas/Pagina'
+import { LinkDeTexto } from '@/compartilhado/paginas/LinkDeTexto'
 import { ErroDaApi, mensagemDoErro } from '@/compartilhado/api'
 import { dataEHoraEmFortaleza, horaEmFortaleza } from '@/compartilhado/horario'
 import { Alerta, Carregando, Recusa } from '@/compartilhado/paginas/Moldura'
@@ -53,10 +54,10 @@ export function PaginaDoCadastro() {
   return (
     <Pagina>
       <CabecalhoDaPagina>
-        <Link to="/admin" className="text-sm underline underline-offset-4">
-          Voltar para a fila
-        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Conferir cadastro</h1>
+        <LinkDeTexto to="/admin" className="text-sm">
+          Voltar para a fila
+        </LinkDeTexto>
       </CabecalhoDaPagina>
       <ConteudoDaPagina className="space-y-4">
         {cadastro.isPending && <Carregando />}
@@ -117,7 +118,7 @@ function Conferencia({ cadastro }: { cadastro: DetalheDoCadastro }) {
         {dados.map(([rotulo, valor]) => (
           <div key={rotulo}>
             <dt className="text-muted-foreground text-sm">{rotulo}</dt>
-            <dd>{valor}</dd>
+            <dd className="break-words">{valor}</dd>
           </div>
         ))}
       </dl>
