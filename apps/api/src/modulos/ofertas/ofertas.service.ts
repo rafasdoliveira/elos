@@ -16,10 +16,10 @@ import {
   MENSAGEM_DE_OFERTA_SEM_RETIRADA,
   MENSAGEM_DE_OFERTA_NAO_CANCELAVEL,
   MENSAGEM_DE_OFERTA_NAO_ENCONTRADA,
-  MENSAGEM_DE_VALIDADE_VENCIDA,
+  MENSAGEM_DE_VALIDADE_CURTA,
   hojeEmFortaleza,
   modoDaEntrega,
-  validadeJaPassou,
+  validadeAntesDeAmanha,
   type ChegadaDoDoador,
   type EntregaDoDoador,
   type FimDaEntrega,
@@ -75,8 +75,8 @@ export class OfertasService {
       throw paraQuemUsa(new UnprocessableEntityException(MENSAGEM_DE_CATEGORIA_FECHADA))
     }
     // Conferida aqui, e não no schema, para a mensagem chegar à tela (CA-10)
-    if (validadeJaPassou(oferta.validade, new Date())) {
-      throw paraQuemUsa(new BadRequestException(MENSAGEM_DE_VALIDADE_VENCIDA))
+    if (validadeAntesDeAmanha(oferta.validade, new Date())) {
+      throw paraQuemUsa(new BadRequestException(MENSAGEM_DE_VALIDADE_CURTA))
     }
     const doador = await this.prisma.doador.findUnique({
       where: { contaId: sessao.contaId },
@@ -331,7 +331,7 @@ export class OfertasService {
     }
   }
 
-  // A validade de hoje ainda vale: expira a partir do dia seguinte em Fortaleza (CA-11)
+  // A validade de hoje ainda vale: expira a partir do dia seguinte em Fortaleza (SPEC-008, CA-11)
   async expirarVencidas(agora: Date): Promise<void> {
     const { count } = await this.prisma.oferta.updateMany({
       where: { situacao: 'disponivel', validade: { lt: inicioDoDia(hojeEmFortaleza(agora)) } },

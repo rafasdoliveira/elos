@@ -38,6 +38,9 @@ function preencherItem(medidas: Medidas = {}, indice = 0) {
   digitar('Altura (cm)', medidas.altura ?? '10', indice)
 }
 
+const MENSAGEM_DA_VALIDADE =
+  'A validade precisa ser a partir de amanhã. Produtos que vencem hoje não podem ser doados pelo Elos.'
+
 function preencherOferta(validade = '2026-12-09') {
   digitar('Produto', 'Pão francês')
   digitar('Categoria', 'alimentos')
@@ -190,17 +193,29 @@ describe('nova oferta', () => {
     clicar('Publicar oferta')
 
     // Assert
-    expect(
-      await screen.findByText('A validade já passou. Ofertas vencidas não podem ser publicadas.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(MENSAGEM_DA_VALIDADE)).toBeInTheDocument()
     expect(chamadasA(adaptador, 'POST /ofertas')).toBe(0)
   })
 
-  it('CA-11 · publica com a validade de hoje', async () => {
+  it('CA-10 · recusa a validade de hoje e não envia', async () => {
+    // Arrange
+    const adaptador = abrir()
+    await screen.findByRole('heading', { name: 'Nova oferta' })
+    preencherOferta('2026-12-08')
+
+    // Act
+    clicar('Publicar oferta')
+
+    // Assert
+    expect(await screen.findByText(MENSAGEM_DA_VALIDADE)).toBeInTheDocument()
+    expect(chamadasA(adaptador, 'POST /ofertas')).toBe(0)
+  })
+
+  it('CA-11 · publica com a validade de amanhã', async () => {
     // Arrange
     abrir()
     await screen.findByRole('heading', { name: 'Nova oferta' })
-    preencherOferta('2026-12-08')
+    preencherOferta('2026-12-09')
 
     // Act
     clicar('Publicar oferta')
@@ -283,9 +298,7 @@ describe('nova oferta', () => {
     clicar('Publicar oferta')
 
     // Assert
-    expect(
-      await screen.findByText('A validade já passou. Ofertas vencidas não podem ser publicadas.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(MENSAGEM_DA_VALIDADE)).toBeInTheDocument()
   })
 
   it('CA-16 · com as condições acima de 500 caracteres, mostra "Use até 500 caracteres."', async () => {
