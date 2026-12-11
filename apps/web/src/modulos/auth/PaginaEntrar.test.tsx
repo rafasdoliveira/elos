@@ -222,4 +222,28 @@ describe('PaginaEntrar', () => {
     // Assert
     expect(await screen.findByRole('button', { name: 'Enviar link' })).toBeInTheDocument()
   })
+
+  it('#307 · mostra a versão do sistema no fim da tela', async () => {
+    // Arrange
+    semSessao({ 'GET /saude': [{ corpo: { situacao: 'ok', banco: 'ok', versao: '0.4.1' } }] })
+
+    // Act
+    renderizarRotas(rotas, '/entrar')
+
+    // Assert
+    expect(await screen.findByText('Versão 0.4.1')).toBeInTheDocument()
+  })
+
+  it('#307 · sem resposta da api, a tela abre sem a versão e sem erro', async () => {
+    // Arrange
+    semSessao({ 'GET /saude': [erro(503, 'Serviço indisponível.')] })
+
+    // Act
+    renderizarRotas(rotas, '/entrar')
+
+    // Assert
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Versão/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
