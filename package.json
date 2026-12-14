@@ -25,7 +25,7 @@
     "observabilidade": "docker compose --profile observabilidade up -d --wait"
   },
   "devDependencies": {
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "prettier": "^3.4.2"
   }
 }
