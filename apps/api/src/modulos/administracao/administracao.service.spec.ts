@@ -44,10 +44,13 @@ function conexao() {
     situacaoDaEntrega: null,
     retiradaEm: new Date('2026-12-11T18:00:00Z'),
     entregueEm: null,
-    oferta: { produto: 'Pão francês', doador: { razaoSocial: 'PADARIA EXEMPLO LTDA' } },
+    oferta: {
+      produto: 'Pão francês',
+      doador: { razaoSocial: 'PADARIA EXEMPLO LTDA', cnpj: '11222333000181' },
+    },
     necessidade: {
       descricao: 'Arroz e feijão',
-      instituicao: { razaoSocial: 'Projeto Semear' },
+      instituicao: { razaoSocial: 'Projeto Semear', cnpj: '22333444000182' },
     },
   }
 }
@@ -307,6 +310,17 @@ describe('AdministracaoService', () => {
     expect(prisma.proposta.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { situacao: 'recusada' } }),
     )
+  })
+
+  it('CA-11 · busca as conexões pelo CNPJ do doador ou da instituição', async () => {
+    // Arrange
+    const { service } = montar()
+
+    // Act
+    const conexoes = await service.listarConexoes({ busca: '22.333.444/0001-82' })
+
+    // Assert
+    expect(conexoes).toHaveLength(1)
   })
 
   it('CA-3 · detalha a entrega com devolução, valor confirmado e instituição que deixou vencer', async () => {

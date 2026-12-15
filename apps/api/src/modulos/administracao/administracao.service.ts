@@ -55,10 +55,10 @@ const DA_CONEXAO = {
   retiradaEm: true,
   entregueEm: true,
   oferta: {
-    select: { produto: true, doador: { select: { razaoSocial: true } } },
+    select: { produto: true, doador: { select: { razaoSocial: true, cnpj: true } } },
   },
   necessidade: {
-    select: { descricao: true, instituicao: { select: { razaoSocial: true } } },
+    select: { descricao: true, instituicao: { select: { razaoSocial: true, cnpj: true } } },
   },
 } as const
 
@@ -238,7 +238,9 @@ export class AdministracaoService {
         contem(
           filtros.busca,
           proposta.oferta.doador.razaoSocial,
+          proposta.oferta.doador.cnpj,
           proposta.necessidade.instituicao.razaoSocial,
+          proposta.necessidade.instituicao.cnpj,
         ),
       )
       .map((proposta) => this.naLista(proposta))
@@ -383,15 +385,21 @@ export class AdministracaoService {
     situacaoDaEntrega: string | null
     retiradaEm: Date | null
     entregueEm: Date | null
-    oferta: { produto: string; doador: { razaoSocial: string } }
-    necessidade: { descricao: string; instituicao: { razaoSocial: string } }
+    oferta: { produto: string; doador: { razaoSocial: string; cnpj: string } }
+    necessidade: { descricao: string; instituicao: { razaoSocial: string; cnpj: string } }
   }): ConexaoNaAuditoria {
     const situacaoDaEntrega = situacaoDoPedidoDeEntrega.safeParse(proposta.situacaoDaEntrega)
     return {
       id: proposta.id,
-      doador: { razaoSocial: proposta.oferta.doador.razaoSocial },
+      doador: {
+        razaoSocial: proposta.oferta.doador.razaoSocial,
+        cnpj: proposta.oferta.doador.cnpj,
+      },
       produto: proposta.oferta.produto,
-      instituicao: { razaoSocial: proposta.necessidade.instituicao.razaoSocial },
+      instituicao: {
+        razaoSocial: proposta.necessidade.instituicao.razaoSocial,
+        cnpj: proposta.necessidade.instituicao.cnpj,
+      },
       necessidade: { descricao: proposta.necessidade.descricao },
       situacao: proposta.situacao,
       prazo: proposta.prazo.toISOString(),

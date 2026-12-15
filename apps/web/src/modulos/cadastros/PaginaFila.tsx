@@ -10,7 +10,7 @@ import { ROTULOS_DAS_FRENTES } from '@/modulos/instituicoes'
 import { ImpactoDoElos } from '@/modulos/impacto'
 
 import { useFila } from './consultas'
-import { cnpjComMascara } from './formato'
+import { cnpjComMascara } from '@/compartilhado/documentos'
 
 // O resultado da última decisão chega no state da navegação, vindo da conferência
 export type EstadoDaFila = { aviso?: string; recusa?: string } | null
